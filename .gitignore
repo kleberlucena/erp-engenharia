@@ -6,3 +6,4 @@ __pycache__/
 .env
 staticfiles/
 db.sqlite3db.sqlite3
+db.sqlite3
