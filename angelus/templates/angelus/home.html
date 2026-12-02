@@ -1,0 +1,12 @@
+{% extends 'angelus/layout_top.html' %}
+{% block header %}<h1 class="m-0">Do cardápio à cozinha</h1><p class="text-muted mb-0">Receba pedidos de delivery e retirada, organize o preparo e gerencie o cardápio em uma única operação.</p>{% endblock %}
+{% block content %}
+<h4 class="mb-3">Lojas demonstrativas</h4>
+<div class="row">
+{% for tenant in tenants %}
+  <div class="col-md-4"><div class="card card-outline card-primary"><div class="card-body"><h5 class="card-title">{{ tenant.name }}</h5><p class="card-text mt-3"><a class="btn btn-primary btn-sm" href="{% url 'angelus:shop' tenant.slug %}">Ver cardápio <i class="fas fa-arrow-right"></i></a></p></div></div></div>
+{% empty %}<div class="col-12"><p class="text-muted">Nenhuma loja cadastrada. Rode <code>python manage.py seed_angelus</code>.</p></div>
+{% endfor %}
+</div>
+{% if user.is_superuser %}<p><a href="/admin/">Administração global →</a></p>{% endif %}
+{% endblock %}

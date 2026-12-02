@@ -1,0 +1,13 @@
+{% extends 'angelus/layout_top.html' %}
+{% block title %}{{ tenant.name }} | Pedido{% endblock %}
+{% block header %}<p class="text-muted mb-0">{{ tenant.name }}</p><h1 class="m-0">{{ order.get_status_display }}</h1>{% endblock %}
+{% block content %}
+<div class="row"><div class="col-md-8">
+<div class="card card-outline card-primary"><div class="card-body">
+<p class="mb-1"><strong>Pagamento:</strong> {{ order.get_payment_display }} · <strong>Atendimento:</strong> {{ order.get_mode_display }}</p>
+<p class="text-muted small">Pedido {{ order.id }}</p>
+<h5>Itens</h5>
+<ul class="list-group list-group-flush">{% for item in order.items %}<li class="list-group-item px-0">{{ item.quantity }} × {{ item.name }}{% if item.extras %} <span class="text-muted">· {{ item.extras|join:", " }}</span>{% endif %}</li>{% endfor %}</ul>
+</div><div class="card-footer"><a class="btn btn-primary" href=""><i class="fas fa-sync"></i> Atualizar acompanhamento</a></div></div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'angelus/base.html' %}
+{% block layout %}
+<nav class="main-header navbar navbar-expand-md navbar-light navbar-white">
+  <div class="container">
+    <a href="{% url 'angelus:home' %}" class="navbar-brand"><span class="brand-text font-weight-light"><b>ERP</b>·Engenharia</span></a>
+    <ul class="navbar-nav ml-auto flex-row">
+      {% if tenant %}
+      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:shop' tenant.slug %}">Cardápio</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:kitchen' tenant.slug %}">Cozinha</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:dashboard' tenant.slug %}">Gestão</a></li>
+      {% endif %}
+      {% if user.is_authenticated %}
+      <li class="nav-item"><form action="{% url 'angelus:logout' %}" method="post">{% csrf_token %}<button class="btn btn-link nav-link">Sair</button></form></li>
+      {% else %}
+      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:login' %}">Entrar</a></li>
+      {% endif %}
+    </ul>
+  </div>
+</nav>
+<div class="content-wrapper">
+  <div class="content-header"><div class="container">{% block header %}{% endblock %}</div></div>
+  <div class="content"><div class="container">{% block content %}{% endblock %}</div></div>
+</div>
+<footer class="main-footer"><div class="container">ERP-Engenharia · Ambiente demonstrativo</div></footer>
+{% endblock %}
