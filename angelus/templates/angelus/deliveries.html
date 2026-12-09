@@ -1,0 +1,51 @@
+{% extends 'angelus/layout_side.html' %}
+{% load angelus_money tz %}
+{% block title %}{{ tenant.name }} | Entregas{% endblock %}
+{% block header %}<h1 class="m-0">Entregas</h1><p class="text-muted mb-0">Pedidos liberados pela cozinha e pedidos em rota.</p>{% endblock %}
+{% block content %}
+{% timezone "America/Fortaleza" %}
+<div class="row">
+  {% for order in current_orders %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card card-outline {% if order.status == 'out' %}card-info{% else %}card-success{% endif %}">
+      <div class="card-header">
+        <h2 class="card-title">{{ order.customer }} · {{ order.created|date:"d/m H:i" }}</h2>
+      </div>
+      <div class="card-body">
+        <p><span class="badge {% if order.status == 'out' %}badge-info{% else %}badge-success{% endif %}">{{ order.get_status_display }}</span></p>
+        <p class="mb-1"><strong>Endereço</strong> {{ order.address }}</p>
+        <p class="mb-1"><strong>Total</strong> {{ order.total|reais }} · taxa {{ order.delivery_fee|reais }}</p>
+        <p class="mb-1"><strong>Pagamento</strong> {{ order.get_method_display }} · {{ order.get_payment_display }}</p>
+        {% if order.note %}<p class="mb-1"><strong>Observações</strong> {{ order.note }}</p>{% endif %}
+        <ul class="pl-3 mb-0">
+          {% for item in order.items %}<li>{{ item.quantity }} × {{ item.name }}{% if item.extras %} · {{ item.extras|join:", " }}{% endif %}</li>{% endfor %}
+        </ul>
+      </div>
+      <div class="card-footer">
+        <form method="post" action="{% url 'angelus:advance_delivery' tenant.slug order.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="expected" value="{{ order.status }}">
+          <button class="btn btn-primary btn-block">{% if order.status == 'ready' %}Registrar saída{% else %}Confirmar entrega{% endif %}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="callout callout-info">Nenhuma entrega pronta ou em rota.</div></div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Entregas concluídas recentes</h2></div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Hora do pedido</th><th>Cliente</th><th>Endereço</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for order in completed_orders %}
+        <tr><td>{{ order.created|date:"d/m H:i" }}</td><td>{{ order.customer }}</td><td>{{ order.address }}</td><td>{{ order.total|reais }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">Nenhuma entrega concluída.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endtimezone %}
+{% endblock %}

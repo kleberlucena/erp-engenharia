@@ -4,3 +4,4 @@ gunicorn==23.0.0
 packaging==26.2
 sqlparse==0.5.5
 typing_extensions==4.13.2
+Pillow>=12.2,<14

@@ -1,0 +1,29 @@
+/* Ajustes mínimos sobre o AdminLTE */
+.sticky-cart{position:sticky;top:1rem}
+.line{display:grid;grid-template-columns:1fr 70px auto;align-items:center;gap:.5rem;padding:.6rem 0;border-bottom:1px solid #dee2e6}
+.extra{grid-column:1/-1;margin:0;font-weight:400;font-size:.9rem}
+.errorlist{list-style:none;padding:0;margin:.25rem 0 0;color:#dc3545;font-size:.875rem}
+.mobile-cart{position:sticky;bottom:10px;margin:14px 0}
+.main-header form{margin:0}
+.main-header .nav-link.btn{padding:.5rem 1rem;box-shadow:none}
+
+.product-thumbnail {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: .25rem;
+}
+
+.menu-photo {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.sales-chart {
+  height: 18rem;
+  overflow-y: auto;
+}
+
+.sales-chart .progress {
+  height: .4rem;
+}

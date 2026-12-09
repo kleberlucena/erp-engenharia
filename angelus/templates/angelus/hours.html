@@ -1,0 +1,47 @@
+{% extends 'angelus/layout_side.html' %}
+{% load angelus_money %}
+{% block title %}{{ tenant.name }} | Horários{% endblock %}
+{% block header %}<p class="text-muted mb-0">{{ tenant.name }} · Análise de horários</p><h1 class="m-0">Horários de pico</h1>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+  <p class="text-muted small mb-2">Quando seus clientes mais compram. Considera pedidos concluídos no período, na hora local da loja.</p>
+  {% include "angelus/period_filter.html" %}
+</div>
+{% if sales.count %}
+<div class="ag-grid ag-grid-3 mb-3">
+  <div class="info-box mb-0"><span class="info-box-icon bg-warning"><i class="far fa-clock"></i></span><div class="info-box-content"><span class="info-box-text">Hora de pico</span><span class="info-box-number">{{ sales.peak_hour|stringformat:"02d" }}h</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon bg-info"><i class="far fa-calendar-alt"></i></span><div class="info-box-content"><span class="info-box-text">Dia mais forte</span><span class="info-box-number">{{ sales.peak_weekday }}</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon bg-success"><i class="fas fa-sun"></i></span><div class="info-box-content"><span class="info-box-text">Faixa mais movimentada</span><span class="info-box-number">{{ sales.busiest_part }}</span></div></div>
+</div>
+
+<div class="card card-outline card-primary">
+  <div class="card-header"><h3 class="card-title">Mapa de calor · dia da semana × hora</h3></div>
+  <div class="card-body table-responsive">
+    <table class="heatmap" aria-label="Pedidos por dia da semana e hora">
+      <thead><tr><th></th>{% for label in sales.hour_labels %}<th scope="col">{{ label }}</th>{% endfor %}<th scope="col" class="text-right">Total</th></tr></thead>
+      <tbody>{% for row in sales.heatmap %}
+        <tr><th scope="row">{{ row.label|slice:":3" }}</th>{% for cell in row.cells %}<td class="heat-{{ cell.level }}" title="{{ row.label }} às {{ cell.hour|stringformat:'02d' }}h: {{ cell.value }} pedido{{ cell.value|pluralize }}">{% if cell.value %}{{ cell.value }}{% endif %}</td>{% endfor %}<td class="text-right font-weight-bold">{{ row.total }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="heat-legend small text-muted mt-2"><span>Menos</span><i class="heat-1"></i><i class="heat-2"></i><i class="heat-3"></i><i class="heat-4"></i><span>Mais pedidos</span></div>
+  </div>
+</div>
+
+<div class="card card-outline card-primary"><div class="card-header"><h3 class="card-title">Faixas do dia</h3></div>
+  <div class="card-body"><div class="ag-grid ag-grid-5">
+    {% for part in sales.dayparts %}
+    <div class="daypart"><div class="small text-muted">{{ part.range }}</div><strong>{{ part.name }}</strong>
+      <div class="daypart-value">{{ part.orders }}<small> pedido{{ part.orders|pluralize }}</small></div>
+      <div class="progress"><div class="progress-bar bg-warning" style="width: {{ part.share }}%"></div></div><div class="small text-muted mt-1">{{ part.share }}% do total</div></div>
+    {% endfor %}
+  </div></div></div>
+
+<div class="ag-grid ag-grid-3">
+  {% include "angelus/sales_chart.html" with title="Pedidos por hora" rows=sales.hourly only %}
+  {% include "angelus/sales_chart.html" with title="Valor vendido por hora" rows=sales.hourly_revenue money=True only %}
+  {% include "angelus/sales_chart.html" with title="Pedidos por dia da semana" rows=sales.weekday only %}
+</div>
+{% else %}
+<div class="callout callout-info">Nenhum pedido concluído no período. Assim que houver vendas, o mapa de calor aparece aqui.</div>
+{% endif %}
+{% endblock %}

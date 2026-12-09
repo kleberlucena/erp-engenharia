@@ -1,0 +1,35 @@
+{% extends 'angelus/layout_side.html' %}
+{% load angelus_money %}
+{% block title %}{{ tenant.name }} | Áreas de entrega{% endblock %}
+{% block header %}<h1 class="m-0">Áreas de entrega</h1><p class="text-muted mb-0">Cadastre os bairros ou áreas disponíveis na finalização do pedido.</p>{% endblock %}
+{% block content %}
+{% if not tenant.delivery_enabled %}<div class="callout callout-warning">A entrega está desativada nas configurações desta loja.</div>{% endif %}
+<div class="row">
+  <div class="col-lg-7"><div class="card">
+    <div class="card-header"><h2 class="card-title">Áreas cadastradas</h2></div>
+    <div class="card-body table-responsive p-0">
+      <table class="table mb-0">
+        <thead><tr><th>Área</th><th>Taxa</th><th><span class="sr-only">Ação</span></th></tr></thead>
+        <tbody>
+          {% for zone in zones %}
+          <tr><td>{{ zone.name }}</td><td>{{ zone.fee|reais }}</td><td class="text-right"><a class="btn btn-sm btn-outline-primary" href="?area={{ zone.pk }}">Editar</a></td></tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">Nenhuma área cadastrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+  <div class="col-lg-5"><div class="card card-outline card-primary">
+    <div class="card-header"><h2 class="card-title">{% if form.instance.pk %}Editar área{% else %}Nova área{% endif %}</h2></div>
+    <form method="post">
+      <div class="card-body">
+        {% csrf_token %}{{ form.non_field_errors }}
+        {% include "angelus/form_fields.html" %}
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary">Salvar área</button>
+        {% if form.instance.pk %}<a href="{% url 'angelus:delivery_zones' tenant.slug %}" class="btn btn-link">Adicionar outra</a>{% endif %}
+      </div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

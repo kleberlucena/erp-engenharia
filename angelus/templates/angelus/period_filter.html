@@ -1,0 +1,7 @@
+<form method="get" class="form-inline mb-2">
+  <label for="sales-period" class="mr-2">Período</label>
+  <select id="sales-period" name="dias" class="custom-select custom-select-sm mr-2" onchange="this.form.submit()">
+    {% for option in sales.periods %}<option value="{{ option }}"{% if sales.days == option %} selected{% endif %}>Últimos {{ option }} dias</option>{% endfor %}
+  </select>
+  <noscript><button class="btn btn-sm btn-outline-primary">Aplicar</button></noscript>
+</form>

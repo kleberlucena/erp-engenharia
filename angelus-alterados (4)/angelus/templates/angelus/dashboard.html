@@ -1,0 +1,32 @@
+{% extends 'angelus/layout_side.html' %}
+{% load angelus_money tz %}
+{% block title %}{{ tenant.name }} | Gestão{% endblock %}
+{% block header %}<p class="text-muted mb-0">{{ tenant.name }}</p><h1 class="m-0">Gestão da loja</h1>{% endblock %}
+{% block content %}
+<div class="ag-grid ag-grid-4 mb-3">
+  <div class="small-box bg-primary mb-0"><div class="inner"><h3>{{ sales.today.revenue|reais }}</h3><p>Vendido hoje · {{ sales.today.count }} pedido{{ sales.today.count|pluralize }}</p></div><div class="icon"><i class="fas fa-dollar-sign"></i></div></div>
+  <div class="small-box bg-warning mb-0"><div class="inner"><h3>{{ open_orders }}</h3><p>Pedidos em andamento</p></div><div class="icon"><i class="fas fa-fire"></i></div></div>
+  <div class="small-box bg-success mb-0"><div class="inner"><h3>{{ active_products }}</h3><p>Produtos no cardápio{% if paused_products %} · {{ paused_products }} pausado{{ paused_products|pluralize }}{% endif %}</p></div><div class="icon"><i class="fas fa-hamburger"></i></div></div>
+  <div class="small-box bg-dark mb-0"><div class="inner"><h3>{% if sales.peak_hour is not None %}{{ sales.peak_hour|stringformat:"02d" }}h{% else %}—{% endif %}</h3><p>Hora de pico (30 dias)</p></div><div class="icon"><i class="far fa-clock"></i></div></div>
+</div>
+
+<h2 class="h5 mb-2">Áreas da gestão</h2>
+<div class="ag-grid ag-grid-3 mb-4">
+  <a class="ag-tile" href="{% url 'angelus:products' tenant.slug %}"><i class="fas fa-hamburger"></i><div><strong>Produtos</strong><span>Cadastre, edite fotos e pause itens do cardápio.</span></div></a>
+  <a class="ag-tile" href="{% url 'angelus:delivery_zones' tenant.slug %}"><i class="fas fa-map-marker-alt"></i><div><strong>Áreas de entrega</strong><span>{{ zones }} área{{ zones|pluralize }} cadastrada{{ zones|pluralize }}.</span></div></a>
+  <a class="ag-tile" href="{% url 'angelus:store_users' tenant.slug %}"><i class="fas fa-users"></i><div><strong>Usuários</strong><span>{{ team }} pessoa{{ team|pluralize }} na equipe, perfis e acessos.</span></div></a>
+  <a class="ag-tile ag-tile-accent" href="{% url 'angelus:sales' tenant.slug %}"><i class="fas fa-chart-line"></i><div><strong>Controle de vendas</strong><span>Faturamento, ticket médio e mais vendidos.</span></div></a>
+  <a class="ag-tile ag-tile-accent" href="{% url 'angelus:hours' tenant.slug %}"><i class="far fa-clock"></i><div><strong>Análise de horários</strong><span>Mapa de calor de pedidos por dia e hora.</span></div></a>
+  <a class="ag-tile" href="{% url 'angelus:kitchen' tenant.slug %}"><i class="fas fa-fire"></i><div><strong>Cozinha</strong><span>Fila de pedidos em produção.</span></div></a>
+</div>
+
+<div class="ag-grid ag-grid-2">
+  <div class="card card-outline card-primary mb-0"><div class="card-header"><h3 class="card-title">Pedidos recentes</h3><div class="card-tools"><a href="{% url 'angelus:sales' tenant.slug %}" class="btn btn-tool">Ver todos</a></div></div>
+    <div class="card-body table-responsive p-0"><table class="table table-sm mb-0">
+      <thead><tr><th>Data</th><th>Cliente</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+      <tbody>{% for order in orders %}<tr><td class="text-nowrap">{{ order.created|timezone:"America/Fortaleza"|date:"d/m H:i" }}</td><td>{{ order.customer }}</td><td>{{ order.get_status_display }}</td><td class="text-right text-nowrap">{{ order.total|reais }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">Sem pedidos.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  {% if top_products %}{% include "angelus/sales_chart.html" with title="Mais vendidos · 30 dias" rows=top_products only %}
+  {% else %}<div class="card card-outline card-primary mb-0"><div class="card-header"><h3 class="card-title">Mais vendidos · 30 dias</h3></div><div class="card-body text-muted">Ainda sem pedidos concluídos.</div></div>{% endif %}
+</div>
+{% endblock %}

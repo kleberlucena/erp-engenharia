@@ -1,25 +1,54 @@
-{% extends 'angelus/base.html' %}
+{% extends 'angelus/base.html' %}{% load static angelus_money %}
 {% block layout %}
+{% if tenant %}{% url 'angelus:store_home' tenant.slug as brand_url %}{% else %}{% url 'angelus:home' as brand_url %}{% endif %}
 <nav class="main-header navbar navbar-expand-md navbar-light navbar-white">
   <div class="container">
-    <a href="{% url 'angelus:home' %}" class="navbar-brand"><span class="brand-text font-weight-light"><b>ERP</b>·Engenharia</span></a>
-    <ul class="navbar-nav ml-auto flex-row">
+    <a href="{{ brand_url }}" class="navbar-brand">
+      {% if not tenant or tenant.slug == 'angelus-burguer' %}<img src="{% static 'angelus/angelus.png' %}" alt="" class="brand-image img-circle elevation-1">{% else %}<span class="brand-icon"><i class="fas fa-store"></i></span>{% endif %}
+      <span class="brand-text font-weight-bold">{% if tenant %}{{ tenant.name }}{% else %}Angelus{% endif %}</span>
+    </a>
+    <ul class="navbar-nav ml-auto flex-row align-items-center">
       {% if tenant %}
-      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:shop' tenant.slug %}">Cardápio</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:kitchen' tenant.slug %}">Cozinha</a></li>
-      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:dashboard' tenant.slug %}">Gestão</a></li>
+      <li class="nav-item d-none d-md-block"><a class="nav-link" href="{{ brand_url }}">Início</a></li>
+      <li class="nav-item d-none d-md-block"><a class="nav-link" href="{{ brand_url }}#cardapio">Cardápio</a></li>
+      <li class="nav-item"><a class="ag-btn ag-btn-red ag-btn-sm mx-2" href="{{ brand_url }}#cardapio"><i class="fas fa-shopping-bag"></i> Fazer pedido</a></li>
       {% endif %}
       {% if user.is_authenticated %}
-      <li class="nav-item"><form action="{% url 'angelus:logout' %}" method="post">{% csrf_token %}<button class="btn btn-link nav-link">Sair</button></form></li>
+      {% angelus_my_stores as my_stores %}
+      <li class="nav-item dropdown user-menu">
+        <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown" role="button" aria-label="Menu do usuário"><i class="far fa-user-circle mr-1"></i><span class="d-none d-sm-inline">{{ user.first_name|default:user.get_username }}</span></a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <span class="dropdown-item-text text-muted small">{{ user.get_username }}</span>
+          {% for store in my_stores %}
+          <div class="dropdown-divider"></div>
+          <span class="dropdown-header">{{ store.tenant.name }}</span>
+          {% if store.role == 'manager' %}<a class="dropdown-item" href="{% url 'angelus:dashboard' store.tenant.slug %}"><i class="fas fa-store fa-fw mr-2"></i>Gestão da loja</a>{% endif %}
+          {% if store.role == 'manager' or store.role == 'kitchen' %}<a class="dropdown-item" href="{% url 'angelus:kitchen' store.tenant.slug %}"><i class="fas fa-fire fa-fw mr-2"></i>Cozinha</a>{% endif %}
+          {% if store.role == 'manager' or store.role == 'delivery' %}<a class="dropdown-item" href="{% url 'angelus:deliveries' store.tenant.slug %}"><i class="fas fa-motorcycle fa-fw mr-2"></i>Entregas</a>{% endif %}
+          {% endfor %}
+          <div class="dropdown-divider"></div>
+          <form action="{% url 'angelus:logout' %}" method="post">{% csrf_token %}<button class="dropdown-item"><i class="fas fa-sign-out-alt fa-fw mr-2"></i>Sair</button></form>
+        </div>
+      </li>
       {% else %}
-      <li class="nav-item"><a class="nav-link" href="{% url 'angelus:login' %}">Entrar</a></li>
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown" role="button" aria-label="Entrar ou cadastrar"><i class="far fa-user-circle mr-1"></i><span class="d-none d-sm-inline">Entrar</span></a>
+        <div class="dropdown-menu dropdown-menu-right login-menu">
+          <h6>Entre ou cadastre-se</h6>
+          {% include "angelus/auth_social.html" with next_url=request.get_full_path %}
+          <div class="auth-divider">ou</div>
+          <a class="ag-btn ag-btn-red ag-btn-sm d-flex justify-content-center mb-2" href="{% url 'angelus:login' %}?next={{ request.get_full_path|urlencode }}">Entrar com e-mail</a>
+          <a class="ag-btn ag-btn-ghost ag-btn-sm d-flex justify-content-center" href="{% url 'angelus:signup' %}?next={{ request.get_full_path|urlencode }}">Criar conta</a>
+        </div>
+      </li>
       {% endif %}
     </ul>
   </div>
 </nav>
 <div class="content-wrapper">
-  <div class="content-header"><div class="container">{% block header %}{% endblock %}</div></div>
+  {% block hero %}{% endblock %}
+  {% block header_wrap %}<div class="content-header"><div class="container">{% block header %}{% endblock %}</div></div>{% endblock %}
   <div class="content"><div class="container">{% block content %}{% endblock %}</div></div>
 </div>
-<footer class="main-footer"><div class="container">ERP-Engenharia · Ambiente demonstrativo</div></footer>
+<footer class="main-footer"><div class="container">{% if tenant %}{{ tenant.name }}{% else %}Angelus{% endif %} · ERP-Engenharia · Ambiente demonstrativo</div></footer>
 {% endblock %}

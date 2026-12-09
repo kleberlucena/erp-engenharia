@@ -1,0 +1,24 @@
+{% load angelus_money %}
+<section aria-labelledby="sales-title" class="mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+    <div>
+      <h2 id="sales-title" class="h4 mb-1">Resumo do período</h2>
+      <p class="text-muted small mb-2">Pedidos concluídos, inclusive os de teste, pela data do pedido (hora local da loja). Valores sem taxa de entrega.</p>
+    </div>
+    {% include "angelus/period_filter.html" %}
+  </div>
+  <div class="ag-grid ag-grid-4 mb-3">
+    <div class="small-box bg-primary mb-0"><div class="inner"><h3>{{ sales.revenue|reais }}</h3><p>Valor em produtos</p></div></div>
+    <div class="small-box bg-info mb-0"><div class="inner"><h3>{{ sales.count }}</h3><p>Pedidos concluídos</p></div></div>
+    <div class="small-box bg-teal mb-0"><div class="inner"><h3>{{ sales.ticket|reais }}</h3><p>Ticket médio</p></div></div>
+    <div class="small-box bg-dark mb-0"><div class="inner"><h3>{{ sales.units }}</h3><p>Itens vendidos</p></div></div>
+  </div>
+  {% if sales.count %}
+  <div class="ag-grid ag-grid-2">
+    {% include "angelus/sales_chart.html" with title="Valor vendido por dia" rows=sales.daily money=True only %}
+    {% include "angelus/sales_chart.html" with title="Mais vendidos por quantidade" rows=sales.products only %}
+  </div>
+  {% else %}
+  <div class="callout callout-info">Nenhum pedido concluído no período.</div>
+  {% endif %}
+</section>

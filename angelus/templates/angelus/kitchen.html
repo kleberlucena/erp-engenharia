@@ -1,4 +1,5 @@
 {% extends 'angelus/layout_side.html' %}
+{% load tz %}
 {% block title %}{{ tenant.name }} | Cozinha{% endblock %}
 {% block scripts %}<meta http-equiv="refresh" content="15">{% endblock %}
 {% block header %}<h1 class="m-0">Cozinha</h1><p class="text-muted mb-0">{{ tenant.name }} · atualiza a cada 15 segundos</p>{% endblock %}
@@ -6,7 +7,7 @@
 <div class="row">
 {% for order in orders %}
   <div class="col-md-6 col-xl-4"><div class="card card-outline {% if order.status == 'new' %}card-danger{% elif order.status == 'accepted' %}card-info{% elif order.status == 'cooking' %}card-warning{% else %}card-success{% endif %}">
-    <div class="card-header"><h3 class="card-title">{{ order.created|time:"H:i" }} · {{ order.get_mode_display }}</h3><div class="card-tools"><span class="badge {% if order.status == 'new' %}badge-danger{% elif order.status == 'accepted' %}badge-info{% elif order.status == 'cooking' %}badge-warning{% else %}badge-success{% endif %}">{{ order.get_status_display }}</span></div></div>
+    <div class="card-header"><h3 class="card-title">{{ order.created|timezone:"America/Fortaleza"|time:"H:i" }} · {{ order.get_mode_display }}</h3><div class="card-tools"><span class="badge {% if order.status == 'new' %}badge-danger{% elif order.status == 'accepted' %}badge-info{% elif order.status == 'cooking' %}badge-warning{% else %}badge-success{% endif %}">{{ order.get_status_display }}</span></div></div>
     <div class="card-body"><ul class="pl-3 mb-2">{% for item in order.items %}<li>{{ item.quantity }} × {{ item.name }}{% if item.extras %} <span class="text-muted">· {{ item.extras|join:", " }}</span>{% endif %}</li>{% endfor %}</ul>{% if order.note %}<p class="mb-0"><strong>Observações:</strong> {{ order.note }}</p>{% endif %}</div>
     <div class="card-footer"><form method="post" action="{% url 'angelus:advance' tenant.slug order.id %}">{% csrf_token %}<input type="hidden" name="expected" value="{{ order.status }}"><button class="btn btn-primary btn-block">{% if order.status == 'new' %}Aceitar{% elif order.status == 'accepted' %}Iniciar preparo{% elif order.status == 'cooking' %}Marcar pronto{% else %}Concluir{% endif %}</button></form></div>
   </div></div>

@@ -16,9 +16,14 @@ class Tenant(models.Model):
         return self.name
 
 class Membership(models.Model):
+    class Role(models.TextChoices):
+        MANAGER = "manager", "Gestor"
+        KITCHEN = "kitchen", "Cozinha"
+        DELIVERY = "delivery", "Entregas"
+
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    role = models.CharField(max_length=12, choices=[("manager", "Gestor"), ("kitchen", "Cozinha")])
+    role = models.CharField(max_length=12, choices=Role.choices)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["tenant", "user"], name="one_role_per_tenant")]
@@ -29,12 +34,17 @@ class Scoped(models.Model):
     class Meta:
         abstract = True
 
+def product_photo_path(product, filename):
+    return f"angelus/products/{product.tenant_id}/{uuid.uuid4().hex}.jpg"
+
+
 class Product(Scoped):
     name = models.CharField(max_length=100)
     category = models.CharField(max_length=50)
     description = models.CharField(max_length=300)
     price = models.PositiveIntegerField()
     active = models.BooleanField(default=True)
+    photo = models.ImageField(upload_to=product_photo_path, blank=True)
 
 class Extra(Scoped):
     name = models.CharField(max_length=100)
@@ -55,7 +65,7 @@ class Order(Scoped):
     mode = models.CharField(max_length=10, choices=[("pickup", "Retirada"), ("delivery", "Entrega")])
     method = models.CharField(max_length=12, choices=[("pix_demo", "Pix simulado"), ("card_demo", "Cartão simulado"), ("cash", "Dinheiro no atendimento"), ("terminal", "Cartão no atendimento")])
     payment = models.CharField(max_length=12, choices=[("pending", "Pendente"), ("simulated", "Simulado"), ("received", "Recebido")], default="pending")
-    status = models.CharField(max_length=12, choices=[("new", "Recebido"), ("accepted", "Aceito"), ("cooking", "Em preparo"), ("ready", "Pronto"), ("done", "Concluído")], default="new")
+    status = models.CharField(max_length=12, choices=[("new", "Recebido"), ("accepted", "Aceito"), ("cooking", "Em preparo"), ("ready", "Pronto"), ("out", "Saiu para entrega"), ("done", "Concluído")], default="new")
     items = models.JSONField()
     total = models.PositiveIntegerField()
     delivery_fee = models.PositiveIntegerField()

@@ -6,3 +6,24 @@
 .mobile-cart{position:sticky;bottom:10px;margin:14px 0}
 .main-header form{margin:0}
 .main-header .nav-link.btn{padding:.5rem 1rem;box-shadow:none}
+
+.product-thumbnail {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: .25rem;
+}
+
+.menu-photo {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.sales-chart {
+  height: 18rem;
+  overflow-y: auto;
+}
+
+.sales-chart .progress {
+  height: .4rem;
+}

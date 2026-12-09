@@ -1,0 +1,16 @@
+{% extends 'angelus/layout_top.html' %}
+{% block title %}Entrar · Angelus{% endblock %}
+{% block header_wrap %}{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="auth-card">
+  <h1>Entrar</h1><p class="lead">Acesse sua conta para fazer pedidos ou entrar na área da loja.</p>
+  {% include "angelus/auth_social.html" with next_url=next %}
+  <div class="auth-divider">ou entre com e-mail</div>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% for field in form %}<div class="form-group">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="ag-btn ag-btn-red">Entrar</button>
+  </form>
+  <p class="auth-alt">Ainda não tem conta? <a href="{% url 'angelus:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Cadastre-se</a></p>
+</div></div>
+{% endblock %}

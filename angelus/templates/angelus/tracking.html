@@ -1,6 +1,6 @@
 {% extends 'angelus/layout_top.html' %}
 {% block title %}{{ tenant.name }} | Pedido{% endblock %}
-{% block header %}<p class="text-muted mb-0">{{ tenant.name }}</p><h1 class="m-0">{{ order.get_status_display }}</h1>{% endblock %}
+{% block header %}<p class="text-muted mb-0">{{ tenant.name }}</p><h1 class="m-0">{% if order.mode == 'delivery' and order.status == 'done' %}Entregue{% else %}{{ order.get_status_display }}{% endif %}</h1>{% endblock %}
 {% block content %}
 <div class="row"><div class="col-md-8">
 <div class="card card-outline card-primary"><div class="card-body">
