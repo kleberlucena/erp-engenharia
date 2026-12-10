@@ -23,7 +23,7 @@ class Command(BaseCommand):
             admin.set_password(password)
             admin.save(update_fields=["password"])
         for slug, name, whatsapp in [
-            ("angelus-burguer", "Angelus Burguer", "5583999565508"),
+            ("angelus-burguer", "Angelu's", "5583999565508"),
             ("segunda-loja", "Balcão de Teste", ""),
         ]:
             tenant, _ = Tenant.objects.get_or_create(slug=slug, defaults={"name": name, "whatsapp": whatsapp})

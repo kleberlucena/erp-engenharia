@@ -5,7 +5,7 @@
   <div class="container">
     <a href="{{ brand_url }}" class="navbar-brand">
       {% if not tenant or tenant.slug == 'angelus-burguer' %}<img src="{% static 'angelus/angelus.png' %}" alt="" class="brand-image img-circle elevation-1">{% else %}<span class="brand-icon"><i class="fas fa-store"></i></span>{% endif %}
-      <span class="brand-text font-weight-bold">{% if tenant %}{{ tenant.name }}{% else %}Angelus{% endif %}</span>
+      <span class="brand-text font-weight-bold">{% if tenant %}{{ tenant.name }}{% else %}Angelu's{% endif %}</span>
     </a>
     <ul class="navbar-nav ml-auto flex-row align-items-center">
       {% if tenant %}
@@ -50,5 +50,5 @@
   {% block header_wrap %}<div class="content-header"><div class="container">{% block header %}{% endblock %}</div></div>{% endblock %}
   <div class="content"><div class="container">{% block content %}{% endblock %}</div></div>
 </div>
-<footer class="main-footer"><div class="container">{% if tenant %}{{ tenant.name }}{% else %}Angelus{% endif %} · ERP-Engenharia · Ambiente demonstrativo</div></footer>
+<footer class="main-footer"><div class="container">{% if tenant %}{{ tenant.name }}{% else %}Angelu's{% endif %} · ERP-Engenharia · Ambiente demonstrativo</div></footer>
 {% endblock %}

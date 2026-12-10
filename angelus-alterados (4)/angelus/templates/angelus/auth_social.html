@@ -1,7 +1,0 @@
-{% load angelus_money %}{% angelus_social as social %}
-<div class="auth-social">
-  {% if social.google %}<a class="btn-social google" href="{{ social.google }}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}"><i class="fab fa-google"></i> Continuar com Google</a>
-  {% else %}<span class="btn-social google disabled" aria-disabled="true" title="Login com Google ainda não configurado"><i class="fab fa-google"></i> Continuar com Google <small>em breve</small></span>{% endif %}
-  {% if social.facebook %}<a class="btn-social facebook" href="{{ social.facebook }}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}"><i class="fab fa-facebook-f"></i> Continuar com Facebook</a>
-  {% else %}<span class="btn-social facebook disabled" aria-disabled="true" title="Login com Facebook ainda não configurado"><i class="fab fa-facebook-f"></i> Continuar com Facebook <small>em breve</small></span>{% endif %}
-</div>

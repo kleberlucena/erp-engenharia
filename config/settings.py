@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'dashboard',
     'obras',
     'angelus',
+    'prf',
 ]
 
 MIDDLEWARE = [
