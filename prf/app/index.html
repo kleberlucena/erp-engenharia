@@ -97,6 +97,32 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 100px}
 .sb{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:left;border-radius:12px;padding:10px 12px}
 .sb b{display:block;font-size:14.5px}.sb small{font-size:12px}
 .sb.on{border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue);background:#eef4fb}
+select{max-width:100%}
+#blk label{display:block}#blk select{width:100%}
+.palette{display:flex;flex-wrap:wrap;gap:6px}
+.chip2{--c:#163c62;background:var(--c);color:#fff;border-radius:10px;padding:7px 10px;font-weight:800;font-size:13px;cursor:grab;user-select:none;touch-action:none;display:inline-flex;gap:5px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.chip2 small{background:rgba(255,255,255,.25);border-radius:6px;padding:0 5px;font-size:11px;color:#fff}
+.chip2.on{outline:3px solid #f4c84d;outline-offset:2px}
+.board{display:grid;gap:8px;margin-top:12px;min-width:min-content}
+.col{background:#f5f8fc;border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px}
+.col.today{border:2px solid var(--blue);background:#eef4fb}.col.past{opacity:.8}
+.dh{font-weight:700;text-align:center;font-size:14px}.dh small{display:block;font-weight:400}
+.slot{min-height:78px;border-radius:10px;padding:7px 8px;font-size:12.5px;position:relative;cursor:pointer;user-select:none}
+.slot.empty{border:2px dashed #cbd5e1;color:#94a3b8;display:flex;align-items:center;justify-content:center;text-align:center}
+.slot.empty.armed{border-color:var(--gold);color:#854d0e;background:#fffbea}
+.slot.full{--c:#163c62;padding-right:30px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);box-shadow:0 2px 6px rgba(16,36,61,.08)}
+.slot.full b{color:var(--c);font-size:14px;display:block}.slot.full small{display:block;line-height:1.3;color:#334155;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.slot.full .mn{color:var(--muted);margin-top:3px}
+.slot.done{background:color-mix(in srgb,var(--c) 14%,#fff)}
+.slot .x{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#f1f5f9;color:#64748b;border:0;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
+.slot .x:hover{background:#fde2e2;color:#b91c1c}
+.slot.full small.onde{color:#854d0e;margin-top:3px;-webkit-line-clamp:2}
+.slot .ok{position:absolute;bottom:5px;right:7px;background:var(--ok);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.slot.sel{outline:3px solid var(--gold)}
+.slot.hover{outline:3px solid var(--blue);outline-offset:1px;background:#e0ecfb}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);color:#fff;font-weight:800;padding:10px 14px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.big{width:auto;height:auto;border-radius:8px;color:#fff;font-weight:800;font-size:11px;padding:6px 7px;min-width:52px;text-align:center;margin:0}
 .tile .cnt{position:absolute;top:12px;right:12px;background:#fff;color:#b91c1c;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;z-index:1}
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
 @keyframes blinkR{0%,49%{opacity:1}50%,100%{opacity:.15}}
@@ -228,7 +254,7 @@ const QB=[
 
 /* ===================== ESTADO ===================== */
 const KEY='prf-central-v2';
-const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[]});
+const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{}});
 let S=blank();
 function migrate(){ // aproveita o progresso da página antiga (prf90-v1), se existir
   try{const o=JSON.parse(localStorage.getItem('prf90-v1')||'null');if(!o)return;
@@ -366,7 +392,9 @@ window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGE
 function render(){
   $('top').innerHTML=(page==='inicio'?`<span class="brand">PRF 2027</span><small style="color:#9fb3cc">Central de estudos</small>`:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+(USER?`<span class="who"><small id="sync">${esc(SYNC)}</small> <b>${esc(USER)}</b>${MODE==='server'?` <a href="sair/">Sair</a>`:''}</span>`:'');
   $('tabs').innerHTML=TABS.map(([id,ic,n])=>`<button class="${page===id?'active':''}" onclick="go('${id}')">${ico(ic)}${n}</button>`).join('');
+  const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
   $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes}[page])();
+  updOnde();const _nb=document.querySelector('.board');if(_nb){const w=_nb.parentElement;if(_prev!=null)w.scrollLeft=_prev;else{const c=_nb.querySelector('.col.today');if(c)w.scrollLeft=Math.max(0,c.offsetLeft-_nb.offsetLeft-8)}}
 }
 function streak(){
   const days=new Set(S.logs.map(l=>l.d).concat(Object.values(S.qa).map(a=>a.d)));
@@ -432,11 +460,165 @@ const bar=(lbl,v,max,txt,color)=>`<div class="bar"><div class="lbl" title="${esc
 const metric=(l,v,t)=>`<div class="card metric"><small>${l}</small><div class="big">${v}</div><small>${t||''}</small></div>`;
 
 /* ===================== PÁGINAS ===================== */
+/* ===================== ONDE PAREI ===================== */
+function lastOnde(i,j){let b=null;S.logs.forEach(l=>{if(l.i===i&&l.onde&&l.tp.includes(j)&&(!b||l.d>b.d||(l.d===b.d&&l.id>b.id)))b=l});return b}
+function recentOnde(n){const seen=new Set(),out=[];S.logs.filter(l=>l.onde&&l.tp.length).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).forEach(l=>l.tp.forEach(j=>{const k=l.i+'-'+j;if(seen.has(k))return;seen.add(k);const lo=lastOnde(l.i,j);if(lo===l)out.push({i:l.i,j,onde:l.onde,d:l.d})}));return out.slice(0,n)}
+const ondeTxt=(i,j)=>{const l=j==null?null:lastOnde(i,j);return l?`📍 ${esc(l.onde)} <span class="muted">(${fmtD(l.d).slice(0,5)})</span>`:''};
+function continuarCard(n){const r=recentOnde(n);if(!r.length)return'';return `<div class="card"><h2>📍 Continuar de onde parou</h2>${r.map(x=>`<div class="rec"><span class="dot big" style="background:${COR[x.i]}">${SIG[x.i]}</span><div class="body"><b>${esc(D[x.i].t[x.j])}</b><br><small>Parou em: <b>${esc(x.onde)}</b> · ${fmtD(x.d)}</small></div><div class="acts"><button onclick="go('registrar',{i:${x.i},j:${x.j}})">Continuar</button><button class="alt" onclick="addToBoard(${x.i},${x.j})">+ Quadro</button></div></div>`).join('')}</div>`}
+function updOnde(){const el=$('ondeinfo');if(!el)return;const i=+$('ri').value,js=[...document.querySelectorAll('input[name=rt]:checked')].map(x=>+x.value);
+  const L=js.map(j=>({j,l:lastOnde(i,j)})).filter(x=>x.l);el.innerHTML=L.length?L.map(x=>`<div>📍 <b>${esc(D[i].t[x.j])}</b>: você parou em <b>${esc(x.l.onde)}</b> <small class="muted">(${fmtD(x.l.d)})</small></div>`).join(''):'<small class="muted">Marque um assunto para ver onde você parou da última vez.</small>'}
+
+/* ===================== QUADRO DA SEMANA ===================== */
+const SIG=['PORT','RLM','INFO','FÍS','ÉTICA','GEO','LE','CTB','ADM','CONST','PENAL','PROC PEN','LEG ESP','DH'];
+const COR=['#2563eb','#7c3aed','#0891b2','#ea580c','#65a30d','#0d9488','#db2777','#b91c1c','#4f46e5','#0369a1','#9f1239','#a16207','#15803d','#c026d3'];
+const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+let wkOff=0,pick=null,blkSel=null,drag=null,justDragged=false;
+const monday=off=>{const n=new Date(today()+'T12:00:00');return dAdd(today(),-((n.getDay()+6)%7)+7*off)};
+const nBlk=()=>Math.min(6,Math.max(1,+S.cfg.blocos||3));
+const nDias=()=>S.cfg.fds?7:5;
+const weekDays=off=>Array.from({length:nDias()},(_,k)=>dAdd(monday(off),k));
+const plan=()=>S.plan||(S.plan={});
+const slot=(d,k)=>(plan()[d]||[])[k]||null;
+function setSlot(d,k,v){const p=plan();p[d]=p[d]||[];p[d][k]=v;if(!p[d].some(Boolean))delete p[d]}
+const logOf=b=>b&&b.log?S.logs.find(l=>l.id===b.log):null;
+const isDone=b=>!!logOf(b);
+function lastStudied(i){let d='';S.logs.forEach(l=>{if(l.i===i&&l.d>d)d=l.d});return d}
+function daysSince(i){const d=lastStudied(i);return d?dDiff(d,today()):null}
+function bestTopic(i,avoid){const r=recommend().filter(x=>x.i===i);return (r.find(x=>!(avoid||[]).includes(x.j))||r[0]||{j:null}).j}
+function weekStats(off){
+  const days=weekDays(off);let tot=0,done=0,min=0;const per=D.map(()=>({p:0,d:0}));
+  days.forEach(d=>{for(let k=0;k<nBlk();k++){const b=slot(d,k);if(!b)continue;tot++;per[b.i].p++;const l=logOf(b);if(l){done++;per[b.i].d++;min+=l.min||0}}});
+  return {tot,done,min,per};
+}
+
+function pQuadro(){
+  const days=weekDays(wkOff),ws=weekStats(wkOff),t=today();
+  const cell=(d,k)=>{const b=slot(d,k),sel=blkSel&&blkSel.d===d&&blkSel.k===k;
+    if(!b)return `<div class="slot empty ${pick!=null?'armed':''}" data-slot="${d}|${k}" onclick="slotClick('${d}',${k})">${pick!=null?'Toque para pôr '+SIG[pick]:'+ arraste aqui'}</div>`;
+    const l=logOf(b),j=l?(l.tp[0]??b.j):b.j;
+    return `<div class="slot full ${l?'done':''} ${sel?'sel':''}" style="--c:${COR[b.i]}" data-slot="${d}|${k}" onpointerdown="dStart(event,{d:'${d}',k:${k}})" onclick="slotClick('${d}',${k})">
+      <b>${SIG[b.i]}</b><button class="x" title="Tirar do quadro" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();blkDel('${d}',${k})">×</button>${l?'<span class="ok">✓</span>':''}<small>${j!=null?esc(D[b.i].t[j]):'escolher assunto'}</small>${j!=null&&lastOnde(b.i,j)?`<small class="onde">📍 ${esc(lastOnde(b.i,j).onde)}</small>`:''}${l?`<small class="mn">${l.min} min${l.ok+l.bad?' · '+l.ok+'/'+(l.ok+l.bad):''}</small>`:''}</div>`};
+  const sugIdx=[...new Set(recommend().map(r=>r.i))].slice(0,3);
+  let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Quadro da semana</h2>
+   <div class="row"><button class="alt" onclick="wkOff--;blkSel=null;render()">‹</button><b>${fmtD(days[0]).slice(0,5)} a ${fmtD(days[days.length-1]).slice(0,5)}</b><button class="alt" onclick="wkOff++;blkSel=null;render()">›</button>${wkOff?`<button class="ghost" onclick="wkOff=0;blkSel=null;render()">hoje</button>`:''}</div></div>
+   <p class="muted" style="margin:6px 0 10px">Arraste uma matéria para um bloco (no celular: toque na matéria e depois no bloco). Toque no bloco para escolher o assunto e marcar como estudado. Para tirar, toque no × do bloco (ou arraste o bloco de volta para as matérias).</p>
+   <div class="palette">${ORD().map(i=>`<span class="chip2 ${pick===i?'on':''}" style="--c:${COR[i]}" onpointerdown="dStart(event,{i:${i}})" title="${D[i].n}">${SIG[i]}${sugIdx.includes(i)?' ⭐':''}<small>${W(i)}</small></span>`).join('')}</div>
+   ${pick!=null?`<p class="note" style="margin:8px 0">${D[pick].n} selecionada. Toque num bloco vazio. <button class="ghost" onclick="pick=null;render()">cancelar</button></p>`:''}
+   <div class="scroll"><div class="board" style="grid-template-columns:repeat(${days.length},minmax(104px,1fr))">
+   ${days.map((d,x)=>`<div class="col ${d===t?'today':''} ${d<t?'past':''}"><div class="dh">${DIAS[x]} <small>${fmtD(d).slice(0,5)}</small></div>${Array.from({length:nBlk()},(_,k)=>cell(d,k)).join('')}</div>`).join('')}
+   </div></div>
+   <div class="row" style="margin-top:10px"><button onclick="autoFill()">⭐ Preencher com sugestões</button><button class="alt" onclick="copyWeek()">Copiar semana anterior</button><button class="alt" onclick="if(confirm('Limpar os blocos ainda não estudados desta semana?'))clearWeek()">Limpar semana</button>
+   <label>Blocos por dia <select onchange="S.cfg.blocos=+this.value;save();render()">${[1,2,3,4,5,6].map(n=>`<option ${n===nBlk()?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label><input type="checkbox" ${S.cfg.fds?'checked':''} onchange="S.cfg.fds=this.checked;save();render()">Sábado e domingo</label></div>
+   <p class="muted" style="margin:8px 0 0"><b>${ws.done}</b> de <b>${ws.tot}</b> blocos estudados · ${(ws.min/60).toFixed(1).replace('.',',')} h registradas nesta semana</p><progress max="${ws.tot||1}" value="${ws.done}"></progress></div>`;
+  if(blkSel&&slot(blkSel.d,blkSel.k))h+=blkEditor(blkSel.d,blkSel.k);
+  return h+quadroCharts();
+}
+function blkEditor(d,k){
+  const b=slot(d,k),l=logOf(b),i=b.i,j=l?(l.tp[0]??b.j):b.j,bt=bestTopic(i);
+  return `<div class="card" id="blk" style="border-left:6px solid ${COR[i]}"><h2>${DIAS[(new Date(d+'T12:00:00').getDay()+6)%7]} ${fmtD(d)} · bloco ${k+1}</h2>
+  <div class="row"><label>Matéria ${subjSelect('bi',i,false,"blkSubj(this.value)")}</label>
+  <label>Assunto <select id="bj"><option value="">(escolher depois)</option>${TORD(i).map(x=>`<option value="${x}" ${x===j?'selected':''}>${INCN[incOf(i,x)]} · ${esc(D[i].t[x])}${x===bt?' ⭐ sugerido':''}${T(i+'-'+x).st?' ✓':''}</option>`).join('')}</select></label></div>
+  <div class="row"><label>Minutos <input type="number" id="bm" min="0" value="${l?l.min:60}"></label><label>Certas <input type="number" id="bok" min="0" value="${l?l.ok:0}"></label><label>Erradas <input type="number" id="bbad" min="0" value="${l?l.bad:0}"></label></div>
+  <label style="display:block">📍 Onde parei ${j!=null&&lastOnde(i,j)&&lastOnde(i,j)!==l?`<small class="muted">(da última vez: ${esc(lastOnde(i,j).onde)})</small>`:''}</label><input id="bw" style="width:100%;margin-bottom:8px" placeholder="Ex.: art. 165 · pág. 42 · aula 3 em 25:10" value="${esc(l?l.onde||'':'')}">
+  <textarea id="bn" placeholder="Anotações (o que errou, pegadinhas...)" style="min-height:60px">${esc(l?l.note:'')}</textarea>
+  <div class="row" style="margin-top:8px"><button style="background:var(--ok)" onclick="blkSave(true)">✓ ${l?'Salvar estudo':'Marcar como estudado'}</button><button class="alt" onclick="blkSave(false)">${l?'Voltar para planejado':'Salvar plano'}</button><button class="danger" onclick="blkRemove()">Tirar do quadro</button><button class="ghost" onclick="blkSel=null;render()">Fechar</button></div>
+  <small class="muted">Ao marcar como estudado, o bloco vira um registro no Diário e entra nas estatísticas.</small></div>`;
+}
+function blkSubj(v){const {d,k}=blkSel,b=slot(d,k);b.i=+v;b.j=bestTopic(+v);save();render()}
+function dropLog(b){const l=logOf(b);if(l){applyTopic(l,-1);S.logs=S.logs.filter(x=>x.id!==l.id)}b.log=null}
+function blkSave(done){
+  const {d,k}=blkSel,b=slot(d,k),jv=$('bj').value;b.i=+$('bi').value;b.j=jv===''?null:+jv;
+  const old=logOf(b),id=old?old.id:Date.now();dropLog(b);
+  if(done){const ok=Math.max(0,parseInt($('bok').value)||0),bad=Math.max(0,parseInt($('bbad').value)||0);
+    const L={id,d,i:b.i,tp:b.j!=null?[b.j]:[],kind:ok+bad?'questoes':'teoria',min:Math.max(0,+$('bm').value||0),ok,bad,note:$('bn').value.trim(),onde:$('bw').value.trim(),plan:true};
+    S.logs.push(L);applyTopic(L,1);b.log=id;}
+  save();blkSel=null;render();
+}
+function blkDel(d,k){const b=slot(d,k);if(!b)return;if(isDone(b)&&!confirm('Este bloco já foi estudado. Tirar do quadro apaga também o registro do Diário. Continuar?'))return;dropLog(b);setSlot(d,k,null);blkSel=null;save();render()}
+function blkRemove(){blkDel(blkSel.d,blkSel.k)}
+function slotClick(d,k){
+  if(justDragged){justDragged=false;return}
+  const b=slot(d,k);
+  if(!b){if(pick!=null){setSlot(d,k,{i:pick,j:bestTopic(pick,weekTopics(pick))});pick=null;save();render()}return}
+  blkSel=blkSel&&blkSel.d===d&&blkSel.k===k?null:{d,k};render();if(blkSel)setTimeout(()=>{const e=$('blk');e&&e.scrollIntoView({behavior:'smooth',block:'nearest'})},30);
+}
+function weekTopics(i){const out=[];weekDays(wkOff).forEach(d=>(plan()[d]||[]).forEach(b=>{if(b&&b.i===i&&b.j!=null)out.push(b.j)}));return out}
+// arrastar com mouse ou dedo (pointer events funcionam nos dois)
+function dStart(e,src){
+  if(src.d&&e.pointerType==='touch')return; // no celular o bloco cheio só abre no toque; quem arrasta é a paleta
+  if(e.button>0)return;
+  drag={src,x:e.clientX,y:e.clientY,el:null,over:null};
+  document.addEventListener('pointermove',dMove);document.addEventListener('pointerup',dEnd);document.addEventListener('pointercancel',dEnd);
+}
+function dMove(e){
+  if(!drag)return;
+  if(!drag.el){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    const i=drag.src.i!=null?drag.src.i:slot(drag.src.d,drag.src.k).i;drag.el=document.createElement('div');drag.el.className='ghost';drag.el.style.background=COR[i];drag.el.textContent=SIG[i];document.body.appendChild(drag.el)}
+  e.preventDefault();drag.el.style.left=e.clientX+'px';drag.el.style.top=e.clientY+'px';
+  const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest('[data-slot]');
+  if(drag.over&&drag.over!==s)drag.over.classList.remove('hover');if(s)s.classList.add('hover');drag.over=s;
+}
+function dEnd(e){
+  document.removeEventListener('pointermove',dMove);document.removeEventListener('pointerup',dEnd);document.removeEventListener('pointercancel',dEnd);
+  if(!drag)return;const g=drag;drag=null;
+  if(!g.el){if(g.src.i!=null){pick=pick===g.src.i?null:g.src.i;render()}return} // toque sem arrastar: seleciona a matéria
+  g.el.remove();justDragged=!!g.src.d;setTimeout(()=>justDragged=false,300);
+  if(g.src.d&&e.type!=='pointercancel'){const tt=document.elementFromPoint(e.clientX,e.clientY);if(tt&&tt.closest('.palette')){blkDel(g.src.d,g.src.k);return}}
+  if(!g.over||e.type==='pointercancel')return;
+  const [d,k]=g.over.dataset.slot.split('|');const kk=+k;
+  if(g.src.i!=null){const cur=slot(d,kk);if(cur)dropLog(cur);setSlot(d,kk,{i:g.src.i,j:bestTopic(g.src.i,weekTopics(g.src.i))})}
+  else{if(g.src.d===d&&g.src.k===kk)return;const a=slot(g.src.d,g.src.k),b=slot(d,kk);
+    setSlot(d,kk,a);setSlot(g.src.d,g.src.k,b);const la=logOf(a),lb=logOf(b);if(la)la.d=d;if(lb)lb.d=g.src.d;}
+  pick=null;blkSel=null;save();render();
+}
+function autoFill(){
+  const days=weekDays(wkOff).filter(d=>wkOff>0||d>=today()),cnt=D.map(()=>0);
+  weekDays(wkOff).forEach(d=>(plan()[d]||[]).forEach(b=>{if(b)cnt[b.i]++}));
+  const lag=i=>{const s=daysSince(i);return 1+Math.min(s==null?35:s,35)/14};
+  let n=0;
+  days.forEach(d=>{const used=(plan()[d]||[]).filter(Boolean).map(b=>b.i);
+    for(let k=0;k<nBlk();k++){if(slot(d,k))continue;
+      const i=D.map((_,x)=>x).filter(x=>W(x)>0&&!used.includes(x)).sort((a,b)=>W(b)*lag(b)/(1+cnt[b])-W(a)*lag(a)/(1+cnt[a]))[0];
+      if(i==null)continue;setSlot(d,k,{i,j:bestTopic(i,weekTopics(i))});cnt[i]++;used.push(i);n++}});
+  save();render();if(!n)alert('Não há blocos vazios'+(wkOff===0?' de hoje em diante':'')+' nesta semana.');
+}
+function copyWeek(){
+  const prev=weekDays(wkOff-1),cur=weekDays(wkOff);let n=0;
+  cur.forEach((d,x)=>{const src=plan()[prev[x]]||[];for(let k=0;k<nBlk();k++){if(!slot(d,k)&&src[k]){setSlot(d,k,{i:src[k].i,j:bestTopic(src[k].i,weekTopics(src[k].i))});n++}}});
+  save();render();if(!n)alert('A semana anterior não tem blocos para copiar (ou esta já está cheia).');
+}
+function clearWeek(){weekDays(wkOff).forEach(d=>{for(let k=0;k<7;k++){const b=slot(d,k);if(b&&!isDone(b))setSlot(d,k,null)}});blkSel=null;save();render()}
+function addToBoard(i,jj){
+  const days=weekDays(wkOff).filter(d=>wkOff>0||d>=today());
+  for(const d of days)for(let k=0;k<nBlk();k++)if(!slot(d,k)){setSlot(d,k,{i,j:jj!=null?jj:bestTopic(i,weekTopics(i))});save();render();if(page!=='agora')go('agora');return}
+  alert('Não há bloco vazio nesta semana. Aumente os blocos por dia ou avance para a próxima semana.');
+}
+
+function quadroCharts(){
+  const ws=weekStats(wkOff),totW=D.reduce((a,_,i)=>a+W(i),0);
+  // 1) distribuição da semana vs. peso na prova
+  const dist=ORD().map(i=>{const ideal=ws.tot*W(i)/totW;return {i,p:ws.per[i].p,d:ws.per[i].d,ideal}});
+  const mx=Math.max(1,...dist.map(x=>Math.max(x.p,x.ideal)));
+  const distH=ws.tot?dist.map(x=>{const low=x.p<x.ideal*0.5&&x.ideal>=0.6;return `<div class="bar"><div class="lbl"><span class="dot" style="background:${COR[x.i]}"></span>${D[x.i].n}</div><div class="track" style="position:relative"><div class="fill" style="width:${100*x.p/mx}%;background:${COR[x.i]};opacity:.35;position:absolute"></div><div class="fill" style="width:${100*x.d/mx}%;background:${COR[x.i]};position:absolute"></div><div style="position:absolute;left:${100*x.ideal/mx}%;top:-3px;bottom:-3px;border-left:2px dashed #172b43"></div></div><div class="val ${low?'poor':''}">${x.p} / ${x.ideal.toFixed(1).replace('.',',')}</div></div>`}).join('')+'<small class="muted">Barra clara: blocos planejados · escura: estudados · tracejado: quantidade ideal pelo peso na prova. Em vermelho, abaixo da metade do ideal.</small>':'<p class="muted">Monte o quadro para comparar com o peso de cada matéria.</p>';
+  // 2) ficando para trás
+  const lagL=D.map((_,i)=>{const s=daysSince(i),hi=D[i].t.filter((_,j)=>incOf(i,j)==='A'&&!T(i+'-'+j).st).length;return {i,s,hi,score:W(i)*(s==null?45:Math.min(s,45))+hi*2}}).filter(x=>W(x.i)>0&&(x.s==null||x.s>=4||x.hi)).sort((a,b)=>b.score-a.score).slice(0,6);
+  const lagH=lagL.length?lagL.map(x=>`<div class="rec"><span class="dot big" style="background:${COR[x.i]}">${SIG[x.i]}</span><div class="body"><b>${D[x.i].n}</b><br><small class="${x.s==null||x.s>14?'poor':'mid'}">${x.s==null?'Nunca estudada':'Última vez há '+x.s+' dia(s)'}</small><small> · ${x.hi?x.hi+' assunto(s) que caem muito ainda não vistos':'assuntos que caem muito já vistos'}</small></div><div class="acts"><button class="alt" onclick="addToBoard(${x.i})">+ Quadro</button></div></div>`).join(''):'<p class="muted">Nada abandonado. Continue assim!</p>';
+  // 3) importância × cobertura
+  const mW=Math.max(...D.map((_,i)=>W(i)));
+  const impH=ORD().map(i=>{const s=subjStats(i),cv=s.tot?s.cov/s.tot:0;return `<div class="bar"><div class="lbl"><span class="dot" style="background:${COR[i]}"></span>${D[i].n}</div><div class="track"><div style="height:100%;width:${100*W(i)/mW}%;background:#e2e8f0;border-radius:4px;overflow:hidden"><div class="fill" style="width:${100*cv}%;background:${COR[i]}"></div></div></div><div class="val">${W(i)} it · ${Math.round(100*cv)}%</div></div>`}).join('');
+  // 4) constância: últimas 6 semanas
+  const hist=Array.from({length:6},(_,x)=>{const o=wkOff-5+x,s=weekStats(o);return {o,s}}),hm=Math.max(1,...hist.map(x=>x.s.tot));
+  const histH=`<div style="display:flex;gap:10px;align-items:flex-end;height:150px">${hist.map(x=>`<div style="flex:1;text-align:center"><small>${x.s.done}/${x.s.tot}</small><div style="height:110px;background:#edf2f7;border-radius:6px;display:flex;align-items:flex-end;position:relative;overflow:hidden"><div style="position:absolute;bottom:0;left:0;right:0;height:${100*x.s.tot/hm}%;background:#cbd5e1"></div><div style="position:relative;width:100%;height:${100*x.s.done/hm}%;background:var(--ok)"></div></div><small>${x.o===0?'atual':fmtD(monday(x.o)).slice(0,5)}</small></div>`).join('')}</div><small class="muted">Verde: blocos estudados · cinza: planejados.</small>`;
+  return `<div class="grid2"><div class="card"><h2>Semana × peso na prova</h2>${distH}</div><div class="card"><h2>Ficando para trás</h2><p class="muted" style="margin-top:-6px">Matérias pesadas que você não vê há tempo ou com assuntos importantes ainda não vistos.</p>${lagH}</div></div>
+  <div class="grid2"><div class="card"><h2>O que mais importa</h2><p class="muted" style="margin-top:-6px">Tamanho da barra = itens na prova. Parte colorida = quanto do edital você já viu.</p>${impH}</div><div class="card"><h2>Constância</h2>${histH}</div></div>`;
+}
+
 function pHoje(){
   const m=ui.m??'',all=recommend(),due=reviews().filter(r=>r.d<=today());
   const cnt={},mix=all.filter(r=>(cnt[r.i]=(cnt[r.i]||0)+1)<=2).slice(0,8),top=mix[0];
   const acts=r=>`<div class="acts"><button class="alt" onclick="go('registrar',{i:${r.i},j:${r.j}})">Registrar</button><button class="alt" onclick="go('questoes',{f:'${r.i}'})">Questões</button></div>`;
-  const row=(r,n,sug)=>{const t=T(r.k),a=topicAcc(r.k);return `<div class="rec"><div class="n">${n}</div><div class="body"><b>${esc(r.t)}</b> ${m===''?`<span class="tag ${r.inc}">${INCN[r.inc]}</span>`:''} ${sug?'<span class="tag" style="background:#10243d;color:#f4c84d">Sugerido</span>':''} ${t.st?`<span class="tag st${t.st}">${STN[t.st]}</span>`:''}<br><small>${m===''?D[r.i].n+' · '+W(r.i)+' itens na prova · ':''}${esc(r.why)}${a.acc!=null&&m!==''?'':''}</small></div>${acts(r)}</div>`};
+  const row=(r,n,sug)=>{const t=T(r.k),a=topicAcc(r.k);return `<div class="rec"><div class="n">${n}</div><div class="body"><b>${esc(r.t)}</b> ${m===''?`<span class="tag ${r.inc}">${INCN[r.inc]}</span>`:''} ${sug?'<span class="tag" style="background:#10243d;color:#f4c84d">Sugerido</span>':''} ${t.st?`<span class="tag st${t.st}">${STN[t.st]}</span>`:''}<br><small>${m===''?D[r.i].n+' · '+W(r.i)+' itens na prova · ':''}${esc(r.why)}</small>${ondeTxt(r.i,r.j)?`<br><small>${ondeTxt(r.i,r.j)}</small>`:''}</div>${acts(r)}</div>`};
   let list;
   if(m===''){list=`<h2>Sugestões gerais</h2><p class="muted" style="margin-top:-6px">Misturando matérias: peso na prova, quanto o assunto cai, seu acerto e tempo desde a última vez. No máximo 2 por matéria.</p>${mix.map((r,n)=>row(r,n+1,n===0)).join('')}`}
   else{const i=+m,rs=all.filter(r=>r.i===i),best=rs[0],byInc=k=>rs.filter(r=>r.inc===k).sort((a,b)=>TORD(i).indexOf(a.j)-TORD(i).indexOf(b.j));let n=0;const s=subjStats(i);
@@ -444,6 +626,8 @@ function pHoje(){
     ${['A','M','B'].map(k=>{const g=byInc(k);return g.length?`<h3 style="margin-top:16px"><span class="tag ${k}">${INCN[k]}</span></h3>${g.map(r=>row(r,++n,r.k===best.k)).join('')}`:''}).join('')}`}
   return `<h1>Estudar agora</h1>
   ${top?`<div class="tile main" style="cursor:default;margin-bottom:14px">${ico('alvo')}<div><small>Sugestão do momento</small><b>${esc(top.t)}</b><small>${D[top.i].n} · ${INCN[top.inc]} · ${esc(top.why)}</small></div><button class="go" style="border:0" onclick="go('registrar',{i:${top.i},j:${top.j}})">Estudar este →</button></div>`:''}
+  ${continuarCard(3)}
+  ${pQuadro()}
   <div class="card"><h2>Escolha a matéria</h2><p class="muted" style="margin-top:-6px">Ordenadas da que mais vale na prova para a que menos vale.</p><div class="subj">
   <button class="sb ${m===''?'on':''}" onclick="go('agora',{m:''})"><b>⭐ Sugestões</b><small>Mistura das prioridades</small></button>
   ${ORD().map(i=>{const s=subjStats(i);return `<button class="sb ${String(m)===String(i)?'on':''}" onclick="go('agora',{m:'${i}'})"><b>${D[i].n}</b><small>${W(i)} itens · ${pct(s.cov,s.tot)}% visto${s.acc!=null?' · '+accTxt(s.acc):''}</small></button>`}).join('')}</div></div>
@@ -461,11 +645,12 @@ function lossList(n){
 function pRegistrar(){
   const ed=ui.edit?S.logs.find(l=>l.id===ui.edit):null;
   const i=ed?ed.i:(ui.i??0),sel=ed?ed.tp:(ui.j!=null?[ui.j]:[]);
-  return `<h1>${ed?'Editar registro':'Registrar estudo'}</h1><div class="card">
+  return `<h1>${ed?'Editar registro':'Registrar estudo'}</h1>${ed?'':continuarCard(4)}<div class="card">
   <div class="row"><label>Data <input type="date" id="rd" value="${ed?ed.d:today()}"></label><label>Matéria ${subjSelect('ri',i,false,"ui.i=+this.value;ui.j=null;ui.edit=null;render()")}</label>
   <label>Tipo <select id="rk">${Object.entries(KINDS).map(([k,n])=>`<option value="${k}" ${(ed?ed.kind:'teoria')===k?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>Minutos <input type="number" id="rm" min="0" max="900" value="${ed?ed.min:60}"></label></div>
-  <h3>Assuntos estudados</h3><div class="topiclist">${TORD(i).map(j=>{const t=D[i].t[j],st=T(i+'-'+j).st;return `<label><input type="checkbox" name="rt" value="${j}" ${sel.includes(j)?'checked':''}>${esc(t)} <span class="tag ${incOf(i,j)}">${INCN[incOf(i,j)]}</span> ${st?`<span class="tag st${st}">${STN[st]}</span>`:''}</label>`}).join('')}</div>
+  <h3>Assuntos estudados</h3><div class="topiclist">${TORD(i).map(j=>{const t=D[i].t[j],st=T(i+'-'+j).st;return `<label><input type="checkbox" name="rt" value="${j}" ${sel.includes(j)?'checked':''} onchange="updOnde()">${esc(t)} <span class="tag ${incOf(i,j)}">${INCN[incOf(i,j)]}</span> ${st?`<span class="tag st${st}">${STN[st]}</span>`:''}</label>`}).join('')}</div>
+  <h3>📍 Onde parei</h3><div id="ondeinfo" class="note" style="margin-bottom:8px"></div><input id="rw" style="width:100%" placeholder="Ex.: art. 165 do CTB · PDF pág. 42 · videoaula 3 em 25:10" value="${esc(ed?ed.onde||'':'')}">
   <h3>Questões feitas</h3><div class="row"><label>Certas <input type="number" id="rok" min="0" value="${ed?ed.ok:0}"></label><label>Erradas <input type="number" id="rbad" min="0" value="${ed?ed.bad:0}"></label><small class="muted">Os acertos entram nas estatísticas da matéria e de cada assunto marcado.</small></div>
   <h3>Anotações</h3><textarea id="rn" placeholder="O que errou, pegadinhas, artigos para revisar...">${esc(ed?ed.note:'')}</textarea>
   <p><button onclick="saveLog(${ed?ed.id:0})">${ed?'Salvar alterações':'Salvar registro'}</button> ${ed?`<button class="alt" onclick="go('diario')">Cancelar</button>`:''}</p></div>
@@ -473,7 +658,7 @@ function pRegistrar(){
 }
 function saveLog(id){
   const tp=[...document.querySelectorAll('input[name=rt]:checked')].map(x=>+x.value);
-  const L={id:id||Date.now(),d:$('rd').value||today(),i:+$('ri').value,tp,kind:$('rk').value,min:Math.max(0,+$('rm').value||0),ok:Math.max(0,parseInt($('rok').value)||0),bad:Math.max(0,parseInt($('rbad').value)||0),note:$('rn').value.trim()};
+  const L={id:id||Date.now(),d:$('rd').value||today(),i:+$('ri').value,tp,kind:$('rk').value,min:Math.max(0,+$('rm').value||0),ok:Math.max(0,parseInt($('rok').value)||0),bad:Math.max(0,parseInt($('rbad').value)||0),note:$('rn').value.trim(),onde:$('rw').value.trim()};
   if(!tp.length&&!confirm('Nenhum assunto marcado. Salvar mesmo assim?'))return;
   if(id){const old=S.logs.find(l=>l.id===id);applyTopic(old,-1);S.logs=S.logs.filter(l=>l.id!==id)}
   S.logs.push(L);applyTopic(L,1);save();go('diario',{msg:'Registro salvo.'});
@@ -569,7 +754,7 @@ function pRevisoes(){
 function pDiario(){
   const L=S.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
   return `<h1>Diário de estudos</h1>${ui.msg?`<div class="note">${esc(ui.msg)} <button class="ghost" onclick="go('registrar',{i:${L[0]?L[0].i:0}})">Registrar outro</button></div><br>`:''}
-  <div class="card scroll">${L.length?`<table><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Tempo</th><th>Questões</th><th>Assuntos e anotações</th><th></th></tr>${L.map(l=>`<tr><td>${fmtD(l.d)}</td><td>${D[l.i].n}</td><td>${KINDS[l.kind]||''}</td><td>${l.min} min</td><td>${l.ok+l.bad?`${l.ok}/${l.ok+l.bad} <small class="${accCls(l.ok/(l.ok+l.bad))}">${pct(l.ok,l.ok+l.bad)}%</small>`:'—'}</td><td>${l.tp.map(j=>esc(D[l.i].t[j])).join('<br>')}${l.note?`<p style="white-space:pre-wrap;margin:4px 0 0"><small>${esc(l.note)}</small></p>`:''}</td><td><button class="ghost" onclick="go('registrar',{edit:${l.id}})">editar</button><button class="ghost" onclick="delLog(${l.id})">excluir</button></td></tr>`).join('')}</table>`:'<p class="muted">Nenhum registro ainda. Comece em Registrar estudo.</p>'}</div>`;
+  <div class="card scroll">${L.length?`<table><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Tempo</th><th>Questões</th><th>Assuntos e anotações</th><th></th></tr>${L.map(l=>`<tr><td>${fmtD(l.d)}</td><td>${D[l.i].n}</td><td>${KINDS[l.kind]||''}</td><td>${l.min} min</td><td>${l.ok+l.bad?`${l.ok}/${l.ok+l.bad} <small class="${accCls(l.ok/(l.ok+l.bad))}">${pct(l.ok,l.ok+l.bad)}%</small>`:'—'}</td><td>${l.tp.map(j=>esc(D[l.i].t[j])).join('<br>')}${l.onde?`<br><small>📍 ${esc(l.onde)}</small>`:''}${l.note?`<p style="white-space:pre-wrap;margin:4px 0 0"><small>${esc(l.note)}</small></p>`:''}</td><td><button class="ghost" onclick="go('registrar',{edit:${l.id}})">editar</button><button class="ghost" onclick="delLog(${l.id})">excluir</button></td></tr>`).join('')}</table>`:'<p class="muted">Nenhum registro ainda. Comece em Registrar estudo.</p>'}</div>`;
 }
 function delLog(id){if(!confirm('Excluir este registro?'))return;const l=S.logs.find(x=>x.id===id);applyTopic(l,-1);S.logs=S.logs.filter(x=>x.id!==id);save();render()}
 

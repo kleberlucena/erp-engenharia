@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRF 2027 | Central de estudos</title>
+<meta name="theme-color" content="#10243d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PRF 2027">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f0f4f9;--ink:#172b43;--navy:#10243d;--blue:#163c62;--line:#dce5ef;--muted:#64748b;--ok:#16836b;--warn:#d97706;--bad:#dc2626;--gold:#f4c84d}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+h1{margin:0 0 4px}h2{margin:0 0 10px;font-size:19px}h3{margin:14px 0 8px;font-size:16px}
+button,input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:var(--ink)}
+button{cursor:pointer;background:var(--blue);color:#fff;border:0}
+button.alt{background:#e5edf6;color:var(--blue)}
+button.ghost{background:transparent;color:var(--blue);padding:4px 6px}
+button.danger{background:#fde2e2;color:#991b1b}
+button:hover{filter:brightness(.94)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}
+.metric{border-top:3px solid var(--ok)}
+.big{font-size:28px;font-weight:750;color:var(--blue)}
+small,.muted{color:var(--muted)}
+progress{width:100%;accent-color:var(--ok);height:12px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.scroll{overflow:auto}
+label{display:inline-block;margin:4px 8px 4px 0}
+label.block{display:block}
+textarea{width:100%;min-height:80px}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin-right:6px}
+input[type=number]{width:90px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;vertical-align:middle}
+.A{background:#fde2e2;color:#991b1b}.M{background:#fff1c4;color:#854d0e}.B{background:#e2e8f0;color:#475569}
+.st0{background:#e2e8f0;color:#475569}.st1{background:#dbeafe;color:#1e40af}.st2{background:#fff1c4;color:#854d0e}.st3{background:#dcfce7;color:#166534}
+.good{color:var(--ok);font-weight:600}.mid{color:var(--warn);font-weight:600}.poor{color:var(--bad);font-weight:600}
+.rec{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #eef2f7}
+.rec:last-child{border:0}
+.rec .n{font-weight:750;color:var(--blue);min-width:24px}
+.rec .body{flex:1}
+.rec .acts{display:flex;gap:6px;flex-wrap:wrap}
+.topiclist{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
+.topiclist label{display:block;margin:4px 0}
+.q{font-size:17px;line-height:1.55;padding:16px;background:#f8fafc;border-left:4px solid var(--blue);border-radius:6px;margin:10px 0}
+.ans{padding:12px;border-radius:8px;margin-top:10px}
+.ans.ok{background:#dcfce7}.ans.no{background:#fde2e2}.ans.blank{background:#eef2f7}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0}
+.bar .lbl{width:170px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{flex:1;height:16px;background:#edf2f7;border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;border-radius:4px}
+.bar .val{width:70px;text-align:right;font-size:13px}
+.note{background:#fffbea;border:1px solid #f5e1a4;border-radius:8px;padding:10px 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+svg text{font:12px system-ui;fill:#64748b}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 100px}
+.topbar{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.topbar .back{background:transparent;color:#fff;font-size:15px;padding:8px 10px;border-radius:10px}
+.topbar .back:hover{background:#34516e}
+.topbar .brand{color:var(--gold);font-weight:800;font-size:18px;letter-spacing:.3px}
+.topbar .ttl{font-weight:700;font-size:17px}
+.topbar .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
+.topbar .who small{color:#9fb3cc}.topbar .who a{color:var(--gold);text-decoration:none;font-weight:600}
+@media(max-width:600px){.topbar .who small{display:none}}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 14px rgba(16,36,61,.06)}
+.tabbar button{background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;font-size:11.5px;padding:4px 6px;gap:2px;position:relative;flex:1;max-width:120px}
+.tabbar button.active{color:var(--blue);font-weight:700}
+.tabbar svg{width:24px;height:24px}
+.badge{background:var(--bad);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700}
+.tabbar .badge{position:absolute;top:0;right:22%}
+.hero{border-radius:20px;overflow:hidden;position:relative;margin-bottom:14px;background:#0f2742;box-shadow:0 10px 26px rgba(16,36,61,.22)}
+.hero svg{display:block;width:100%;height:auto}
+.hero .txt{position:absolute;left:22px;top:18px;right:40%}
+.hero h1{font-size:clamp(22px,4.6vw,38px);line-height:1.1;color:#fff;margin:0;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.hero p{margin:6px 0 0;color:#e6eef8;font-size:clamp(13px,2.2vw,16px);text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.chip b{display:block;font-size:24px;color:var(--blue);line-height:1.1}
+.chip small{font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.tile{border-radius:20px;padding:16px 14px;text-align:left;color:#fff;min-height:138px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:0 6px 16px rgba(16,36,61,.16);animation:pop .4s ease both;position:relative;overflow:hidden}
+.tile:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.10)}
+.tile svg{width:44px;height:44px;flex:none}
+.tile b{font-size:16.5px;display:block}
+.tile small{color:rgba(255,255,255,.88);display:block;font-size:12.5px;margin-top:2px}
+.tile.main{grid-column:1/-1;min-height:auto;flex-direction:row;align-items:center;gap:16px;padding:18px;background:linear-gradient(120deg,#10243d,#1f4f80)}
+.tile.main svg{width:58px;height:58px}
+.tile.main .go{margin-left:auto;background:var(--gold);color:#10243d;font-weight:800;border-radius:12px;padding:10px 14px;white-space:nowrap}
+.subj{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.sb{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:left;border-radius:12px;padding:10px 12px}
+.sb b{display:block;font-size:14.5px}.sb small{font-size:12px}
+.sb.on{border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue);background:#eef4fb}
+select{max-width:100%}
+#blk label{display:block}#blk select{width:100%}
+.palette{display:flex;flex-wrap:wrap;gap:6px}
+.chip2{--c:#163c62;background:var(--c);color:#fff;border-radius:10px;padding:7px 10px;font-weight:800;font-size:13px;cursor:grab;user-select:none;touch-action:none;display:inline-flex;gap:5px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.chip2 small{background:rgba(255,255,255,.25);border-radius:6px;padding:0 5px;font-size:11px;color:#fff}
+.chip2.on{outline:3px solid #f4c84d;outline-offset:2px}
+.board{display:grid;gap:8px;margin-top:12px;min-width:min-content}
+.col{background:#f5f8fc;border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px}
+.col.today{border:2px solid var(--blue);background:#eef4fb}.col.past{opacity:.8}
+.dh{font-weight:700;text-align:center;font-size:14px}.dh small{display:block;font-weight:400}
+.slot{min-height:78px;border-radius:10px;padding:7px 8px;font-size:12.5px;position:relative;cursor:pointer;user-select:none}
+.slot.empty{border:2px dashed #cbd5e1;color:#94a3b8;display:flex;align-items:center;justify-content:center;text-align:center}
+.slot.empty.armed{border-color:var(--gold);color:#854d0e;background:#fffbea}
+.slot.full{--c:#163c62;padding-right:30px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);box-shadow:0 2px 6px rgba(16,36,61,.08)}
+.slot.full b{color:var(--c);font-size:14px;display:block}.slot.full small{display:block;line-height:1.3;color:#334155;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.slot.full .mn{color:var(--muted);margin-top:3px}
+.slot.done{background:color-mix(in srgb,var(--c) 14%,#fff)}
+.slot .x{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#f1f5f9;color:#64748b;border:0;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2}
+.slot .x:hover{background:#fde2e2;color:#b91c1c}
+.slot.full small.onde{color:#854d0e;margin-top:3px;-webkit-line-clamp:2}
+.slot .ok{position:absolute;bottom:5px;right:7px;background:var(--ok);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.slot.sel{outline:3px solid var(--gold)}
+.slot.hover{outline:3px solid var(--blue);outline-offset:1px;background:#e0ecfb}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);color:#fff;font-weight:800;padding:10px 14px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.big{width:auto;height:auto;border-radius:8px;color:#fff;font-weight:800;font-size:11px;padding:6px 7px;min-width:52px;text-align:center;margin:0}
+.tile .cnt{position:absolute;top:12px;right:12px;background:#fff;color:#b91c1c;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;z-index:1}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@keyframes blinkR{0%,49%{opacity:1}50%,100%{opacity:.15}}
+@keyframes blinkB{0%,49%{opacity:.15}50%,100%{opacity:1}}
+@keyframes dash{to{stroke-dashoffset:-60}}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.lr{animation:blinkR .8s infinite}.lb{animation:blinkB .8s infinite}
+.lane{animation:dash 1.2s linear infinite}
+.car{animation:bob 1.6s ease-in-out infinite}
+.cheer{animation:pop .35s ease both}
+main>h1:first-child{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){.subj{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.rec{flex-wrap:wrap}.rec .body{flex:1 1 calc(100% - 40px)}.rec .acts{padding-left:36px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.big{font-size:23px}.bar .lbl{width:110px}.hero .txt{right:22px}.hero .sign{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:128px}.tile.main .go{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<main id="main"></main>
+<nav class="tabbar" id="tabs"></nav>
+<script>
+/* ===================== DADOS DO EDITAL ===================== */
+const D=[{"n": "Português", "t": ["Interpretação de textos", "Tipos e gêneros textuais", "Ortografia", "Coesão, referenciação, conectores e verbos", "Classes de palavras, coordenação e subordinação", "Pontuação", "Concordância", "Regência e crase", "Colocação pronominal", "Reescrita e semântica", "Correspondência oficial"], "p": 5}, {"n": "Raciocínio Lógico", "t": ["Equações e sistemas", "Funções e gráficos", "Razão, proporção e regra de três", "Porcentagem", "Sequências, PA e PG", "Contagem e probabilidade", "Estatística, médias e desvios", "Conjuntos", "Escalas, figuras, projeções e cortes", "Áreas, volumes e estimativas"], "p": 3}, {"n": "Informática", "t": ["Internet e intranet", "Navegação, e-mail, busca e colaboração", "Windows", "Acesso remoto, arquivos e multimídia", "IoT, Big Data e IA", "Malware, phishing, antivírus, firewall e VPN", "Computação em nuvem"], "p": 3}, {"n": "Física", "t": ["Cinemática escalar e vetorial", "Movimento circular", "Leis de Newton", "Trabalho e potência", "Energia, atrito e conservação", "Impulso e quantidade de movimento", "Colisões"], "p": 3}, {"n": "Ética e Cidadania", "t": ["Ética, moral, princípios e valores", "Integridade e função pública", "CF art. 37 e Lei 8.112 art. 116 IX", "Decreto 9.203/2017", "Decretos 1.171/1994 e 6.029/2007", "Código de Conduta da Alta Administração", "LAI e Decreto 7.724/2012", "Conflito de interesses e nepotismo"], "p": 2}, {"n": "Geopolítica", "t": ["Nação, território e organização do Estado", "Divisão interregional do trabalho", "Urbanização e metrópoles", "População e migração", "Indústria e agricultura", "Transportes e infraestrutura", "Internacionalização da economia", "Gestão ambiental", "Biomas e ecossistemas"], "p": 2}, {"n": "Língua Estrangeira", "t": ["Interpretação de textos (inglês ou espanhol)", "Gramática aplicada à compreensão"], "p": 2}, {"n": "Legislação de Trânsito", "t": ["CTB: disposições e Sistema Nacional de Trânsito", "Circulação e conduta", "Pedestres, educação e sinalização", "Veículos, registro e licenciamento", "Habilitação", "Infrações", "Penalidades e medidas administrativas", "Processo administrativo", "Crimes de trânsito", "Demais capítulos do CTB", "Lei 5.970/1973", "CONTRAN 04/1998", "CONTRAN 14/1998", "CONTRAN 24/1998", "CONTRAN 36/1998", "CONTRAN 92/1998", "CONTRAN 110/2000", "CONTRAN 160/2004", "CONTRAN 210/2011", "CONTRAN 211/2006", "CONTRAN 216/2006", "CONTRAN 227/2007", "CONTRAN 253/2007", "CONTRAN 254/2007", "CONTRAN 268/2008", "CONTRAN 290/2008", "CONTRAN 292/2008", "CONTRAN 349/2010", "CONTRAN 360/2010", "CONTRAN 432/2013", "CONTRAN 441/2013", "CONTRAN 453/2013", "CONTRAN 471/2013", "CONTRAN 508/2014", "CONTRAN 520/2015", "CONTRAN 525/2015", "CONTRAN 552/2015", "CONTRAN 561/2015", "CONTRAN 619/2016", "CONTRAN 667/2017", "CONTRAN 723/2018", "CONTRAN 735/2018", "CONTRAN 740/2018", "CONTRAN 780/2019", "CONTRAN 789/2020", "CONTRAN 798/2020", "CONTRAN 803/2020", "CONTRAN 806/2020", "CONTRAN 809/2020", "CONTRAN 810/2020"], "p": 5}, {"n": "Direito Administrativo", "t": ["Organização administrativa", "Atos administrativos", "Agentes públicos e Lei 8.112/1990", "Carreira PRF: Lei 9.654/1998, 12.855/2013, 13.712/2018 e Decreto 8.282/2014", "Poderes administrativos", "Licitação e contratação direta", "Controle administrativo, judicial e legislativo", "Responsabilidade civil do Estado", "Regime jurídico-administrativo e princípios"], "p": 4}, {"n": "Direito Constitucional", "t": ["Poder constituinte e emendas", "Direitos e deveres fundamentais", "Direitos sociais, nacionalidade e políticos", "Garantias e remédios constitucionais", "Poder Executivo e competências da União", "Forças Armadas e segurança pública; atribuições PRF", "Ordem social, seguridade, ambiente e família"], "p": 4}, {"n": "Direito Penal", "t": ["Princípios e aplicação da lei penal no tempo e espaço", "Tipicidade, dolo, culpa e erro de tipo", "Consumação, tentativa, crime impossível e punibilidade", "Ilicitude e excesso", "Culpabilidade, imputabilidade e erro de proibição", "Crimes contra a pessoa", "Crimes contra o patrimônio", "Crimes contra a dignidade sexual e incolumidade pública", "Crimes contra a fé pública", "Crimes contra a Administração Pública"], "p": 4}, {"n": "Direito Processual Penal", "t": ["Ação penal", "TCO e atos processuais", "Provas, preservação do local, ônus e provas ilícitas", "Meios de prova", "Busca e apreensão", "Prisões e mandados", "Flagrante", "Identificação criminal", "Diligências investigatórias"], "p": 4}, {"n": "Legislação Especial", "t": ["Leis 5.553/1968 e 12.037/2009", "ECA", "Crimes hediondos", "Decreto 1.655/1995 e art. 47 do Decreto 9.662/2019", "Lei 9.099/1995", "Tortura", "Crimes ambientais (capítulos III e V)", "Desarmamento (capítulo IV)", "Drogas", "Organizações criminosas", "SUSP", "Abuso de autoridade"], "p": 5}, {"n": "Direitos Humanos", "t": ["Direitos humanos na CF e tratados", "Declaração Universal dos Direitos Humanos", "Convenção Americana sobre Direitos Humanos"], "p": 3}];
+// Itens estimados por disciplina (prova PRF 2021: Bloco I 55, Bloco II 30, Bloco III 35). Editável em Ajustes.
+const W0=[15,10,10,6,5,5,4,30,6,7,6,6,6,4];
+const BLOCO=[1,1,1,1,1,1,1,2,3,3,3,3,3,3];
+const MIN_BLOCO={1:15,2:10,3:10},MIN_TOTAL=50;
+// Incidência estimada a partir de análises de provas anteriores (A = alta, M = média, B = baixa).
+const INC_A={0:[0,3,5,9],1:[0,2,3,5],2:[0,5,6],3:[0,2,4],4:[0,4,6],5:[2,3,5],6:[0],7:[0,1,4,5,6,8],8:[0,1,2,4,7],9:[1,3,5],10:[1,5,6,9],11:[2,5,6],12:[4,7,8,11],13:[0]};
+const INC_B={0:[1,10],1:[8],2:[3],3:[1],4:[5],5:[6],9:[6],11:[7],12:[0,3,10]};
+function incOf(i,j){
+  if((INC_A[i]||[]).includes(j))return'A';
+  if((INC_B[i]||[]).includes(j))return'B';
+  if(i===7&&j>=10){return /432\/2013|798\/2020|780\/2019/.test(D[i].t[j])?'M':'B'}
+  return'M';
+}
+const INCW={A:1,M:.6,B:.3},INCN={A:'Cai muito',M:'Cai às vezes',B:'Cai pouco'};
+const STN=['Não visto','Teoria','Questões feitas','Revisado'];
+const KINDS={teoria:'Teoria',questoes:'Questões',revisao:'Revisão'},KST={teoria:1,questoes:2,revisao:3};
+
+/* ===================== BANCO DE QUESTÕES (certo/errado) ===================== */
+// [disciplina, assunto, enunciado, gabarito C/E, justificativa]
+const QB=[
+[7,5,'Conduzir veículo automotor sem possuir Carteira Nacional de Habilitação, Permissão para Dirigir ou Autorização para Conduzir Ciclomotor constitui infração gravíssima, punida com multa multiplicada por três.','C','CTB, art. 162, I: infração gravíssima, multa (três vezes) e retenção do veículo até a apresentação de condutor habilitado.'],
+[7,5,'Dirigir sob a influência de álcool é infração gravíssima, cuja multa é multiplicada por cinco vezes, além da suspensão do direito de dirigir por doze meses.','E','CTB, art. 165: a multa é multiplicada por DEZ vezes. Suspensão por 12 meses está correta. Cebraspe adora trocar o multiplicador.'],
+[7,6,'O condutor que se recusar a se submeter ao teste do etilômetro fica sujeito às mesmas penalidades e medidas administrativas previstas para quem dirige sob a influência de álcool.','C','CTB, art. 165-A: recusa ao teste = gravíssima, multa (dez vezes), suspensão por 12 meses, recolhimento do documento e retenção do veículo.'],
+[7,0,'Compete à Polícia Rodoviária Federal, no âmbito das rodovias e estradas federais, aplicar e arrecadar as multas impostas por infrações de trânsito e as medidas administrativas decorrentes.','C','CTB, art. 20, III.'],
+[7,6,'O condutor que, no período de doze meses, atingir quarenta pontos, sem ter cometido infração gravíssima, terá suspenso o direito de dirigir.','C','CTB, art. 261, I, c (Lei 14.071/2020): 20 pontos com 2 ou mais gravíssimas; 30 pontos com 1 gravíssima; 40 pontos sem gravíssima.'],
+[7,1,'Em rodovia de pista simples sem sinalização regulamentadora, a velocidade máxima permitida para automóveis é de 110 km/h.','E','CTB, art. 61, §1º, II: em rodovia de pista simples, 100 km/h para automóveis, camionetas e motocicletas. 110 km/h é para pista dupla.'],
+[7,8,'O homicídio culposo praticado na direção de veículo automotor é punido com detenção de dois a quatro anos e suspensão ou proibição de se obter a permissão ou a habilitação para dirigir.','C','CTB, art. 302, caput.'],
+[7,8,'Para a configuração do crime de embriaguez ao volante, previsto no art. 306 do CTB, exige-se a demonstração de perigo concreto à segurança viária.','E','A jurisprudência do STF e do STJ entende que o art. 306 é crime de perigo ABSTRATO: basta a conduta com capacidade psicomotora alterada.'],
+[7,5,'Segundo o CTB, a infração de natureza grave computa cinco pontos no prontuário do infrator.','C','CTB, art. 259: gravíssima 7, grave 5, média 4, leve 3.'],
+[7,8,'Ao condutor de veículo, nos casos de sinistro de trânsito de que resulte vítima, não se imporá a prisão em flagrante nem se exigirá fiança se prestar pronto e integral socorro àquela.','C','CTB, art. 301.'],
+[7,4,'A Permissão para Dirigir, conferida ao candidato aprovado nos exames de habilitação, tem validade de dois anos.','E','CTB, art. 148, §2º: a Permissão para Dirigir tem validade de UM ano.'],
+[7,4,'A categoria B de habilitação abrange veículo motorizado cujo peso bruto total não exceda 3.500 kg e cuja lotação não exceda oito lugares, excluído o do motorista.','C','CTB, art. 143, II.'],
+[7,1,'Nas vias urbanas sem sinalização, a velocidade máxima nas vias arteriais é de 60 km/h.','C','CTB, art. 61, §1º, I: trânsito rápido 80, arterial 60, coletora 40, local 30 km/h.'],
+[7,6,'A apreensão do veículo continua sendo penalidade prevista no CTB, aplicável, por exemplo, a quem participa de racha.','E','A Lei 13.281/2016 revogou a penalidade de apreensão do veículo. O CTB passou a prever a medida administrativa de remoção.'],
+[0,6,'Na oração "Vende-se casas no litoral", a concordância verbal está de acordo com a norma-padrão.','E','Com "se" partícula apassivadora, o verbo concorda com o sujeito paciente: "Vendem-se casas".'],
+[0,6,'Na frase "Haviam muitos candidatos na sala", o verbo haver está corretamente flexionado no plural.','E','Haver no sentido de existir é impessoal e fica no singular: "Havia muitos candidatos".'],
+[0,7,'No trecho "Refiro-me à essa questão", o emprego do acento indicativo de crase está correto.','E','Não há crase antes de pronome demonstrativo "essa", que não admite artigo: "Refiro-me a essa questão".'],
+[0,5,'No período "Os policiais, que estavam de plantão, atenderam à ocorrência", a supressão das vírgulas manteria o sentido original do texto.','E','Com vírgulas a oração é explicativa (todos estavam de plantão). Sem vírgulas, passa a restritiva (só os que estavam de plantão). Muda o sentido.'],
+[0,7,'Na norma-padrão, o verbo assistir, no sentido de ver ou presenciar, é transitivo indireto e exige a preposição "a".','C','Assistir = ver: "assistir AO jogo". Assistir = ajudar: transitivo direto ("assistir o paciente").'],
+[0,2,'Em "Não sei o porquê da demora", a palavra "porquê" está corretamente grafada, por estar substantivada.','C','"Porquê" junto e acentuado é substantivo, normalmente precedido de artigo.'],
+[0,3,'Em "O candidato estudou muito; contudo, não foi aprovado", o conectivo "contudo" poderia ser substituído por "portanto" sem prejuízo ao sentido.','E','"Contudo" é adversativo. "Portanto" é conclusivo. A troca altera a relação de sentido.'],
+[0,8,'Na frase "Me disseram que a prova foi adiada", a colocação do pronome está de acordo com a norma-padrão.','E','Na norma-padrão não se inicia período com pronome oblíquo átono: "Disseram-me que...".'],
+[0,9,'A reescrita de "Embora estivesse cansado, continuou estudando" como "Apesar de estar cansado, continuou estudando" preserva a correção gramatical e o sentido original.','C','Ambas exprimem concessão. A troca de oração desenvolvida por reduzida é correta.'],
+[1,2,'Se três agentes fiscalizam 60 veículos em duas horas, então cinco agentes, no mesmo ritmo, fiscalizarão 150 veículos em três horas.','C','60 ÷ (3 × 2) = 10 veículos por agente-hora. 5 × 3 × 10 = 150.'],
+[1,3,'Um aumento de 20% seguido de um desconto de 20% faz o preço voltar ao valor original.','E','1,20 × 0,80 = 0,96. O preço final é 4% menor que o original.'],
+[1,5,'No lançamento de dois dados honestos, a probabilidade de se obterem dois números seis é igual a 1/36.','C','(1/6) × (1/6) = 1/36.'],
+[1,4,'O 20º termo da progressão aritmética (3, 7, 11, ...) é igual a 79.','C','a20 = a1 + 19r = 3 + 19 × 4 = 79.'],
+[1,6,'A mediana do conjunto de dados {3, 9, 1, 7, 5} é igual a 5.','C','Ordenando: 1, 3, 5, 7, 9. O valor central é 5.'],
+[1,5,'O número de maneiras distintas de se formar uma equipe de 3 policiais a partir de um grupo de 6 é igual a 120.','E','Equipe não tem ordem: C(6,3) = 20. 120 seria arranjo (ordem importa).'],
+[1,7,'Em uma turma, 30 alunos estudam inglês, 20 estudam espanhol e 8 estudam os dois idiomas. Se todos estudam ao menos um idioma, a turma tem 42 alunos.','C','30 + 20 − 8 = 42.'],
+[2,5,'Phishing é um tipo de vírus que se replica anexando-se a arquivos executáveis do computador infectado.','E','Phishing é golpe de engenharia social para obter dados (ex.: e-mail falso de banco). Não é vírus.'],
+[2,5,'Diferentemente do vírus, o worm se propaga automaticamente pelas redes, explorando vulnerabilidades, sem precisar ser anexado a um arquivo hospedeiro.','C','Característica clássica do worm: autorreplicação e propagação independente.'],
+[2,5,'O uso de firewall impede completamente a infecção do computador por qualquer tipo de malware.','E','Firewall filtra tráfego de rede. Não impede, por exemplo, malware executado a partir de um pendrive ou anexo aberto pelo usuário.'],
+[2,6,'No modelo de computação em nuvem SaaS, o usuário acessa aplicações prontas pela Internet, sem gerenciar a infraestrutura subjacente.','C','SaaS = software como serviço (ex.: webmail). PaaS = plataforma. IaaS = infraestrutura.'],
+[2,0,'Intranet é uma rede privada que utiliza os mesmos protocolos da Internet, como o TCP/IP.','C','Intranet usa a pilha TCP/IP, mas com acesso restrito à organização.'],
+[2,5,'Uma VPN cria um canal de comunicação criptografado sobre uma rede pública, como a Internet.','C','Esse é o conceito de túnel VPN.'],
+[2,5,'Ransomware é um tipo de código malicioso que torna inacessíveis os dados armazenados em um equipamento, geralmente por meio de criptografia, e exige pagamento de resgate.','C','Definição adotada pela cartilha CERT.br.'],
+[3,0,'Um veículo que trafega a 72 km/h percorre 20 metros a cada segundo.','C','72 ÷ 3,6 = 20 m/s.'],
+[3,4,'Se a velocidade de um veículo dobra, sua energia cinética também dobra.','E','Ec = m·v²/2. Dobrando v, a energia cinética QUADRUPLICA. Por isso a distância de frenagem cresce tanto com a velocidade.'],
+[3,6,'Em uma colisão perfeitamente inelástica, há conservação da quantidade de movimento do sistema, mas não da energia cinética.','C','Os corpos seguem juntos após o choque; parte da energia cinética vira calor e deformação.'],
+[3,1,'No movimento circular uniforme, a força resultante aponta para fora da trajetória, no sentido oposto ao centro.','E','A resultante é centrípeta: aponta PARA o centro da curva.'],
+[3,2,'Desprezada a resistência do ar, corpos de massas diferentes abandonados da mesma altura caem com a mesma aceleração.','C','Em queda livre, a aceleração é g para qualquer massa.'],
+[4,4,'Segundo o Decreto 1.171/1994, a pena aplicável ao servidor público pela Comissão de Ética é a de censura.','C','Código de Ética do Servidor Civil, item XXII.'],
+[4,6,'De acordo com a Lei de Acesso à Informação, o órgão deve responder ao pedido de acesso em até 20 dias, prorrogáveis por mais 10 dias mediante justificativa.','C','Lei 12.527/2011, art. 11, §§1º e 2º.'],
+[4,6,'Pela Lei de Acesso à Informação, a informação classificada como ultrassecreta tem prazo máximo de restrição de acesso de 25 anos.','C','Ultrassecreta 25 anos, secreta 15 anos, reservada 5 anos (art. 24).'],
+[4,7,'A Súmula Vinculante 13 do STF veda a nomeação de cônjuge, companheiro ou parente até o terceiro grau da autoridade nomeante para cargo em comissão.','C','É a súmula do nepotismo, que alcança também o nepotismo cruzado.'],
+[9,5,'A Polícia Rodoviária Federal, órgão permanente, organizado e mantido pela União e estruturado em carreira, destina-se, na forma da lei, ao patrulhamento ostensivo das rodovias federais.','C','CF, art. 144, §2º. Texto literal, muito cobrado.'],
+[9,3,'O habeas data é a ação adequada para assegurar o conhecimento de informações relativas à pessoa do impetrante constantes de registros ou bancos de dados de entidades governamentais ou de caráter público.','C','CF, art. 5º, LXXII, a.'],
+[9,3,'O mandado de segurança é o remédio constitucional adequado para proteger o direito de locomoção ameaçado por ilegalidade.','E','Liberdade de locomoção é protegida por habeas corpus. O MS é residual (direito líquido e certo não amparado por HC ou HD).'],
+[9,1,'A casa é asilo inviolável do indivíduo, mas nela se pode penetrar durante a noite, por determinação judicial.','E','CF, art. 5º, XI: por determinação judicial, somente DURANTE O DIA. À noite, só em flagrante, desastre ou para prestar socorro.'],
+[9,2,'O brasileiro nato poderá ser extraditado em caso de crime comum praticado antes da naturalização.','E','A hipótese (crime comum antes da naturalização) é do brasileiro NATURALIZADO. O nato nunca é extraditado (CF, art. 5º, LI).'],
+[8,0,'Na desconcentração, há a criação de uma nova pessoa jurídica para a qual são transferidas competências da administração direta.','E','Desconcentração distribui competências dentro da mesma pessoa jurídica (cria órgãos). A criação de nova pessoa é descentralização.'],
+[8,0,'Somente por lei específica poderá ser criada autarquia.','C','CF, art. 37, XIX.'],
+[8,1,'Todos os atos administrativos são dotados de autoexecutoriedade.','E','Nem todo ato tem autoexecutoriedade. Ela existe quando a lei prevê ou em situação de urgência. A cobrança de multa, por exemplo, depende de execução judicial.'],
+[8,7,'A Constituição adota, como regra, a responsabilidade civil objetiva do Estado na modalidade do risco administrativo, que admite excludentes como a culpa exclusiva da vítima.','C','CF, art. 37, §6º. Risco administrativo admite excludentes. Risco integral não admite.'],
+[8,1,'A revogação de ato administrativo, fundada em conveniência e oportunidade, produz efeitos ex nunc.','C','Revogação atinge ato válido e não retroage. Anulação (ilegalidade) tem, em regra, efeitos ex tunc.'],
+[8,1,'Somente o Poder Judiciário pode anular atos administrativos ilegais.','E','A administração pode anular seus próprios atos ilegais (autotutela, Súmula 473 do STF).'],
+[8,4,'A aplicação de multa de trânsito pela PRF é manifestação do poder de polícia.','C','O poder de polícia limita a liberdade e a propriedade em favor do interesse público; a fiscalização de trânsito é exemplo típico.'],
+[10,6,'A subtração de coisa alheia móvel mediante violência à pessoa configura furto qualificado.','E','Com violência ou grave ameaça à pessoa, o crime é ROUBO (CP, art. 157).'],
+[10,9,'No peculato culposo, a reparação do dano, se precede à sentença irrecorrível, extingue a punibilidade.','C','CP, art. 312, §3º. Se posterior, reduz de metade a pena imposta.'],
+[10,2,'Salvo disposição em contrário, pune-se a tentativa com a pena correspondente ao crime consumado, diminuída de um a dois terços.','C','CP, art. 14, parágrafo único.'],
+[10,9,'O crime de corrupção passiva consiste em exigir, para si ou para outrem, vantagem indevida em razão da função.','E','"Exigir" é o verbo da CONCUSSÃO (art. 316). Corrupção passiva: solicitar, receber ou aceitar promessa (art. 317).'],
+[10,3,'Entende-se em legítima defesa quem, usando moderadamente dos meios necessários, repele injusta agressão, atual ou iminente, a direito seu ou de outrem.','C','CP, art. 25.'],
+[10,2,'O arrependimento posterior aplica-se aos crimes cometidos com violência ou grave ameaça à pessoa.','E','CP, art. 16: só nos crimes cometidos SEM violência ou grave ameaça.'],
+[11,6,'Qualquer do povo poderá e as autoridades policiais e seus agentes deverão prender quem quer que seja encontrado em flagrante delito.','C','CPP, art. 301: flagrante facultativo (povo) e obrigatório (polícia).'],
+[11,6,'Considera-se em flagrante delito quem é encontrado, logo depois, com instrumentos, armas, objetos ou papéis que façam presumir ser ele autor da infração.','C','CPP, art. 302, IV: flagrante presumido ou ficto.'],
+[11,4,'A busca domiciliar, quando amparada por mandado judicial, pode ser realizada a qualquer hora do dia ou da noite.','E','Com mandado, só durante o dia (CF, art. 5º, XI; CPP, art. 245).'],
+[11,5,'A prisão temporária pode ser decretada de ofício pelo juiz durante o inquérito policial.','E','Lei 7.960/1989: depende de representação da autoridade policial ou de requerimento do MP.'],
+[11,2,'São inadmissíveis, devendo ser desentranhadas do processo, as provas ilícitas, assim entendidas as obtidas em violação a normas constitucionais ou legais.','C','CPP, art. 157, caput.'],
+[11,1,'O termo circunstanciado de ocorrência é lavrado nas infrações penais de menor potencial ofensivo.','C','Lei 9.099/1995, art. 69. A PRF também lavra TCO.'],
+[12,5,'O crime de tortura é inafiançável e insuscetível de graça ou anistia.','C','CF, art. 5º, XLIII, e Lei 9.455/1997, art. 1º, §6º.'],
+[12,8,'Quem adquire ou porta droga para consumo pessoal está sujeito, entre outras, à pena de prisão simples.','E','Lei 11.343/2006, art. 28: advertência, prestação de serviços e medida educativa. Não há pena privativa de liberdade.'],
+[12,9,'Considera-se organização criminosa a associação de quatro ou mais pessoas, estruturalmente ordenada e com divisão de tarefas, para a prática de infrações penais com penas máximas superiores a quatro anos ou de caráter transnacional.','C','Lei 12.850/2013, art. 1º, §1º.'],
+[12,4,'Consideram-se infrações penais de menor potencial ofensivo as contravenções penais e os crimes a que a lei comine pena máxima não superior a dois anos, cumulada ou não com multa.','C','Lei 9.099/1995, art. 61.'],
+[12,1,'Para o ECA, considera-se adolescente a pessoa entre doze e dezoito anos de idade.','C','Lei 8.069/1990, art. 2º: criança até 12 anos incompletos; adolescente de 12 a 18.'],
+[12,11,'Os crimes da Lei de Abuso de Autoridade exigem finalidade específica de prejudicar outrem, beneficiar a si mesmo ou a terceiro, ou ainda por mero capricho ou satisfação pessoal.','C','Lei 13.869/2019, art. 1º, §1º. A divergência na interpretação de lei ou na avaliação de fatos não configura abuso (§2º).'],
+[12,7,'O porte ilegal de arma de fogo de uso permitido é crime inafiançável, conforme aplicação atual do Estatuto do Desarmamento.','E','O parágrafo único do art. 14 (inafiançável) foi declarado inconstitucional pelo STF na ADI 3.112. O crime é afiançável.'],
+[13,1,'A Declaração Universal dos Direitos Humanos foi adotada e proclamada pela Assembleia Geral das Nações Unidas em 1948.','C','Resolução 217 A (III), de 10/12/1948.'],
+[13,0,'Os tratados internacionais sobre direitos humanos aprovados em cada Casa do Congresso Nacional, em dois turnos, por três quintos dos votos dos respectivos membros, serão equivalentes às emendas constitucionais.','C','CF, art. 5º, §3º.'],
+[13,2,'A Convenção Americana sobre Direitos Humanos autoriza a prisão civil do depositário infiel.','E','A CADH só admite prisão civil do devedor de alimentos. STF, Súmula Vinculante 25: é ilícita a prisão do depositário infiel.'],
+[13,0,'Segundo o STF, os tratados de direitos humanos não aprovados pelo rito do art. 5º, §3º, da CF possuem status supralegal.','C','Estão acima das leis ordinárias e abaixo da Constituição (RE 466.343).'],
+[5,5,'O modal rodoviário é o principal meio de transporte de cargas no Brasil.','C','Responde pela maior parte da movimentação de cargas, o que explica a importância das rodovias federais.'],
+[5,8,'O Cerrado é o bioma de maior extensão territorial do Brasil.','E','O maior é a Amazônia. O Cerrado é o segundo.'],
+[5,0,'A República Federativa do Brasil é formada pela união indissolúvel dos estados, dos municípios e do Distrito Federal.','C','CF, art. 1º. Os entes federativos são União, estados, DF e municípios (art. 18).'],
+[5,2,'O processo de urbanização brasileiro intensificou-se a partir da segunda metade do século XX, impulsionado pelo êxodo rural e pela industrialização.','C','O Brasil passou a ter população majoritariamente urbana na década de 1960.']
+];
+
+/* ===================== ESTADO ===================== */
+const KEY='prf-central-v2';
+const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{}});
+let S=blank();
+function migrate(){ // aproveita o progresso da página antiga (prf90-v1), se existir
+  try{const o=JSON.parse(localStorage.getItem('prf90-v1')||'null');if(!o)return;
+    Object.entries(o.done||{}).forEach(([k,d])=>{S.topics[k]={st:1,d0:d,d:d,ok:0,bad:0}});
+    (o.sim||[]).forEach(s=>S.sims.push({id:Date.now()+Math.random(),d:s.d,name:'Simulado (página antiga)',total:[s.a,s.e,120]}));
+    (o.red||[]).forEach(r=>S.red.push(r));
+    Object.entries(o.reviews||{}).forEach(([k,v])=>{if(v)S.rev[k]=true});
+    save();
+  }catch(e){}
+}
+/* ===== Login e sincronização =====
+   Servido pelo Django (http/https): os dados de cada pessoa ficam no servidor, com cópia no navegador.
+   Aberto como arquivo (file://): funciona só no navegador, sem login. */
+let MODE=/^https?:/.test(location.protocol)?'server':'local',USER=null,NOME='',STAFF=false,LKEY=KEY,SYNC='',pushT=null;
+const readLocal=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const cookie=n=>(document.cookie.split('; ').find(c=>c.startsWith(n+'='))||'').split('=')[1]||'';
+function save(){
+  S._ts=Date.now();
+  try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}
+  if(MODE==='server'){clearTimeout(pushT);pushT=setTimeout(push,700);setSync('salvando…')}
+}
+async function push(){
+  try{const r=await fetch('api/estado/',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify(S)});
+    if(r.status===401||r.status===403){location.href='entrar/';return}
+    if(!r.ok)throw 0;setSync('✓ salvo')}catch(e){setSync('⚠ sem conexão, salvo só aqui')}
+}
+function setSync(s){SYNC=s;const el=$('sync');if(el)el.textContent=s}
+async function boot(){
+  if(MODE==='server'){
+    try{
+      const r=await fetch('api/estado/',{credentials:'same-origin',headers:{Accept:'application/json'}});
+      if(r.status===401||r.status===403){location.href='entrar/';return}
+      if(!r.ok)throw 0;
+      const j=await r.json();USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;
+      try{localStorage.setItem('prf-ultimo-usuario',JSON.stringify({u:USER,n:NOME,s:STAFF}))}catch(e){}
+      const srv=j.dados&&Object.keys(j.dados).length?j.dados:null,loc=readLocal(LKEY);
+      if(srv&&(!loc||(srv._ts||0)>=(loc._ts||0)))S=Object.assign(blank(),srv);
+      else if(loc){S=Object.assign(blank(),loc);push()} // alterações feitas sem internet sobem agora
+      else{ // primeira vez desta pessoa: o administrador herda o que já estava neste navegador
+        const old=STAFF?readLocal(KEY):null;if(old)S=Object.assign(blank(),old);else if(STAFF)migrate();push()}
+      setSync('✓ salvo');
+    }catch(e){ // sem internet: usa a cópia local da última pessoa que entrou
+      const u=readLocal('prf-ultimo-usuario');MODE='offline';
+      if(u){USER=u.u;NOME=u.n;STAFF=u.s;LKEY=KEY+':'+USER}
+      const loc=readLocal(LKEY);if(loc)S=Object.assign(blank(),loc);setSync('⚠ offline');
+    }
+  }else{const x=readLocal(KEY);if(x)S=Object.assign(blank(),x);else migrate()}
+  if(!PAGES[page])page='inicio';
+  render();
+}
+window.addEventListener('online',()=>{if(MODE==='offline')location.reload()});
+
+/* ===================== UTILITÁRIOS ===================== */
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const dAdd=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toLocaleDateString('sv-SE')};
+const dDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const fmtD=d=>d?d.split('-').reverse().join('/'):'';
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const W=i=>Number(S.cfg.w[i]??W0[i]);
+const ALL=D.flatMap((d,i)=>d.t.map((t,j)=>({i,j,t,k:i+'-'+j,inc:incOf(i,j)})));
+const T=k=>S.topics[k]||{st:0,ok:0,bad:0};
+const ORD=()=>D.map((_,i)=>i).sort((a,b)=>W(b)-W(a)||a-b); // matérias: mais itens primeiro
+const TORD=i=>D[i].t.map((_,j)=>j).sort((a,b)=>INCW[incOf(i,b)]-INCW[incOf(i,a)]||a-b); // assuntos: cai muito primeiro
+const TM=k=>S.topics[k]||(S.topics[k]={st:0,ok:0,bad:0});
+const accCls=a=>a==null?'':a>=.8?'good':a>=.65?'mid':'poor';
+const accTxt=a=>a==null?'—':Math.round(a*100)+'%';
+const allQ=()=>QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]})).concat(S.myq);
+let page=(location.hash.slice(1)||'inicio'),ui={};
+
+/* ===================== CÁLCULOS ===================== */
+function subjStats(i){ // acertos/erros por disciplina juntando estudo, simulados e banco
+  let ok=0,bad=0,min=0;
+  S.logs.filter(l=>l.i===i).forEach(l=>{ok+=l.ok||0;bad+=l.bad||0;min+=l.min||0});
+  S.sims.forEach(s=>{const r=(s.res||{})[i];if(r){ok+=r[0]||0;bad+=r[1]||0}});
+  allQ().filter(q=>q.i===i&&S.qa[q.id]&&S.qa[q.id].r!=='B').forEach(q=>{S.qa[q.id].ok?ok++:bad++});
+  const cov=D[i].t.filter((_,j)=>T(i+'-'+j).st>0).length;
+  return {ok,bad,n:ok+bad,acc:ok+bad>=5?ok/(ok+bad):null,min,cov,tot:D[i].t.length};
+}
+function topicAcc(k){
+  const t=T(k);let ok=t.ok||0,bad=t.bad||0;const [i,j]=k.split('-').map(Number);
+  allQ().filter(q=>q.i===i&&q.j===j&&S.qa[q.id]&&S.qa[q.id].r!=='B').forEach(q=>{S.qa[q.id].ok?ok++:bad++});
+  return {ok,bad,acc:ok+bad>=4?ok/(ok+bad):null};
+}
+function recommend(){
+  const maxW=Math.max(...D.map((_,i)=>W(i)));const ss=D.map((_,i)=>subjStats(i));
+  return ALL.map(x=>{
+    const t=T(x.k),ta=topicAcc(x.k),w=Math.sqrt(W(x.i)/maxW),inc=INCW[x.inc];let need,why;
+    if(!t.st){need=1;why='Ainda não estudado'}
+    else{
+      const a=ta.acc??ss[x.i].acc??.6,days=t.d?dDiff(t.d,today()):30;
+      need=(1-a)*.9+Math.min(days/30,1)*.35;if(t.st>=3)need*=.75;
+      why=(ta.acc!=null?'Acerto '+accTxt(ta.acc)+' no assunto':ss[x.i].acc!=null?'Acerto '+accTxt(ss[x.i].acc)+' na matéria':'Sem questões registradas')+' · visto há '+days+' dia(s)';
+    }
+    return {...x,score:w*inc*need,why};
+  }).sort((a,b)=>b.score-a.score);
+}
+function reviews(){
+  const out=[];
+  Object.entries(S.topics).forEach(([k,t])=>{if(!t.d0)return;const [i,j]=k.split('-').map(Number);if(!D[i]||!D[i].t[j])return;
+    [1,7,30].forEach(n=>{const d=dAdd(t.d0,n),rk=k+'-'+n;if(!S.rev[rk])out.push({k,i,j,n,d,rk})})});
+  return out.sort((a,b)=>a.d.localeCompare(b.d));
+}
+function simScore(s){ // nota líquida Cebraspe = certos − errados
+  if(s.total){return {net:s.total[0]-s.total[1],c:s.total[0],e:s.total[1],itens:s.total[2],blocos:null}}
+  let c=0,e=0,it=0,bl={1:0,2:0,3:0},full=true;
+  D.forEach((_,i)=>{const r=(s.res||{})[i];if(!r){full=false;return}c+=r[0];e+=r[1];it+=r[2];bl[BLOCO[i]]+=r[0]-r[1]});
+  return {net:c-e,c,e,itens:it,blocos:bl,full};
+}
+function weekMinutes(offset=0){
+  const now=new Date(today()+'T12:00:00'),dow=(now.getDay()+6)%7,start=dAdd(today(),-dow-7*offset),end=dAdd(start,6);
+  return S.logs.filter(l=>l.d>=start&&l.d<=end).reduce((a,l)=>a+(l.min||0),0);
+}
+
+/* ===================== NAVEGAÇÃO ===================== */
+const IC={
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+ lapis:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+ check:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/>',
+ crono:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/><path d="M12 2v3"/>',
+ graf:'<path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>',
+ rev:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+ lista:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+ livro:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7"/>',
+ pena:'<path d="M20 4c-6 0-11 4-12 11l-3 5"/><path d="M8 15c5 0 9-3 10-8"/>',
+ ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
+};
+const ico=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${c}">${IC[n]}</svg>`;
+const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup'};
+const TABS=[['inicio','home','Início'],['agora','alvo','Estudar'],['registrar','lapis','Registrar'],['questoes','check','Questões'],['stats','graf','Números']];
+function go(p,o){page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
+window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui={};render()});
+function render(){
+  $('top').innerHTML=(page==='inicio'?`<span class="brand">PRF 2027</span><small style="color:#9fb3cc">Central de estudos</small>`:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+(USER?`<span class="who"><small id="sync">${esc(SYNC)}</small> <b>${esc(USER)}</b>${MODE==='server'?` <a href="sair/">Sair</a>`:''}</span>`:'');
+  $('tabs').innerHTML=TABS.map(([id,ic,n])=>`<button class="${page===id?'active':''}" onclick="go('${id}')">${ico(ic)}${n}</button>`).join('');
+  const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
+  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes}[page])();
+  updOnde();const _nb=document.querySelector('.board');if(_nb){const w=_nb.parentElement;if(_prev!=null)w.scrollLeft=_prev;else{const c=_nb.querySelector('.col.today');if(c)w.scrollLeft=Math.max(0,c.offsetLeft-_nb.offsetLeft-8)}}
+}
+function streak(){
+  const days=new Set(S.logs.map(l=>l.d).concat(Object.values(S.qa).map(a=>a.d)));
+  let d=today(),n=0;if(!days.has(d))d=dAdd(d,-1);
+  while(days.has(d)){n++;d=dAdd(d,-1)}return n;
+}
+const FRASES=['Cada item certo é mais um quilômetro rumo à aprovação.','Constância vence intensidade. Uma sessão hoje já conta.','Trânsito vale 30 itens. Quem domina o CTB sai na frente.','Errar aqui é barato. Errar na prova custa um acerto.','Revisar é o que transforma estudo em ponto na prova.','Menos página lida, mais questão resolvida.','O edital ainda não saiu. Melhor: você começa na frente.'];
+function heroSVG(){
+  return `<svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" style="height:clamp(220px,40vw,440px)" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d36"/><stop offset=".45" stop-color="#24497a"/><stop offset=".72" stop-color="#d9825a"/><stop offset=".8" stop-color="#f5b56b"/></linearGradient>
+  <radialGradient id="sun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#1f232a"/></linearGradient></defs>
+  <rect width="800" height="340" fill="url(#sky)"/>
+  ${[[60,30],[140,62],[250,22],[330,70],[470,34],[520,80],[700,26],[760,64],[620,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff" opacity=".7"/>`).join('')}
+  <circle cx="250" cy="200" r="90" fill="url(#sun)"/><circle cx="250" cy="200" r="34" fill="#ffe7a3"/>
+  <path d="M0 205 L90 150 L170 185 L260 128 L360 190 L440 160 L520 196 L620 140 L720 182 L800 150 L800 205Z" fill="#3b5a82" opacity=".75"/>
+  <path d="M0 205 L60 182 L150 200 L240 172 L330 204 L470 204 L560 178 L660 200 L750 176 L800 190 L800 205Z" fill="#1d3656"/>
+  <rect y="204" width="800" height="136" fill="#1c3a2c"/>
+  <path d="M0 204 H800 V214 H0Z" fill="#244a37"/>
+  <path d="M386 204 L414 204 L720 340 L80 340Z" fill="url(#road)"/>
+  <path d="M388 204 L110 340 M412 204 L690 340" stroke="#e5e7eb" stroke-width="3" opacity=".85"/>
+  <path class="lane" d="M400 204 L400 340" stroke="#f4c84d" stroke-width="5" stroke-dasharray="14 16"/>
+  ${[[90,236,1],[40,262,1.3],[160,218,.7],[690,230,1],[640,214,.6],[760,256,1.3]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="0" width="6" height="16" fill="#3b2a1e"/><path d="M0 -38 L18 4 L-18 4Z" fill="#12301f"/><path d="M0 -52 L14 -18 L-14 -18Z" fill="#163a26"/></g>`).join('')}
+  <g class="sign"><rect x="530" y="118" width="6" height="96" fill="#9ca3af"/><rect x="596" y="118" width="6" height="96" fill="#9ca3af"/>
+  <rect x="494" y="74" width="146" height="62" rx="8" fill="#0f6b3a" stroke="#fff" stroke-width="3"/>
+  <text x="567" y="100" text-anchor="middle" style="fill:#fff;font:800 17px system-ui;letter-spacing:.5px">APROVAÇÃO</text>
+  <text x="567" y="124" text-anchor="middle" style="fill:#fff;font:700 15px system-ui">PRF 2027 ↑</text></g>
+  <g class="car"><ellipse cx="400" cy="300" rx="72" ry="9" fill="#000" opacity=".35"/>
+  <rect x="344" y="286" width="20" height="16" rx="3" fill="#111"/><rect x="436" y="286" width="20" height="16" rx="3" fill="#111"/>
+  <path d="M362 248 L372 222 L428 222 L438 248Z" fill="#e2e8f0"/><path d="M370 246 L377 228 L423 228 L430 246Z" fill="#1e293b"/>
+  <rect x="338" y="246" width="124" height="44" rx="10" fill="#f8fafc"/>
+  <rect x="338" y="270" width="124" height="8" fill="#163c62"/>
+  <rect x="344" y="252" width="20" height="10" rx="3" fill="#dc2626"/><rect x="436" y="252" width="20" height="10" rx="3" fill="#dc2626"/>
+  <rect x="388" y="256" width="24" height="10" rx="2" fill="#fff" stroke="#94a3b8"/>
+  <rect x="374" y="213" width="26" height="9" rx="3" fill="#ef4444" class="lr"/><rect x="400" y="213" width="26" height="9" rx="3" fill="#3b82f6" class="lb"/>
+  <g opacity=".3"><circle cx="384" cy="217" r="18" fill="#ef4444" class="lr"/><circle cx="416" cy="217" r="18" fill="#3b82f6" class="lb"/></g></g>
+  </svg>`;
+}
+function pInicio(){
+  const hr=new Date().getHours(),greet=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
+  const frase=FRASES[Math.floor(Date.now()/864e5)%FRASES.length];
+  const wm=weekMinutes(),due=reviews().filter(r=>r.d<=today()).length,st=streak();
+  const cnt={},top=recommend().filter(r=>(cnt[r.i]=(cnt[r.i]||0)+1)<=2)[0];
+  const qn=allQ().filter(q=>!S.qa[q.id]).length,last=S.sims[S.sims.length-1];
+  const exam=S.cfg.exam?`Faltam ${dDiff(today(),S.cfg.exam)} dias para a prova.`:frase;
+  const T_=[
+   ['registrar','lapis','#15803d','Registrar estudo','Tempo, assuntos e acertos'],
+   ['questoes','check','#c2410c','Questões CESPE',qn+' itens novos para julgar'],
+   ['simulados','crono','#4338ca','Simulados',last?'Último: '+simScore(last).net+' pts líquidos':'Lance seu primeiro'],
+   ['stats','graf','#0e7490','Estatísticas','Onde você perde pontos'],
+   ['revisoes','rev','#b91c1c','Revisões',due?due+' para hoje':'Nada vencido',due],
+   ['edital','lista','#1d4ed8','Edital verticalizado','O que já viu e o que falta'],
+   ['diario','livro','#475569','Diário','Tudo que você já estudou'],
+   ['discursiva','pena','#be185d','Discursiva','Temas, notas e correções'],
+   ['ajustes','ajuste','#334155','Ajustes e backup','Data da prova, metas e backup']];
+  return `<div class="hero">${heroSVG()}<div class="txt"><h1>${greet}, ${NOME?esc(NOME.charAt(0).toUpperCase()+NOME.slice(1)):'futuro PRF'}!</h1><p>${esc(exam)}</p></div></div>
+  <div class="chips"><div class="chip"><b>${(wm/60).toFixed(1)}h</b><small>de ${S.cfg.metaH}h na semana</small></div><div class="chip"><b>${st} 🔥</b><small>dia(s) seguidos</small></div><div class="chip"><b>${due}</b><small>revisões hoje</small></div></div>
+  <div class="tiles"><button class="tile main" onclick="go('agora')">${ico('alvo')}<div><b>Estudar agora</b><small>${top?'Próximo: '+esc(top.t)+' · '+D[top.i].n:'Veja suas prioridades'}</small></div><span class="go">Começar →</span></button>
+  ${T_.map(([id,ic,c,n,s,badge],k)=>`<button class="tile" style="background:${c};animation-delay:${.04*(k+1)}s" onclick="go('${id}')">${badge?`<span class="cnt">${badge}</span>`:''}${ico(ic)}<div><b>${n}</b><small>${esc(s)}</small></div></button>`).join('')}</div>`;
+}
+const subjSelect=(id,sel,all,onch)=>`<select id="${id}" ${onch?`onchange="${onch}"`:''}>${all?`<option value="">Todas as matérias</option>`:''}${ORD().map(i=>`<option value="${i}" ${String(sel)===String(i)?'selected':''}>${D[i].n}</option>`).join('')}</select>`;
+const bar=(lbl,v,max,txt,color)=>`<div class="bar"><div class="lbl" title="${esc(lbl)}">${esc(lbl)}</div><div class="track"><div class="fill" style="width:${max?Math.min(100,100*v/max):0}%;background:${color||'var(--ok)'}"></div></div><div class="val">${txt}</div></div>`;
+const metric=(l,v,t)=>`<div class="card metric"><small>${l}</small><div class="big">${v}</div><small>${t||''}</small></div>`;
+
+/* ===================== PÁGINAS ===================== */
+/* ===================== ONDE PAREI ===================== */
+function lastOnde(i,j){let b=null;S.logs.forEach(l=>{if(l.i===i&&l.onde&&l.tp.includes(j)&&(!b||l.d>b.d||(l.d===b.d&&l.id>b.id)))b=l});return b}
+function recentOnde(n){const seen=new Set(),out=[];S.logs.filter(l=>l.onde&&l.tp.length).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).forEach(l=>l.tp.forEach(j=>{const k=l.i+'-'+j;if(seen.has(k))return;seen.add(k);const lo=lastOnde(l.i,j);if(lo===l)out.push({i:l.i,j,onde:l.onde,d:l.d})}));return out.slice(0,n)}
+const ondeTxt=(i,j)=>{const l=j==null?null:lastOnde(i,j);return l?`📍 ${esc(l.onde)} <span class="muted">(${fmtD(l.d).slice(0,5)})</span>`:''};
+function continuarCard(n){const r=recentOnde(n);if(!r.length)return'';return `<div class="card"><h2>📍 Continuar de onde parou</h2>${r.map(x=>`<div class="rec"><span class="dot big" style="background:${COR[x.i]}">${SIG[x.i]}</span><div class="body"><b>${esc(D[x.i].t[x.j])}</b><br><small>Parou em: <b>${esc(x.onde)}</b> · ${fmtD(x.d)}</small></div><div class="acts"><button onclick="go('registrar',{i:${x.i},j:${x.j}})">Continuar</button><button class="alt" onclick="addToBoard(${x.i},${x.j})">+ Quadro</button></div></div>`).join('')}</div>`}
+function updOnde(){const el=$('ondeinfo');if(!el)return;const i=+$('ri').value,js=[...document.querySelectorAll('input[name=rt]:checked')].map(x=>+x.value);
+  const L=js.map(j=>({j,l:lastOnde(i,j)})).filter(x=>x.l);el.innerHTML=L.length?L.map(x=>`<div>📍 <b>${esc(D[i].t[x.j])}</b>: você parou em <b>${esc(x.l.onde)}</b> <small class="muted">(${fmtD(x.l.d)})</small></div>`).join(''):'<small class="muted">Marque um assunto para ver onde você parou da última vez.</small>'}
+
+/* ===================== QUADRO DA SEMANA ===================== */
+const SIG=['PORT','RLM','INFO','FÍS','ÉTICA','GEO','LE','CTB','ADM','CONST','PENAL','PROC PEN','LEG ESP','DH'];
+const COR=['#2563eb','#7c3aed','#0891b2','#ea580c','#65a30d','#0d9488','#db2777','#b91c1c','#4f46e5','#0369a1','#9f1239','#a16207','#15803d','#c026d3'];
+const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+let wkOff=0,pick=null,blkSel=null,drag=null,justDragged=false;
+const monday=off=>{const n=new Date(today()+'T12:00:00');return dAdd(today(),-((n.getDay()+6)%7)+7*off)};
+const nBlk=()=>Math.min(6,Math.max(1,+S.cfg.blocos||3));
+const nDias=()=>S.cfg.fds?7:5;
+const weekDays=off=>Array.from({length:nDias()},(_,k)=>dAdd(monday(off),k));
+const plan=()=>S.plan||(S.plan={});
+const slot=(d,k)=>(plan()[d]||[])[k]||null;
+function setSlot(d,k,v){const p=plan();p[d]=p[d]||[];p[d][k]=v;if(!p[d].some(Boolean))delete p[d]}
+const logOf=b=>b&&b.log?S.logs.find(l=>l.id===b.log):null;
+const isDone=b=>!!logOf(b);
+function lastStudied(i){let d='';S.logs.forEach(l=>{if(l.i===i&&l.d>d)d=l.d});return d}
+function daysSince(i){const d=lastStudied(i);return d?dDiff(d,today()):null}
+function bestTopic(i,avoid){const r=recommend().filter(x=>x.i===i);return (r.find(x=>!(avoid||[]).includes(x.j))||r[0]||{j:null}).j}
+function weekStats(off){
+  const days=weekDays(off);let tot=0,done=0,min=0;const per=D.map(()=>({p:0,d:0}));
+  days.forEach(d=>{for(let k=0;k<nBlk();k++){const b=slot(d,k);if(!b)continue;tot++;per[b.i].p++;const l=logOf(b);if(l){done++;per[b.i].d++;min+=l.min||0}}});
+  return {tot,done,min,per};
+}
+
+function pQuadro(){
+  const days=weekDays(wkOff),ws=weekStats(wkOff),t=today();
+  const cell=(d,k)=>{const b=slot(d,k),sel=blkSel&&blkSel.d===d&&blkSel.k===k;
+    if(!b)return `<div class="slot empty ${pick!=null?'armed':''}" data-slot="${d}|${k}" onclick="slotClick('${d}',${k})">${pick!=null?'Toque para pôr '+SIG[pick]:'+ arraste aqui'}</div>`;
+    const l=logOf(b),j=l?(l.tp[0]??b.j):b.j;
+    return `<div class="slot full ${l?'done':''} ${sel?'sel':''}" style="--c:${COR[b.i]}" data-slot="${d}|${k}" onpointerdown="dStart(event,{d:'${d}',k:${k}})" onclick="slotClick('${d}',${k})">
+      <b>${SIG[b.i]}</b><button class="x" title="Tirar do quadro" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation();blkDel('${d}',${k})">×</button>${l?'<span class="ok">✓</span>':''}<small>${j!=null?esc(D[b.i].t[j]):'escolher assunto'}</small>${j!=null&&lastOnde(b.i,j)?`<small class="onde">📍 ${esc(lastOnde(b.i,j).onde)}</small>`:''}${l?`<small class="mn">${l.min} min${l.ok+l.bad?' · '+l.ok+'/'+(l.ok+l.bad):''}</small>`:''}</div>`};
+  const sugIdx=[...new Set(recommend().map(r=>r.i))].slice(0,3);
+  let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Quadro da semana</h2>
+   <div class="row"><button class="alt" onclick="wkOff--;blkSel=null;render()">‹</button><b>${fmtD(days[0]).slice(0,5)} a ${fmtD(days[days.length-1]).slice(0,5)}</b><button class="alt" onclick="wkOff++;blkSel=null;render()">›</button>${wkOff?`<button class="ghost" onclick="wkOff=0;blkSel=null;render()">hoje</button>`:''}</div></div>
+   <p class="muted" style="margin:6px 0 10px">Arraste uma matéria para um bloco (no celular: toque na matéria e depois no bloco). Toque no bloco para escolher o assunto e marcar como estudado. Para tirar, toque no × do bloco (ou arraste o bloco de volta para as matérias).</p>
+   <div class="palette">${ORD().map(i=>`<span class="chip2 ${pick===i?'on':''}" style="--c:${COR[i]}" onpointerdown="dStart(event,{i:${i}})" title="${D[i].n}">${SIG[i]}${sugIdx.includes(i)?' ⭐':''}<small>${W(i)}</small></span>`).join('')}</div>
+   ${pick!=null?`<p class="note" style="margin:8px 0">${D[pick].n} selecionada. Toque num bloco vazio. <button class="ghost" onclick="pick=null;render()">cancelar</button></p>`:''}
+   <div class="scroll"><div class="board" style="grid-template-columns:repeat(${days.length},minmax(104px,1fr))">
+   ${days.map((d,x)=>`<div class="col ${d===t?'today':''} ${d<t?'past':''}"><div class="dh">${DIAS[x]} <small>${fmtD(d).slice(0,5)}</small></div>${Array.from({length:nBlk()},(_,k)=>cell(d,k)).join('')}</div>`).join('')}
+   </div></div>
+   <div class="row" style="margin-top:10px"><button onclick="autoFill()">⭐ Preencher com sugestões</button><button class="alt" onclick="copyWeek()">Copiar semana anterior</button><button class="alt" onclick="if(confirm('Limpar os blocos ainda não estudados desta semana?'))clearWeek()">Limpar semana</button>
+   <label>Blocos por dia <select onchange="S.cfg.blocos=+this.value;save();render()">${[1,2,3,4,5,6].map(n=>`<option ${n===nBlk()?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label><input type="checkbox" ${S.cfg.fds?'checked':''} onchange="S.cfg.fds=this.checked;save();render()">Sábado e domingo</label></div>
+   <p class="muted" style="margin:8px 0 0"><b>${ws.done}</b> de <b>${ws.tot}</b> blocos estudados · ${(ws.min/60).toFixed(1).replace('.',',')} h registradas nesta semana</p><progress max="${ws.tot||1}" value="${ws.done}"></progress></div>`;
+  if(blkSel&&slot(blkSel.d,blkSel.k))h+=blkEditor(blkSel.d,blkSel.k);
+  return h+quadroCharts();
+}
+function blkEditor(d,k){
+  const b=slot(d,k),l=logOf(b),i=b.i,j=l?(l.tp[0]??b.j):b.j,bt=bestTopic(i);
+  return `<div class="card" id="blk" style="border-left:6px solid ${COR[i]}"><h2>${DIAS[(new Date(d+'T12:00:00').getDay()+6)%7]} ${fmtD(d)} · bloco ${k+1}</h2>
+  <div class="row"><label>Matéria ${subjSelect('bi',i,false,"blkSubj(this.value)")}</label>
+  <label>Assunto <select id="bj"><option value="">(escolher depois)</option>${TORD(i).map(x=>`<option value="${x}" ${x===j?'selected':''}>${INCN[incOf(i,x)]} · ${esc(D[i].t[x])}${x===bt?' ⭐ sugerido':''}${T(i+'-'+x).st?' ✓':''}</option>`).join('')}</select></label></div>
+  <div class="row"><label>Minutos <input type="number" id="bm" min="0" value="${l?l.min:60}"></label><label>Certas <input type="number" id="bok" min="0" value="${l?l.ok:0}"></label><label>Erradas <input type="number" id="bbad" min="0" value="${l?l.bad:0}"></label></div>
+  <label style="display:block">📍 Onde parei ${j!=null&&lastOnde(i,j)&&lastOnde(i,j)!==l?`<small class="muted">(da última vez: ${esc(lastOnde(i,j).onde)})</small>`:''}</label><input id="bw" style="width:100%;margin-bottom:8px" placeholder="Ex.: art. 165 · pág. 42 · aula 3 em 25:10" value="${esc(l?l.onde||'':'')}">
+  <textarea id="bn" placeholder="Anotações (o que errou, pegadinhas...)" style="min-height:60px">${esc(l?l.note:'')}</textarea>
+  <div class="row" style="margin-top:8px"><button style="background:var(--ok)" onclick="blkSave(true)">✓ ${l?'Salvar estudo':'Marcar como estudado'}</button><button class="alt" onclick="blkSave(false)">${l?'Voltar para planejado':'Salvar plano'}</button><button class="danger" onclick="blkRemove()">Tirar do quadro</button><button class="ghost" onclick="blkSel=null;render()">Fechar</button></div>
+  <small class="muted">Ao marcar como estudado, o bloco vira um registro no Diário e entra nas estatísticas.</small></div>`;
+}
+function blkSubj(v){const {d,k}=blkSel,b=slot(d,k);b.i=+v;b.j=bestTopic(+v);save();render()}
+function dropLog(b){const l=logOf(b);if(l){applyTopic(l,-1);S.logs=S.logs.filter(x=>x.id!==l.id)}b.log=null}
+function blkSave(done){
+  const {d,k}=blkSel,b=slot(d,k),jv=$('bj').value;b.i=+$('bi').value;b.j=jv===''?null:+jv;
+  const old=logOf(b),id=old?old.id:Date.now();dropLog(b);
+  if(done){const ok=Math.max(0,parseInt($('bok').value)||0),bad=Math.max(0,parseInt($('bbad').value)||0);
+    const L={id,d,i:b.i,tp:b.j!=null?[b.j]:[],kind:ok+bad?'questoes':'teoria',min:Math.max(0,+$('bm').value||0),ok,bad,note:$('bn').value.trim(),onde:$('bw').value.trim(),plan:true};
+    S.logs.push(L);applyTopic(L,1);b.log=id;}
+  save();blkSel=null;render();
+}
+function blkDel(d,k){const b=slot(d,k);if(!b)return;if(isDone(b)&&!confirm('Este bloco já foi estudado. Tirar do quadro apaga também o registro do Diário. Continuar?'))return;dropLog(b);setSlot(d,k,null);blkSel=null;save();render()}
+function blkRemove(){blkDel(blkSel.d,blkSel.k)}
+function slotClick(d,k){
+  if(justDragged){justDragged=false;return}
+  const b=slot(d,k);
+  if(!b){if(pick!=null){setSlot(d,k,{i:pick,j:bestTopic(pick,weekTopics(pick))});pick=null;save();render()}return}
+  blkSel=blkSel&&blkSel.d===d&&blkSel.k===k?null:{d,k};render();if(blkSel)setTimeout(()=>{const e=$('blk');e&&e.scrollIntoView({behavior:'smooth',block:'nearest'})},30);
+}
+function weekTopics(i){const out=[];weekDays(wkOff).forEach(d=>(plan()[d]||[]).forEach(b=>{if(b&&b.i===i&&b.j!=null)out.push(b.j)}));return out}
+// arrastar com mouse ou dedo (pointer events funcionam nos dois)
+function dStart(e,src){
+  if(src.d&&e.pointerType==='touch')return; // no celular o bloco cheio só abre no toque; quem arrasta é a paleta
+  if(e.button>0)return;
+  drag={src,x:e.clientX,y:e.clientY,el:null,over:null};
+  document.addEventListener('pointermove',dMove);document.addEventListener('pointerup',dEnd);document.addEventListener('pointercancel',dEnd);
+}
+function dMove(e){
+  if(!drag)return;
+  if(!drag.el){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    const i=drag.src.i!=null?drag.src.i:slot(drag.src.d,drag.src.k).i;drag.el=document.createElement('div');drag.el.className='ghost';drag.el.style.background=COR[i];drag.el.textContent=SIG[i];document.body.appendChild(drag.el)}
+  e.preventDefault();drag.el.style.left=e.clientX+'px';drag.el.style.top=e.clientY+'px';
+  const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest('[data-slot]');
+  if(drag.over&&drag.over!==s)drag.over.classList.remove('hover');if(s)s.classList.add('hover');drag.over=s;
+}
+function dEnd(e){
+  document.removeEventListener('pointermove',dMove);document.removeEventListener('pointerup',dEnd);document.removeEventListener('pointercancel',dEnd);
+  if(!drag)return;const g=drag;drag=null;
+  if(!g.el){if(g.src.i!=null){pick=pick===g.src.i?null:g.src.i;render()}return} // toque sem arrastar: seleciona a matéria
+  g.el.remove();justDragged=!!g.src.d;setTimeout(()=>justDragged=false,300);
+  if(g.src.d&&e.type!=='pointercancel'){const tt=document.elementFromPoint(e.clientX,e.clientY);if(tt&&tt.closest('.palette')){blkDel(g.src.d,g.src.k);return}}
+  if(!g.over||e.type==='pointercancel')return;
+  const [d,k]=g.over.dataset.slot.split('|');const kk=+k;
+  if(g.src.i!=null){const cur=slot(d,kk);if(cur)dropLog(cur);setSlot(d,kk,{i:g.src.i,j:bestTopic(g.src.i,weekTopics(g.src.i))})}
+  else{if(g.src.d===d&&g.src.k===kk)return;const a=slot(g.src.d,g.src.k),b=slot(d,kk);
+    setSlot(d,kk,a);setSlot(g.src.d,g.src.k,b);const la=logOf(a),lb=logOf(b);if(la)la.d=d;if(lb)lb.d=g.src.d;}
+  pick=null;blkSel=null;save();render();
+}
+function autoFill(){
+  const days=weekDays(wkOff).filter(d=>wkOff>0||d>=today()),cnt=D.map(()=>0);
+  weekDays(wkOff).forEach(d=>(plan()[d]||[]).forEach(b=>{if(b)cnt[b.i]++}));
+  const lag=i=>{const s=daysSince(i);return 1+Math.min(s==null?35:s,35)/14};
+  let n=0;
+  days.forEach(d=>{const used=(plan()[d]||[]).filter(Boolean).map(b=>b.i);
+    for(let k=0;k<nBlk();k++){if(slot(d,k))continue;
+      const i=D.map((_,x)=>x).filter(x=>W(x)>0&&!used.includes(x)).sort((a,b)=>W(b)*lag(b)/(1+cnt[b])-W(a)*lag(a)/(1+cnt[a]))[0];
+      if(i==null)continue;setSlot(d,k,{i,j:bestTopic(i,weekTopics(i))});cnt[i]++;used.push(i);n++}});
+  save();render();if(!n)alert('Não há blocos vazios'+(wkOff===0?' de hoje em diante':'')+' nesta semana.');
+}
+function copyWeek(){
+  const prev=weekDays(wkOff-1),cur=weekDays(wkOff);let n=0;
+  cur.forEach((d,x)=>{const src=plan()[prev[x]]||[];for(let k=0;k<nBlk();k++){if(!slot(d,k)&&src[k]){setSlot(d,k,{i:src[k].i,j:bestTopic(src[k].i,weekTopics(src[k].i))});n++}}});
+  save();render();if(!n)alert('A semana anterior não tem blocos para copiar (ou esta já está cheia).');
+}
+function clearWeek(){weekDays(wkOff).forEach(d=>{for(let k=0;k<7;k++){const b=slot(d,k);if(b&&!isDone(b))setSlot(d,k,null)}});blkSel=null;save();render()}
+function addToBoard(i,jj){
+  const days=weekDays(wkOff).filter(d=>wkOff>0||d>=today());
+  for(const d of days)for(let k=0;k<nBlk();k++)if(!slot(d,k)){setSlot(d,k,{i,j:jj!=null?jj:bestTopic(i,weekTopics(i))});save();render();if(page!=='agora')go('agora');return}
+  alert('Não há bloco vazio nesta semana. Aumente os blocos por dia ou avance para a próxima semana.');
+}
+
+function quadroCharts(){
+  const ws=weekStats(wkOff),totW=D.reduce((a,_,i)=>a+W(i),0);
+  // 1) distribuição da semana vs. peso na prova
+  const dist=ORD().map(i=>{const ideal=ws.tot*W(i)/totW;return {i,p:ws.per[i].p,d:ws.per[i].d,ideal}});
+  const mx=Math.max(1,...dist.map(x=>Math.max(x.p,x.ideal)));
+  const distH=ws.tot?dist.map(x=>{const low=x.p<x.ideal*0.5&&x.ideal>=0.6;return `<div class="bar"><div class="lbl"><span class="dot" style="background:${COR[x.i]}"></span>${D[x.i].n}</div><div class="track" style="position:relative"><div class="fill" style="width:${100*x.p/mx}%;background:${COR[x.i]};opacity:.35;position:absolute"></div><div class="fill" style="width:${100*x.d/mx}%;background:${COR[x.i]};position:absolute"></div><div style="position:absolute;left:${100*x.ideal/mx}%;top:-3px;bottom:-3px;border-left:2px dashed #172b43"></div></div><div class="val ${low?'poor':''}">${x.p} / ${x.ideal.toFixed(1).replace('.',',')}</div></div>`}).join('')+'<small class="muted">Barra clara: blocos planejados · escura: estudados · tracejado: quantidade ideal pelo peso na prova. Em vermelho, abaixo da metade do ideal.</small>':'<p class="muted">Monte o quadro para comparar com o peso de cada matéria.</p>';
+  // 2) ficando para trás
+  const lagL=D.map((_,i)=>{const s=daysSince(i),hi=D[i].t.filter((_,j)=>incOf(i,j)==='A'&&!T(i+'-'+j).st).length;return {i,s,hi,score:W(i)*(s==null?45:Math.min(s,45))+hi*2}}).filter(x=>W(x.i)>0&&(x.s==null||x.s>=4||x.hi)).sort((a,b)=>b.score-a.score).slice(0,6);
+  const lagH=lagL.length?lagL.map(x=>`<div class="rec"><span class="dot big" style="background:${COR[x.i]}">${SIG[x.i]}</span><div class="body"><b>${D[x.i].n}</b><br><small class="${x.s==null||x.s>14?'poor':'mid'}">${x.s==null?'Nunca estudada':'Última vez há '+x.s+' dia(s)'}</small><small> · ${x.hi?x.hi+' assunto(s) que caem muito ainda não vistos':'assuntos que caem muito já vistos'}</small></div><div class="acts"><button class="alt" onclick="addToBoard(${x.i})">+ Quadro</button></div></div>`).join(''):'<p class="muted">Nada abandonado. Continue assim!</p>';
+  // 3) importância × cobertura
+  const mW=Math.max(...D.map((_,i)=>W(i)));
+  const impH=ORD().map(i=>{const s=subjStats(i),cv=s.tot?s.cov/s.tot:0;return `<div class="bar"><div class="lbl"><span class="dot" style="background:${COR[i]}"></span>${D[i].n}</div><div class="track"><div style="height:100%;width:${100*W(i)/mW}%;background:#e2e8f0;border-radius:4px;overflow:hidden"><div class="fill" style="width:${100*cv}%;background:${COR[i]}"></div></div></div><div class="val">${W(i)} it · ${Math.round(100*cv)}%</div></div>`}).join('');
+  // 4) constância: últimas 6 semanas
+  const hist=Array.from({length:6},(_,x)=>{const o=wkOff-5+x,s=weekStats(o);return {o,s}}),hm=Math.max(1,...hist.map(x=>x.s.tot));
+  const histH=`<div style="display:flex;gap:10px;align-items:flex-end;height:150px">${hist.map(x=>`<div style="flex:1;text-align:center"><small>${x.s.done}/${x.s.tot}</small><div style="height:110px;background:#edf2f7;border-radius:6px;display:flex;align-items:flex-end;position:relative;overflow:hidden"><div style="position:absolute;bottom:0;left:0;right:0;height:${100*x.s.tot/hm}%;background:#cbd5e1"></div><div style="position:relative;width:100%;height:${100*x.s.done/hm}%;background:var(--ok)"></div></div><small>${x.o===0?'atual':fmtD(monday(x.o)).slice(0,5)}</small></div>`).join('')}</div><small class="muted">Verde: blocos estudados · cinza: planejados.</small>`;
+  return `<div class="grid2"><div class="card"><h2>Semana × peso na prova</h2>${distH}</div><div class="card"><h2>Ficando para trás</h2><p class="muted" style="margin-top:-6px">Matérias pesadas que você não vê há tempo ou com assuntos importantes ainda não vistos.</p>${lagH}</div></div>
+  <div class="grid2"><div class="card"><h2>O que mais importa</h2><p class="muted" style="margin-top:-6px">Tamanho da barra = itens na prova. Parte colorida = quanto do edital você já viu.</p>${impH}</div><div class="card"><h2>Constância</h2>${histH}</div></div>`;
+}
+
+function pHoje(){
+  const m=ui.m??'',all=recommend(),due=reviews().filter(r=>r.d<=today());
+  const cnt={},mix=all.filter(r=>(cnt[r.i]=(cnt[r.i]||0)+1)<=2).slice(0,8),top=mix[0];
+  const acts=r=>`<div class="acts"><button class="alt" onclick="go('registrar',{i:${r.i},j:${r.j}})">Registrar</button><button class="alt" onclick="go('questoes',{f:'${r.i}'})">Questões</button></div>`;
+  const row=(r,n,sug)=>{const t=T(r.k),a=topicAcc(r.k);return `<div class="rec"><div class="n">${n}</div><div class="body"><b>${esc(r.t)}</b> ${m===''?`<span class="tag ${r.inc}">${INCN[r.inc]}</span>`:''} ${sug?'<span class="tag" style="background:#10243d;color:#f4c84d">Sugerido</span>':''} ${t.st?`<span class="tag st${t.st}">${STN[t.st]}</span>`:''}<br><small>${m===''?D[r.i].n+' · '+W(r.i)+' itens na prova · ':''}${esc(r.why)}</small>${ondeTxt(r.i,r.j)?`<br><small>${ondeTxt(r.i,r.j)}</small>`:''}</div>${acts(r)}</div>`};
+  let list;
+  if(m===''){list=`<h2>Sugestões gerais</h2><p class="muted" style="margin-top:-6px">Misturando matérias: peso na prova, quanto o assunto cai, seu acerto e tempo desde a última vez. No máximo 2 por matéria.</p>${mix.map((r,n)=>row(r,n+1,n===0)).join('')}`}
+  else{const i=+m,rs=all.filter(r=>r.i===i),best=rs[0],byInc=k=>rs.filter(r=>r.inc===k).sort((a,b)=>TORD(i).indexOf(a.j)-TORD(i).indexOf(b.j));let n=0;const s=subjStats(i);
+    list=`<h2>${D[i].n}</h2><p class="muted" style="margin-top:-6px">${W(i)} itens na prova · ${s.cov}/${s.tot} assuntos vistos · acerto ${accTxt(s.acc)}. Assuntos do que mais cai para o que menos cai. O selo Sugerido marca o melhor para estudar agora.</p>
+    ${['A','M','B'].map(k=>{const g=byInc(k);return g.length?`<h3 style="margin-top:16px"><span class="tag ${k}">${INCN[k]}</span></h3>${g.map(r=>row(r,++n,r.k===best.k)).join('')}`:''}).join('')}`}
+  return `<h1>Estudar agora</h1>
+  ${top?`<div class="tile main" style="cursor:default;margin-bottom:14px">${ico('alvo')}<div><small>Sugestão do momento</small><b>${esc(top.t)}</b><small>${D[top.i].n} · ${INCN[top.inc]} · ${esc(top.why)}</small></div><button class="go" style="border:0" onclick="go('registrar',{i:${top.i},j:${top.j}})">Estudar este →</button></div>`:''}
+  ${continuarCard(3)}
+  ${pQuadro()}
+  <div class="card"><h2>Escolha a matéria</h2><p class="muted" style="margin-top:-6px">Ordenadas da que mais vale na prova para a que menos vale.</p><div class="subj">
+  <button class="sb ${m===''?'on':''}" onclick="go('agora',{m:''})"><b>⭐ Sugestões</b><small>Mistura das prioridades</small></button>
+  ${ORD().map(i=>{const s=subjStats(i);return `<button class="sb ${String(m)===String(i)?'on':''}" onclick="go('agora',{m:'${i}'})"><b>${D[i].n}</b><small>${W(i)} itens · ${pct(s.cov,s.tot)}% visto${s.acc!=null?' · '+accTxt(s.acc):''}</small></button>`}).join('')}</div></div>
+  <div class="grid2"><div class="card">${list}</div>
+  <div><div class="card"><h2>Revisões de hoje</h2>${due.length?due.slice(0,8).map(r=>`<p><label><input type="checkbox" onchange="S.rev['${r.rk}']=true;save();render()">${esc(D[r.i].t[r.j])}</label><br><small>${D[r.i].n} · revisão de ${r.n} dia(s) · prevista ${fmtD(r.d)}</small></p>`).join('')+(due.length>8?`<button class="alt" onclick="go('revisoes')">Ver todas (${due.length})</button>`:''):'<p class="muted">Nada vencido. Bom sinal.</p>'}</div>
+  <div class="card"><h2>Onde você mais perde pontos</h2>${lossList(4)}<p><button class="alt" onclick="go('stats')">Ver estatísticas</button></p></div></div></div>`;
+}
+function lossList(n){
+  const rows=D.map((d,i)=>{const s=subjStats(i);return {i,s,loss:s.acc==null?null:W(i)*2*(1-s.acc)}}).filter(x=>x.loss!=null).sort((a,b)=>b.loss-a.loss).slice(0,n);
+  if(!rows.length)return'<p class="muted">Registre questões ou simulados para aparecer aqui.</p>';
+  const mx=Math.max(...rows.map(r=>r.loss),1);
+  return rows.map(r=>bar(D[r.i].n,r.loss,mx,'−'+r.loss.toFixed(1)+' pts','var(--bad)')).join('')+'<small class="muted">Estimativa de pontos líquidos perdidos na prova com o seu acerto atual (cada erro anula um acerto).</small>';
+}
+
+function pRegistrar(){
+  const ed=ui.edit?S.logs.find(l=>l.id===ui.edit):null;
+  const i=ed?ed.i:(ui.i??0),sel=ed?ed.tp:(ui.j!=null?[ui.j]:[]);
+  return `<h1>${ed?'Editar registro':'Registrar estudo'}</h1>${ed?'':continuarCard(4)}<div class="card">
+  <div class="row"><label>Data <input type="date" id="rd" value="${ed?ed.d:today()}"></label><label>Matéria ${subjSelect('ri',i,false,"ui.i=+this.value;ui.j=null;ui.edit=null;render()")}</label>
+  <label>Tipo <select id="rk">${Object.entries(KINDS).map(([k,n])=>`<option value="${k}" ${(ed?ed.kind:'teoria')===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Minutos <input type="number" id="rm" min="0" max="900" value="${ed?ed.min:60}"></label></div>
+  <h3>Assuntos estudados</h3><div class="topiclist">${TORD(i).map(j=>{const t=D[i].t[j],st=T(i+'-'+j).st;return `<label><input type="checkbox" name="rt" value="${j}" ${sel.includes(j)?'checked':''} onchange="updOnde()">${esc(t)} <span class="tag ${incOf(i,j)}">${INCN[incOf(i,j)]}</span> ${st?`<span class="tag st${st}">${STN[st]}</span>`:''}</label>`}).join('')}</div>
+  <h3>📍 Onde parei</h3><div id="ondeinfo" class="note" style="margin-bottom:8px"></div><input id="rw" style="width:100%" placeholder="Ex.: art. 165 do CTB · PDF pág. 42 · videoaula 3 em 25:10" value="${esc(ed?ed.onde||'':'')}">
+  <h3>Questões feitas</h3><div class="row"><label>Certas <input type="number" id="rok" min="0" value="${ed?ed.ok:0}"></label><label>Erradas <input type="number" id="rbad" min="0" value="${ed?ed.bad:0}"></label><small class="muted">Os acertos entram nas estatísticas da matéria e de cada assunto marcado.</small></div>
+  <h3>Anotações</h3><textarea id="rn" placeholder="O que errou, pegadinhas, artigos para revisar...">${esc(ed?ed.note:'')}</textarea>
+  <p><button onclick="saveLog(${ed?ed.id:0})">${ed?'Salvar alterações':'Salvar registro'}</button> ${ed?`<button class="alt" onclick="go('diario')">Cancelar</button>`:''}</p></div>
+  <div class="note">O tipo marca o estágio do assunto no edital: Teoria, Questões feitas ou Revisado. A primeira vez que você estuda um assunto agenda revisões para 1, 7 e 30 dias.</div>`;
+}
+function saveLog(id){
+  const tp=[...document.querySelectorAll('input[name=rt]:checked')].map(x=>+x.value);
+  const L={id:id||Date.now(),d:$('rd').value||today(),i:+$('ri').value,tp,kind:$('rk').value,min:Math.max(0,+$('rm').value||0),ok:Math.max(0,parseInt($('rok').value)||0),bad:Math.max(0,parseInt($('rbad').value)||0),note:$('rn').value.trim(),onde:$('rw').value.trim()};
+  if(!tp.length&&!confirm('Nenhum assunto marcado. Salvar mesmo assim?'))return;
+  if(id){const old=S.logs.find(l=>l.id===id);applyTopic(old,-1);S.logs=S.logs.filter(l=>l.id!==id)}
+  S.logs.push(L);applyTopic(L,1);save();go('diario',{msg:'Registro salvo.'});
+}
+function applyTopic(L,sg){ // aplica/desfaz efeitos de um registro nos assuntos
+  L.tp.forEach(j=>{const t=TM(L.i+'-'+j);t.ok=Math.max(0,(t.ok||0)+sg*L.ok);t.bad=Math.max(0,(t.bad||0)+sg*L.bad);
+    if(sg>0){t.st=Math.max(t.st||0,KST[L.kind]||1);if(!t.d0||L.d<t.d0)t.d0=L.d;if(!t.d||L.d>t.d)t.d=L.d}});
+}
+
+function pEdital(){
+  const f=ui.f??'',rows=ALL.filter(x=>f===''||x.i==f);
+  return `<h1>Edital verticalizado</h1><div class="card row"><label>Matéria ${subjSelect('ef',f,true,"go('edital',{f:this.value})")}</label><small class="muted">Altere o estágio direto aqui, ou use Registrar estudo para guardar tempo e questões também.</small></div>
+  ${ORD().map(i=>{const d=D[i];if(f!==''&&i!=f)return'';const s=subjStats(i);return `<div class="card scroll"><h2>${d.n} <small>· ${W(i)} itens estimados · Bloco ${BLOCO[i]}</small></h2>${bar('Visto',s.cov,s.tot,s.cov+'/'+s.tot)}<table><tr><th>Assunto</th><th>Incidência</th><th>Estágio</th><th>Acerto</th><th>Último estudo</th></tr>${rows.filter(x=>x.i===i).sort((a,b)=>TORD(i).indexOf(a.j)-TORD(i).indexOf(b.j)).map(x=>{const t=T(x.k),a=topicAcc(x.k);return `<tr><td>${esc(x.t)}</td><td><span class="tag ${x.inc}">${INCN[x.inc]}</span></td><td><select onchange="setSt('${x.k}',+this.value)">${STN.map((n,v)=>`<option value="${v}" ${t.st===v?'selected':''}>${n}</option>`).join('')}</select></td><td class="${accCls(a.acc)}">${accTxt(a.acc)} <small>${a.ok+a.bad?`(${a.ok}/${a.ok+a.bad})`:''}</small></td><td>${fmtD(t.d)||'—'}</td></tr>`}).join('')}</table></div>`}).join('')}`;
+}
+function setSt(k,v){const t=TM(k);t.st=v;if(v>0){if(!t.d0)t.d0=today();t.d=today()}save();render()}
+
+function pQuestoes(){
+  const f=ui.f??'',mode=ui.mode||'novas';
+  let pool=allQ().filter(q=>f===''||q.i==f);
+  const answered=pool.filter(q=>S.qa[q.id]),okN=answered.filter(q=>S.qa[q.id].ok).length,blN=answered.filter(q=>S.qa[q.id].r==='B').length,badN=answered.length-okN-blN;
+  if(mode==='novas')pool=pool.filter(q=>!S.qa[q.id]);else if(mode==='erradas')pool=pool.filter(q=>S.qa[q.id]&&!S.qa[q.id].ok);
+  if(ui.cur==null||!pool.find(q=>q.id===ui.cur))ui.cur=pool.length?pool[Math.floor(Math.random()*pool.length)].id:null;
+  const q=allQ().find(x=>x.id===ui.cur),a=q&&ui.shown?S.qa[q.id]:null;
+  let h=`<h1>Questões estilo CESPE</h1><p class="muted">Julgue o item como Certo ou Errado. Cada erro anula um acerto, então deixar em branco também é estratégia.</p>
+  <div class="card row"><label>Matéria ${subjSelect('qf',f,true,"go('questoes',{f:this.value,mode:'${mode}'})")}</label>
+  <label>Mostrar <select onchange="go('questoes',{f:'${f}',mode:this.value})">${[['novas','Não respondidas'],['erradas','Que errei'],['todas','Todas']].map(([v,n])=>`<option value="${v}" ${mode===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  <span>Respondidas: <b>${answered.length}</b> · <span class="good">${okN} certas</span> · <span class="poor">${badN} erradas</span> · ${blN} em branco · líquido <b>${okN-badN}</b></span></div>`;
+  if(!q)h+=`<div class="card"><p>${mode==='novas'?'Você respondeu todos os itens deste filtro.':'Nenhum item neste filtro.'}</p><button class="alt" onclick="go('questoes',{f:'${f}',mode:'todas'})">Ver todas</button></div>`;
+  else h+=`<div class="card"><small>${D[q.i].n} · ${esc(D[q.i].t[q.j]||'')}${q.id[0]==='u'?' · questão sua':''}</small><div class="q">${esc(q.q)}</div>
+  ${a?`<div class="cheer ans ${a.r==='B'?'blank':a.ok?'ok':'no'}"><b>${a.r==='B'?'Em branco.':a.ok?'Acertou!':'Errou.'}</b> Gabarito: <b>${q.g==='C'?'CERTO':'ERRADO'}</b><p style="margin:6px 0 0">${esc(q.why||'')}</p></div><p><button onclick="ui.cur=null;ui.shown=false;render()">Próximo item →</button></p>`
+  :`<div class="row"><button style="background:var(--ok)" onclick="answer('${q.id}','C')">Certo</button><button style="background:var(--bad)" onclick="answer('${q.id}','E')">Errado</button><button class="alt" onclick="answer('${q.id}','B')">Deixar em branco</button><button class="ghost" onclick="ui.cur=null;render()">Pular</button></div>`}</div>`;
+  h+=`<div class="card"><h2>Mais questões da banca</h2><p>O banco daqui tem ${QB.length} itens escritos para treino, focados nos assuntos que mais caem. Para provas reais, use os links:</p><div class="row">${D.map((d,i)=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('questões Cebraspe certo errado '+d.n+' PRF site:qconcursos.com')}">${d.n} ↗</a>`).join(' · ')}</div></div>
+  <div class="card"><h2>Adicionar questão sua</h2><p class="muted">Copie itens de provas anteriores ou que você errou para revisar aqui.</p><div class="row"><label>Matéria ${subjSelect('nqi',ui.nqi??0,false,"ui.nqi=+this.value;render()")}</label><label>Assunto <select id="nqj">${D[ui.nqi??0].t.map((t,j)=>`<option value="${j}">${esc(t)}</option>`).join('')}</select></label><label>Gabarito <select id="nqg"><option value="C">Certo</option><option value="E">Errado</option></select></label></div>
+  <textarea id="nqq" placeholder="Enunciado do item"></textarea><textarea id="nqw" placeholder="Justificativa (opcional)" style="min-height:50px;margin-top:6px"></textarea><p><button onclick="addQ()">Salvar questão</button></p>
+  ${S.myq.length?`<details><summary>Minhas questões (${S.myq.length})</summary>${S.myq.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`:''}</div>`;
+  return h;
+}
+function answer(id,r){const q=allQ().find(x=>x.id===id);S.qa[id]={r,ok:r!=='B'&&r===q.g,d:today()};save();ui.shown=true;render()}
+function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enunciado.');S.myq.push({id:'u'+Date.now(),i:+$('nqi').value,j:+$('nqj').value,q,g:$('nqg').value,why:$('nqw').value.trim()});save();render()}
+
+function pSimulados(){
+  const list=S.sims.slice().reverse();
+  return `<h1>Simulados</h1><div class="card"><h2>Registrar simulado</h2><div class="row"><label>Data <input type="date" id="sd" value="${today()}"></label><label>Nome / fonte <input id="sn" placeholder="Ex.: Simulado Estratégia 03"></label></div>
+  <p class="muted">Preencha por matéria. Itens já vêm com a distribuição estimada da prova; ajuste se o simulado for diferente. Deixe a matéria com 0 itens se ela não caiu.</p>
+  <div class="scroll"><table><tr><th>Matéria</th><th>Itens</th><th>Certas</th><th>Erradas</th><th>Em branco</th></tr>${D.map((d,i)=>`<tr><td>${d.n}<br><small>Bloco ${BLOCO[i]}</small></td><td><input type="number" min="0" id="si${i}" value="${W(i)}" oninput="simBlank(${i})"></td><td><input type="number" min="0" id="sc${i}" value="0" oninput="simBlank(${i})"></td><td><input type="number" min="0" id="se${i}" value="0" oninput="simBlank(${i})"></td><td id="sb${i}">${W(i)}</td></tr>`).join('')}</table></div>
+  <p><button onclick="saveSim()">Salvar simulado</button></p></div>
+  <div class="card scroll"><h2>Histórico</h2>${list.length?`<table><tr><th>Data</th><th>Simulado</th><th>Certas</th><th>Erradas</th><th>Líquida</th><th>Mínimos por bloco</th><th></th></tr>${list.map(s=>{const r=simScore(s);return `<tr><td>${fmtD(s.d)}</td><td>${esc(s.name)}</td><td>${r.c}</td><td>${r.e}</td><td><b>${r.net}</b> / ${r.itens}</td><td>${r.blocos?blocoCheck(r):'<small>sem detalhe por matéria</small>'}</td><td><button class="ghost" onclick="if(confirm('Excluir este simulado?')){S.sims=S.sims.filter(x=>x.id!==${s.id});save();render()}">excluir</button></td></tr>`}).join('')}</table>`:'<p class="muted">Nenhum simulado ainda.</p>'}</div>
+  <div class="note">Regra usada (prova PRF 2021): nota líquida = certas − erradas. Para não ser eliminado: Bloco I ≥ 15, Bloco II ≥ 10, Bloco III ≥ 10 e total ≥ 50. Confira quando sair o novo edital.</div>`;
+}
+function blocoCheck(r){const ok=[1,2,3].every(b=>r.blocos[b]>=MIN_BLOCO[b])&&r.net>=MIN_TOTAL;return [1,2,3].map(b=>`<span class="${r.blocos[b]>=MIN_BLOCO[b]?'good':'poor'}">B${b}: ${r.blocos[b]}</span>`).join(' · ')+` · <b class="${ok?'good':'poor'}">${ok?'Passaria':'Eliminado'}</b>`}
+function simBlank(i){$('sb'+i).textContent=(+$('si'+i).value||0)-(+$('sc'+i).value||0)-(+$('se'+i).value||0)}
+function saveSim(){
+  const res={};let bad=false;
+  D.forEach((_,i)=>{const it=+$('si'+i).value||0,c=+$('sc'+i).value||0,e=+$('se'+i).value||0;if(c<0||e<0||c+e>it)bad=true;if(it>0)res[i]=[c,e,it]});
+  if(bad)return alert('Confira: certas + erradas não pode passar do número de itens.');
+  S.sims.push({id:Date.now(),d:$('sd').value||today(),name:$('sn').value.trim()||'Simulado',res});
+  S.sims.sort((a,b)=>a.d.localeCompare(b.d));save();render();
+}
+
+function pStats(){
+  const ss=D.map((_,i)=>({i,...subjStats(i)}));
+  const totMin=S.logs.reduce((a,l)=>a+(l.min||0),0),totOk=ss.reduce((a,s)=>a+s.ok,0),totN=ss.reduce((a,s)=>a+s.n,0);
+  const maxMin=Math.max(1,...ss.map(s=>s.min));
+  const ideal=D.map((_,i)=>W(i)/D.reduce((a,__,k)=>a+W(k),0));
+  let h=`<h1>Estatísticas</h1><div class="grid">${metric('Horas estudadas',(totMin/60).toFixed(1)+' h',S.logs.length+' registros')}${metric('Questões',totN,'estudo + simulados + banco')}${metric('Acerto geral',totN?pct(totOk,totN)+'%':'—','meta sugerida: 80%')}${metric('Simulados',S.sims.length,S.sims.length?'melhor: '+Math.max(...S.sims.map(s=>simScore(s).net))+' pts':'')}</div>`;
+  h+=`<div class="grid2"><div class="card"><h2>Acerto por matéria</h2>${ss.map(s=>bar(D[s.i].n,s.acc==null?0:s.acc,1,s.acc==null?'<small>'+(s.n?s.n+' q.':'—')+'</small>':accTxt(s.acc),s.acc==null?'#cbd5e1':s.acc>=.8?'var(--ok)':s.acc>=.65?'var(--warn)':'var(--bad)')).join('')}<small class="muted">Aparece com 5 ou mais questões. Verde ≥ 80%, amarelo ≥ 65%.</small></div>
+  <div class="card"><h2>Onde você mais perde pontos</h2>${lossList(8)}</div></div>`;
+  h+=`<div class="card"><h2>Evolução nos simulados</h2>${simChart()}</div>`;
+  h+=`<div class="grid2"><div class="card"><h2>Horas por semana</h2>${weekChart()}</div>
+  <div class="card"><h2>Tempo por matéria vs. peso na prova</h2><p class="muted" style="margin-top:-6px">Se a barra cinza (peso) é bem maior que a verde (seu tempo), a matéria está sendo deixada de lado.</p>${(()=>{const sc=100/Math.max(...ss.map(s=>totMin?s.min/totMin:0),...ideal);return ss.map(s=>{const share=totMin?s.min/totMin:0;return `<div class="bar"><div class="lbl">${D[s.i].n}</div><div class="track" style="position:relative"><div class="fill" style="width:${ideal[s.i]*sc}%;background:#cbd5e1;position:absolute;opacity:.9"></div><div class="fill" style="width:${share*sc}%;background:var(--ok);position:relative;height:8px;margin-top:4px"></div></div><div class="val">${Math.round(share*100)}% · ${Math.round(ideal[s.i]*100)}%</div></div>`}).join('')})()}<small class="muted">Valores: seu tempo % · peso na prova %.</small></div></div>`;
+  h+=`<div class="card scroll"><h2>Assuntos com pior acerto</h2>${(()=>{const r=ALL.map(x=>({...x,a:topicAcc(x.k)})).filter(x=>x.a.acc!=null).sort((a,b)=>a.a.acc-b.a.acc).slice(0,12);return r.length?`<table><tr><th>Assunto</th><th>Matéria</th><th>Acerto</th><th></th></tr>${r.map(x=>`<tr><td>${esc(x.t)} <span class="tag ${x.inc}">${INCN[x.inc]}</span></td><td>${D[x.i].n}</td><td class="${accCls(x.a.acc)}">${accTxt(x.a.acc)} <small>(${x.a.ok}/${x.a.ok+x.a.bad})</small></td><td><button class="alt" onclick="go('registrar',{i:${x.i},j:${x.j}})">Estudar</button></td></tr>`).join('')}</table>`:'<p class="muted">Aparece quando um assunto tiver 4 ou mais questões registradas.</p>'})()}</div>`;
+  return h;
+}
+function simChart(){
+  const pts=S.sims.map(s=>({d:s.d,v:simScore(s).net,n:s.name}));if(!pts.length)return'<p class="muted">Registre simulados para ver a curva.</p>';
+  const w=760,h=220,p=36,max=120,min=Math.min(0,...pts.map(x=>x.v));const X=k=>p+(pts.length===1?(w-2*p)/2:k*(w-2*p)/(pts.length-1)),Y=v=>h-p-(v-min)*(h-2*p)/(max-min);
+  return `<div class="scroll"><svg viewBox="0 0 ${w} ${h}" width="100%" style="min-width:420px">${[0,30,50,60,90,120].map(v=>`<line x1="${p}" x2="${w-p}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===50?'#dc2626':'#e2e8f0'}" ${v===50?'stroke-dasharray="5 4"':''}/><text x="4" y="${Y(v)+4}">${v}</text>`).join('')}<text x="${w-p-110}" y="${Y(50)-6}" style="fill:#dc2626">mínimo 50</text>
+  <polyline fill="none" stroke="#163c62" stroke-width="2.5" points="${pts.map((x,k)=>X(k)+','+Y(x.v)).join(' ')}"/>${pts.map((x,k)=>`<circle cx="${X(k)}" cy="${Y(x.v)}" r="5" fill="#163c62"><title>${esc(x.n)} · ${fmtD(x.d)} · ${x.v} pts</title></circle><text x="${X(k)-10}" y="${Y(x.v)-10}" style="fill:#163c62;font-weight:600">${x.v}</text>`).join('')}</svg></div>`;
+}
+function weekChart(){
+  const ws=Array.from({length:8},(_,k)=>weekMinutes(7-k)/60),mx=Math.max(S.cfg.metaH,...ws,1);
+  return `<div style="display:flex;gap:8px;align-items:flex-end;height:170px">${ws.map((v,k)=>`<div style="flex:1;text-align:center"><small>${v.toFixed(1)}</small><div style="height:130px;background:#edf2f7;border-radius:4px;display:flex;align-items:flex-end;position:relative"><div style="position:absolute;left:0;right:0;bottom:${100*S.cfg.metaH/mx}%;border-top:2px dashed #94a3b8"></div><div style="width:100%;height:${100*v/mx}%;background:${v>=S.cfg.metaH?'var(--ok)':'#eab54d'};border-radius:4px"></div></div><small>${k===7?'atual':'−'+(7-k)}</small></div>`).join('')}</div><small class="muted">Linha tracejada: meta de ${S.cfg.metaH} h por semana.</small>`;
+}
+
+function pRevisoes(){
+  const all=reviews(),due=all.filter(r=>r.d<=today()),next=all.filter(r=>r.d>today()).slice(0,30);
+  const row=r=>`<tr><td><input type="checkbox" onchange="S.rev['${r.rk}']=true;save();render()"></td><td>${esc(D[r.i].t[r.j])}<br><small>${D[r.i].n}</small></td><td>${r.n} dia(s)</td><td class="${r.d<today()?'poor':''}">${fmtD(r.d)}</td><td><button class="alt" onclick="go('questoes',{f:'${r.i}'})">Questões</button></td></tr>`;
+  return `<h1>Revisões</h1><p class="muted">Revisão espaçada: 1, 7 e 30 dias depois da primeira vez que você estudou o assunto. Marque quando revisar (de preferência fazendo questões).</p>
+  <div class="card scroll"><h2>Vencidas e de hoje (${due.length})</h2>${due.length?`<table><tr><th></th><th>Assunto</th><th>Revisão</th><th>Prevista</th><th></th></tr>${due.map(row).join('')}</table>`:'<p class="muted">Nenhuma pendente.</p>'}</div>
+  <div class="card scroll"><h2>Próximas</h2>${next.length?`<table><tr><th></th><th>Assunto</th><th>Revisão</th><th>Prevista</th><th></th></tr>${next.map(row).join('')}</table>`:'<p class="muted">Registre estudos para gerar revisões.</p>'}</div>`;
+}
+
+function pDiario(){
+  const L=S.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
+  return `<h1>Diário de estudos</h1>${ui.msg?`<div class="note">${esc(ui.msg)} <button class="ghost" onclick="go('registrar',{i:${L[0]?L[0].i:0}})">Registrar outro</button></div><br>`:''}
+  <div class="card scroll">${L.length?`<table><tr><th>Data</th><th>Matéria</th><th>Tipo</th><th>Tempo</th><th>Questões</th><th>Assuntos e anotações</th><th></th></tr>${L.map(l=>`<tr><td>${fmtD(l.d)}</td><td>${D[l.i].n}</td><td>${KINDS[l.kind]||''}</td><td>${l.min} min</td><td>${l.ok+l.bad?`${l.ok}/${l.ok+l.bad} <small class="${accCls(l.ok/(l.ok+l.bad))}">${pct(l.ok,l.ok+l.bad)}%</small>`:'—'}</td><td>${l.tp.map(j=>esc(D[l.i].t[j])).join('<br>')}${l.onde?`<br><small>📍 ${esc(l.onde)}</small>`:''}${l.note?`<p style="white-space:pre-wrap;margin:4px 0 0"><small>${esc(l.note)}</small></p>`:''}</td><td><button class="ghost" onclick="go('registrar',{edit:${l.id}})">editar</button><button class="ghost" onclick="delLog(${l.id})">excluir</button></td></tr>`).join('')}</table>`:'<p class="muted">Nenhum registro ainda. Comece em Registrar estudo.</p>'}</div>`;
+}
+function delLog(id){if(!confirm('Excluir este registro?'))return;const l=S.logs.find(x=>x.id===id);applyTopic(l,-1);S.logs=S.logs.filter(x=>x.id!==id);save();render()}
+
+function pDiscursiva(){
+  return `<h1>Discursiva</h1><p class="muted">Na prova de 2021 a discursiva valeu 20 pontos. Guarde temas, notas e a correção.</p><div class="card"><div class="row"><input id="tema" placeholder="Tema" style="flex:1"><label>Nota (0 a 20) <input id="nota" type="number" min="0" max="20" step="0.1"></label></div><textarea id="texto" placeholder="Texto ou observações da correção"></textarea><p><button onclick="addRed()">Salvar</button></p></div>
+  ${S.red.length?`<div class="card"><b>Média: ${(S.red.reduce((a,x)=>a+Number(x.n),0)/S.red.length).toFixed(1)}/20</b></div>`:''}
+  ${S.red.slice().reverse().map((x,k)=>`<div class="card"><h3>${esc(x.t)} — ${x.n}/20</h3><small>${fmtD(x.d)}</small><p style="white-space:pre-wrap">${esc(x.txt)}</p><button class="ghost" onclick="if(confirm('Excluir?')){S.red.splice(${S.red.length-1-k},1);save();render()}">excluir</button></div>`).join('')}`;
+}
+function addRed(){const t=$('tema').value.trim(),n=+$('nota').value;if(!t||!(n>=0&&n<=20))return alert('Confira tema e nota.');S.red.push({d:today(),t,n,txt:$('texto').value});save();render()}
+
+function pAjustes(){
+  return `<h1>Ajustes e backup</h1><div class="card"><h2>Prova</h2><div class="row"><label>Data da prova <input type="date" value="${esc(S.cfg.exam)}" onchange="S.cfg.exam=this.value;save()"></label><label>Meta semanal (horas) <input type="number" min="1" max="80" value="${S.cfg.metaH}" onchange="S.cfg.metaH=Math.max(1,+this.value||15);save()"></label></div><p class="muted">Deixe a data em branco enquanto o edital não sai. A previsão divulgada em novembro de 2026 é de autorização do concurso em janeiro de 2027.</p></div>
+  <div class="card scroll"><h2>Itens por matéria na prova</h2><p class="muted">Usado para priorizar e calcular a perda de pontos. Os valores por matéria são estimativas dentro dos totais da prova de 2021 (Bloco I 55, Bloco II 30, Bloco III 35). Atualize quando sair o edital.</p><table>${D.map((d,i)=>`<tr><td>${d.n}</td><td>Bloco ${BLOCO[i]}</td><td><input type="number" min="0" value="${W(i)}" onchange="S.cfg.w[${i}]=Math.max(0,+this.value||0);save()"></td></tr>`).join('')}</table></div>
+  ${STAFF&&MODE==='server'?`<div class="card"><h2>Usuários</h2><p>Cadastre outras pessoas. Cada uma entra com o próprio login e tem os próprios dados.</p><a href="usuarios/"><button>Gerenciar usuários</button></a></div>`:''}
+  <div class="card"><h2>Backup</h2><p>${MODE==='local'?'Aberto como arquivo: os dados ficam só neste navegador. Exporte um backup de vez em quando.':'Seus dados ficam salvos no servidor, na sua conta, e você pode entrar de qualquer aparelho. O backup é uma cópia extra.'}</p><div class="row"><button onclick="backup()">Exportar backup</button><label>Importar backup <input type="file" accept=".json" onchange="restore(this)"></label></div>
+  <p style="margin-top:18px"><button class="danger" onclick="if(confirm('Apagar todo o seu progresso? Isso não tem volta.')){S=blank();save();render()}">Zerar progresso</button></p></div>`;
+}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='prf-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function restore(el){try{const x=JSON.parse(await el.files[0].text());if(!x.cfg||!x.topics||!Array.isArray(x.logs)||!Array.isArray(x.sims))throw 0;if(confirm('Substituir o progresso atual pelo backup?')){S=Object.assign(blank(),x);save();render()}}catch(e){alert('Arquivo de backup inválido.')}}
+
+boot();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
