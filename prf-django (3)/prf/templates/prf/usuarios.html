@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Usuários | PRF 2027</title></head><body>
+<div class="top"><b>PRF 2027</b><span>Usuários</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
+<main>
+  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  <form class="card" method="post">{% csrf_token %}<input type="hidden" name="acao" value="criar">
+    <h2>Cadastrar pessoa</h2><p class="muted">Cada pessoa entra com o próprio usuário e senha e tem os próprios registros, simulados e estatísticas.</p>
+    <label>Nome (aparece na saudação)</label><input name="nome" placeholder="Ex.: Maria">
+    <label>Usuário (para entrar)</label><input name="usuario" required autocapitalize="none" placeholder="Ex.: maria">
+    <label>Senha</label><input name="senha" type="password" required autocomplete="new-password">
+    <label style="font-weight:400"><input type="checkbox" name="admin" style="width:auto"> Pode cadastrar outras pessoas (administrador)</label>
+    <button type="submit">Cadastrar</button>
+  </form>
+  <div class="card" style="overflow:auto"><h2>Pessoas cadastradas</h2>
+    <table><tr><th>Usuário</th><th>Último uso</th><th>Nova senha</th><th></th></tr>
+    {% for u in lista %}<tr>
+      <td><b>{{ u.username }}</b>{% if u.first_name %} <small>({{ u.first_name }})</small>{% endif %}<br><small>{% if u.is_staff %}administrador{% else %}estudante{% endif %}{% if not u.is_active %} · desativado{% endif %}</small></td>
+      <td><small>{% if u.prf_estado %}{{ u.prf_estado.atualizado|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}</small></td>
+      <td><form method="post" class="row">{% csrf_token %}<input type="hidden" name="acao" value="senha"><input type="hidden" name="id" value="{{ u.pk }}"><input name="senha" type="password" placeholder="nova senha" required autocomplete="new-password"><button class="alt">Trocar</button></form></td>
+      <td>{% if u != request.user %}<form method="post">{% csrf_token %}<input type="hidden" name="acao" value="ativo"><input type="hidden" name="id" value="{{ u.pk }}"><button class="alt">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button></form>{% endif %}</td>
+    </tr>{% endfor %}</table>
+  </div>
+</main></body></html>

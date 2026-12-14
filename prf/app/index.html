@@ -120,7 +120,7 @@ select{max-width:100%}
 .slot .ok{position:absolute;bottom:5px;right:7px;background:var(--ok);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
 .slot.sel{outline:3px solid var(--gold)}
 .slot.hover{outline:3px solid var(--blue);outline-offset:1px;background:#e0ecfb}
-.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);color:#fff;font-weight:800;padding:10px 14px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+div.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);color:#fff;font-weight:800;padding:10px 14px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .dot.big{width:auto;height:auto;border-radius:8px;color:#fff;font-weight:800;font-size:11px;padding:6px 7px;min-width:52px;text-align:center;margin:0}
 .tile .cnt{position:absolute;top:12px;right:12px;background:#fff;color:#b91c1c;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;z-index:1}
@@ -254,7 +254,7 @@ const QB=[
 
 /* ===================== ESTADO ===================== */
 const KEY='prf-central-v2';
-const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{}});
+const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{},lotes:[],sess:[],qcfg:null});
 let S=blank();
 function migrate(){ // aproveita o progresso da página antiga (prf90-v1), se existir
   try{const o=JSON.parse(localStorage.getItem('prf90-v1')||'null');if(!o)return;
@@ -438,11 +438,11 @@ function pInicio(){
   const frase=FRASES[Math.floor(Date.now()/864e5)%FRASES.length];
   const wm=weekMinutes(),due=reviews().filter(r=>r.d<=today()).length,st=streak();
   const cnt={},top=recommend().filter(r=>(cnt[r.i]=(cnt[r.i]||0)+1)<=2)[0];
-  const qn=allQ().filter(q=>!S.qa[q.id]).length,last=S.sims[S.sims.length-1];
+  const qn=allQ().filter(q=>!S.qa[q.id]).length,qrev=allQ().filter(q=>vence(qaOf(q.id))).length,last=S.sims[S.sims.length-1];
   const exam=S.cfg.exam?`Faltam ${dDiff(today(),S.cfg.exam)} dias para a prova.`:frase;
   const T_=[
    ['registrar','lapis','#15803d','Registrar estudo','Tempo, assuntos e acertos'],
-   ['questoes','check','#c2410c','Questões CESPE',qn+' itens novos para julgar'],
+   ['questoes','check','#c2410c','Questões CESPE',qn+' inéditos · '+qrev+' para revisar',qrev],
    ['simulados','crono','#4338ca','Simulados',last?'Último: '+simScore(last).net+' pts líquidos':'Lance seu primeiro'],
    ['stats','graf','#0e7490','Estatísticas','Onde você perde pontos'],
    ['revisoes','rev','#b91c1c','Revisões',due?due+' para hoje':'Nada vencido',due],
@@ -675,29 +675,222 @@ function pEdital(){
 }
 function setSt(k,v){const t=TM(k);t.st=v;if(v>0){if(!t.d0)t.d0=today();t.d=today()}save();render()}
 
+/* ===================== QUESTÕES C/E (padrão Cebraspe) =====================
+   Banco = itens fixos (QB) + itens importados em lotes e itens digitados (S.myq).
+   S.qa[id] = {r:'C'|'E'|'B', ok, d, t:tentativas, w:erros, bx:caixa, nx:próxima revisão}
+   S.lotes = [{id,nome,i,j,fonte,d,n}]  ·  S.sess = [{id,d,i,j,modo,c,e,b,n}] */
+const TIPOS=['Termo absoluto','Troca de detalhe da lei','Prazo ou número trocado','Generalização','Exceção ignorada','Competência trocada','Inversão de conceito','Situação hipotética'];
+const BX=[0,2,5,10,20,40]; // dias até rever um item que você errou, conforme vai acertando
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const QX=()=>{const m={};allQ().forEach(q=>m[q.id]=q);return m};
+const qaOf=id=>{const a=S.qa[id];if(!a)return null;if(a.w==null){a.w=a.r==='E'||a.r==='C'?(a.ok?0:1):0;a.nx=a.nx||a.d;a.t=a.t||1;a.bx=a.bx||0}return a};
+const precisaRever=a=>a&&(a.w>0&&!(a.ok&&a.bx>=BX.length-1)||a.r==='B');
+const vence=a=>precisaRever(a)&&(a.nx||a.d)<=today();
+let BAT=null,IMP=null;
+
+function registra(id,r){
+  const q=QX()[id];if(!q)return;const p=qaOf(id)||{};const ok=r!=='B'&&r===q.g;
+  const bx=ok?Math.min((p.bx||0)+1,BX.length-1):0;
+  S.qa[id]={r,ok,d:today(),t:(p.t||0)+1,w:(p.w||0)+(ok||r==='B'?0:1),bx,nx:ok?dAdd(today(),BX[bx]):today()};
+}
+function answer(id,r){registra(id,r);save();ui.shown=true;render()} // compatível com a versão anterior
+
+function filtra(f,j){return allQ().filter(q=>(f===''||f==null||q.i==f)&&(j===''||j==null||q.j==j))}
+function contagem(pool){let c=0,e=0,b=0,rev=0,nov=0;pool.forEach(q=>{const a=qaOf(q.id);if(!a){nov++;return}a.r==='B'?b++:a.ok?c++:e++;if(vence(a))rev++});return {c,e,b,rev,nov,n:pool.length,resp:c+e+b,net:c-e}}
+const embaralha=a=>{for(let k=a.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[a[k],a[r]]=[a[r],a[k]]}return a};
+
+function montaBateria(f,j,modo,n,prova){
+  const pool=filtra(f,j);
+  const rev=pool.filter(q=>vence(qaOf(q.id))).sort((x,y)=>{const a=qaOf(x.id),b=qaOf(y.id);return (a.ok-b.ok)||(b.w-a.w)||(a.nx||a.d).localeCompare(b.nx||b.d)});
+  const nov=embaralha(pool.filter(q=>!S.qa[q.id]));
+  let ids;
+  if(modo==='revisar')ids=rev;else if(modo==='novas')ids=nov;else if(modo==='todas')ids=embaralha(pool.slice());
+  else ids=rev.slice(0,Math.ceil(n/2)).concat(nov).concat(rev.slice(Math.ceil(n/2))); // misto: metade erros vencidos, resto inéditos
+  ids=ids.slice(0,n).map(q=>q.id);
+  if(!ids.length)return alert(modo==='revisar'?'Nenhum erro para revisar hoje neste filtro. 👍':'Nenhum item disponível neste filtro.');
+  if(modo!=='revisar')embaralha(ids);
+  BAT={ids,k:0,res:{},f,j,modo,prova,shown:false};go('questoes',{v:'bat'});
+}
+function batResp(r){const id=BAT.ids[BAT.k];BAT.res[id]=r;if(!BAT.prova){registra(id,r);save();BAT.shown=true;render()}else batProx()}
+function batProx(){BAT.shown=false;BAT.k++;if(BAT.k>=BAT.ids.length)batFim();else render();window.scrollTo(0,0)}
+function batFim(){
+  const Q=QX();let c=0,e=0,b=0;
+  BAT.ids.forEach(id=>{const r=BAT.res[id];if(r==null)return;if(BAT.prova)registra(id,r);r==='B'?b++:r===Q[id].g?c++:e++});
+  if(c+e+b)S.sess.push({id:Date.now(),d:today(),i:BAT.f===''?null:+BAT.f,j:BAT.j===''||BAT.j==null?null:+BAT.j,modo:BAT.modo,c,e,b,n:c+e+b});
+  BAT.fim={c,e,b};save();go('questoes',{v:'fim'});
+}
+
 function pQuestoes(){
-  const f=ui.f??'',mode=ui.mode||'novas';
-  let pool=allQ().filter(q=>f===''||q.i==f);
-  const answered=pool.filter(q=>S.qa[q.id]),okN=answered.filter(q=>S.qa[q.id].ok).length,blN=answered.filter(q=>S.qa[q.id].r==='B').length,badN=answered.length-okN-blN;
-  if(mode==='novas')pool=pool.filter(q=>!S.qa[q.id]);else if(mode==='erradas')pool=pool.filter(q=>S.qa[q.id]&&!S.qa[q.id].ok);
-  if(ui.cur==null||!pool.find(q=>q.id===ui.cur))ui.cur=pool.length?pool[Math.floor(Math.random()*pool.length)].id:null;
-  const q=allQ().find(x=>x.id===ui.cur),a=q&&ui.shown?S.qa[q.id]:null;
-  let h=`<h1>Questões estilo CESPE</h1><p class="muted">Julgue o item como Certo ou Errado. Cada erro anula um acerto, então deixar em branco também é estratégia.</p>
-  <div class="card row"><label>Matéria ${subjSelect('qf',f,true,"go('questoes',{f:this.value,mode:'${mode}'})")}</label>
-  <label>Mostrar <select onchange="go('questoes',{f:'${f}',mode:this.value})">${[['novas','Não respondidas'],['erradas','Que errei'],['todas','Todas']].map(([v,n])=>`<option value="${v}" ${mode===v?'selected':''}>${n}</option>`).join('')}</select></label>
-  <span>Respondidas: <b>${answered.length}</b> · <span class="good">${okN} certas</span> · <span class="poor">${badN} erradas</span> · ${blN} em branco · líquido <b>${okN-badN}</b></span></div>`;
-  if(!q)h+=`<div class="card"><p>${mode==='novas'?'Você respondeu todos os itens deste filtro.':'Nenhum item neste filtro.'}</p><button class="alt" onclick="go('questoes',{f:'${f}',mode:'todas'})">Ver todas</button></div>`;
-  else h+=`<div class="card"><small>${D[q.i].n} · ${esc(D[q.i].t[q.j]||'')}${q.id[0]==='u'?' · questão sua':''}</small><div class="q">${esc(q.q)}</div>
-  ${a?`<div class="cheer ans ${a.r==='B'?'blank':a.ok?'ok':'no'}"><b>${a.r==='B'?'Em branco.':a.ok?'Acertou!':'Errou.'}</b> Gabarito: <b>${q.g==='C'?'CERTO':'ERRADO'}</b><p style="margin:6px 0 0">${esc(q.why||'')}</p></div><p><button onclick="ui.cur=null;ui.shown=false;render()">Próximo item →</button></p>`
-  :`<div class="row"><button style="background:var(--ok)" onclick="answer('${q.id}','C')">Certo</button><button style="background:var(--bad)" onclick="answer('${q.id}','E')">Errado</button><button class="alt" onclick="answer('${q.id}','B')">Deixar em branco</button><button class="ghost" onclick="ui.cur=null;render()">Pular</button></div>`}</div>`;
-  h+=`<div class="card"><h2>Mais questões da banca</h2><p>O banco daqui tem ${QB.length} itens escritos para treino, focados nos assuntos que mais caem. Para provas reais, use os links:</p><div class="row">${D.map((d,i)=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('questões Cebraspe certo errado '+d.n+' PRF site:qconcursos.com')}">${d.n} ↗</a>`).join(' · ')}</div></div>
-  <div class="card"><h2>Adicionar questão sua</h2><p class="muted">Copie itens de provas anteriores ou que você errou para revisar aqui.</p><div class="row"><label>Matéria ${subjSelect('nqi',ui.nqi??0,false,"ui.nqi=+this.value;render()")}</label><label>Assunto <select id="nqj">${D[ui.nqi??0].t.map((t,j)=>`<option value="${j}">${esc(t)}</option>`).join('')}</select></label><label>Gabarito <select id="nqg"><option value="C">Certo</option><option value="E">Errado</option></select></label></div>
-  <textarea id="nqq" placeholder="Enunciado do item"></textarea><textarea id="nqw" placeholder="Justificativa (opcional)" style="min-height:50px;margin-top:6px"></textarea><p><button onclick="addQ()">Salvar questão</button></p>
-  ${S.myq.length?`<details><summary>Minhas questões (${S.myq.length})</summary>${S.myq.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`:''}</div>`;
+  const v=ui.v||'menu';
+  const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['stats','Desempenho'],['importar','Importar lote'],['lotes','Meus lotes']].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
+  const body={menu:qMenu,bat:qBat,fim:qFim,stats:qStats,importar:qImportar,lotes:qLotes}[v]||qMenu;
+  return `<h1>Questões CESPE</h1>`+(v==='bat'?'':nav)+body();
+}
+
+function qMenu(){
+  const f=ui.f??(S.qcfg&&S.qcfg.f)??'',j=ui.j??'';const pool=filtra(f,j),k=contagem(pool),tot=contagem(allQ());
+  const cfg=S.qcfg||{n:20,prova:false};
+  return `<div class="grid">${metric('Itens no banco',tot.n,tot.nov+' nunca resolvidos')}${metric('Nota líquida',tot.net,`${tot.c} certos − ${tot.e} errados`)}${metric('Aproveitamento',tot.c+tot.e?pct(tot.c,tot.c+tot.e)+'%':'—','meta: 80% ou mais')}${metric('Revisar hoje',tot.rev,'erros e brancos vencidos')}</div>
+  <div class="card"><h2>Montar bateria</h2>
+  <div class="row"><label>Matéria ${subjSelect('bf',f,true,"go('questoes',{f:this.value})")}</label>
+  <label class="block">Assunto <select id="bj" style="width:100%" onchange="go('questoes',{f:'${f}',j:this.value})"><option value="">Todos</option>${f===''?'':TORD(+f).map(t=>{const n=filtra(f,t).length;return `<option value="${t}" ${String(j)===String(t)?'selected':''} ${n?'':'disabled'}>${esc(D[f].t[t])} (${n})</option>`}).join('')}</select></label></div>
+  <p>Neste filtro: <b>${k.n}</b> itens · ${k.nov} inéditos · <span class="good">${k.c} certos</span> · <span class="poor">${k.e} errados</span> · ${k.b} em branco · líquido <b>${k.net}</b> · <b class="${k.rev?'poor':''}">${k.rev} para revisar</b></p>
+  <div class="row"><label>Quantidade <select id="bn">${[10,20,30,50,120].map(x=>`<option ${cfg.n==x?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label><input type="checkbox" id="bp" ${cfg.prova?'checked':''}>Modo prova (gabarito só no fim)</label></div>
+  <div class="row" style="margin-top:8px">
+   <button style="background:var(--bad)" onclick="iniciar('revisar')">🔁 Revisar erros (${k.rev})</button>
+   <button onclick="iniciar('misto')">Misto: erros + novas</button>
+   <button class="alt" onclick="iniciar('novas')">Só inéditas (${k.nov})</button>
+   <button class="alt" onclick="iniciar('todas')">Todas, aleatório</button></div>
+  <p class="muted" style="margin-bottom:0">Cada erro anula um acerto. Item que você erra volta para revisão hoje; ao acertar, ele volta em 2, 5, 10, 20 e 40 dias. Deixar em branco não tira ponto, mas também volta para revisão.</p></div>
+  ${prioridades()}
+  <div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto PRF 2027 e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
+  <button class="alt" onclick="copiaPedido()">📋 Copiar pedido de lote${f!==''?(j!==''?' deste assunto':' desta matéria'):''}</button> <small id="cpok" class="good"></small></div>`;
+}
+function iniciar(modo){const n=+$('bn').value,prova=$('bp').checked;S.qcfg={n,prova,f:$('bf').value};save();montaBateria($('bf').value,$('bj').value,modo,n,prova)}
+function copiaPedido(){
+  const f=$('bf').value,j=$('bj').value;
+  const alvo=f===''?'[matéria e assunto]':D[f].n+' · '+(j!==''?D[f].t[j]:'[assunto]');
+  const txt=`Gere um lote de 30 itens Certo/Errado no padrão Cebraspe para PRF sobre: ${alvo}.\n${'Se eu anexar um PDF, use só o conteúdo dele; senão, use a lei seca e o edital.'}\nMetade certos, metade errados. Use as pegadinhas da banca (termo absoluto, troca de detalhe da lei, prazo ou número trocado, generalização, exceção ignorada, competência trocada, situação hipotética de policial rodoviário). Cada item com gabarito, justificativa citando o artigo e o tipo de pegadinha. Entregue no formato JSON do app (materia, assunto, fonte, itens[q, g, why, tipo]).`;
+  navigator.clipboard.writeText(txt).then(()=>{$('cpok').textContent='Copiado! Cole na conversa com o Claude.'},()=>prompt('Copie o texto:',txt));
+}
+function prioridades(){
+  const r=ALL.map(x=>{const k=contagem(filtra(x.i,x.j));return {...x,k}}).filter(x=>x.k.c+x.k.e>=3||x.k.rev).map(x=>({...x,s:(x.k.e+x.k.b*.5+x.k.rev*1.5)/(x.k.resp||1)*INCW[x.inc]*Math.sqrt(W(x.i))})).sort((a,b)=>b.s-a.s).slice(0,6);
+  if(!r.length)return'';
+  return `<div class="card"><h2>Onde você está perdendo ponto</h2>${r.map(x=>`<div class="rec"><span class="dot big" style="background:${COR[x.i]}">${SIG[x.i]}</span><div class="body"><b>${esc(x.t)}</b> <span class="tag ${x.inc}">${INCN[x.inc]}</span><br><small>${x.k.c} certos · ${x.k.e} errados · líquido <b>${x.k.net}</b> · ${x.k.rev} para revisar</small></div><div class="acts"><button onclick="go('questoes',{f:'${x.i}',j:'${x.j}'})">Treinar</button></div></div>`).join('')}</div>`;
+}
+
+function qBat(){
+  if(!BAT)return qMenu();
+  const Q=QX(),id=BAT.ids[BAT.k],q=Q[id],r=BAT.res[id],tot=BAT.ids.length;
+  let c=0,e=0;if(!BAT.prova)Object.entries(BAT.res).forEach(([x,y])=>{if(y!=='B')y===Q[x].g?c++:e++});
+  const fonte=q.fonte?` · ${esc(q.fonte)}`:'';
+  let h=`<div class="row" style="justify-content:space-between"><b>Item ${BAT.k+1} de ${tot}</b><span>${BAT.prova?'Modo prova':`<span class="good">${c} ✓</span> · <span class="poor">${e} ✗</span> · líquido <b>${c-e}</b>`}</span><button class="ghost" onclick="if(confirm('Encerrar a bateria agora? Os itens respondidos ficam salvos.'))batFim()">Encerrar</button></div>
+  <progress value="${BAT.k}" max="${tot}"></progress>
+  <div class="card"><small>${D[q.i].n} · ${esc(D[q.i].t[q.j]||'')}${fonte}</small><div class="q">${esc(q.q)}</div>`;
+  if(BAT.shown){const a=S.qa[id],ok=r!=='B'&&r===q.g;
+    h+=`<div class="cheer ans ${r==='B'?'blank':ok?'ok':'no'}"><b>${r==='B'?'Em branco.':ok?'Acertou! +1':'Errou. −1'}</b> Gabarito: <b>${q.g==='C'?'CERTO':'ERRADO'}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}<p style="margin:6px 0 0;white-space:pre-wrap">${esc(q.why||'')}</p>${a&&a.w>1?`<p style="margin:6px 0 0"><small>Você já errou este item ${a.w} vezes.</small></p>`:''}</div>
+    <p><button onclick="batProx()">${BAT.k+1<tot?'Próximo item →':'Ver resultado'}</button></p>`}
+  else h+=`<div class="row"><button style="background:var(--ok);min-width:110px" onclick="batResp('C')">Certo</button><button style="background:var(--bad);min-width:110px" onclick="batResp('E')">Errado</button><button class="alt" onclick="batResp('B')">Em branco</button></div>`;
+  return h+`</div><p class="muted">Atalhos: C = certo, E = errado, B = branco, Enter = próximo.</p>`;
+}
+document.addEventListener('keydown',ev=>{
+  if(page!=='questoes'||ui.v!=='bat'||!BAT||/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||''))return;
+  const k=ev.key.toUpperCase();
+  if(BAT.shown){if(k==='ENTER'||k===' '){ev.preventDefault();batProx()}}
+  else if(k==='C'||k==='E'||k==='B')batResp(k);
+});
+
+function qFim(){
+  if(!BAT||!BAT.fim)return qMenu();
+  const {c,e,b}=BAT.fim,Q=QX(),n=c+e+b,errs=BAT.ids.filter(id=>BAT.res[id]!=null&&BAT.res[id]!==Q[id].g);
+  const net=c-e,cor=n&&net/n>=.6?'good':n&&net/n>=.3?'mid':'poor';
+  return `<div class="card" style="text-align:center"><h2>Resultado da bateria</h2><div class="big ${cor}" style="font-size:44px">${net} pts</div><p>${c} certos − ${e} errados = <b>${net}</b> líquido em ${n} itens${b?` (${b} em branco)`:''} · aproveitamento ${n?pct(c,c+e||1):0}% · nota líquida ${n?Math.round(100*net/n):0}%</p>
+  <p class="muted">${net/n>=.6?'Ótimo nível para a prova. Continue revisando os erros.':net/n>=.3?'No caminho. Revise os erros abaixo antes de seguir.':'Este assunto merece teoria antes de mais questões. Releia o material e refaça os erros.'}</p>
+  <div class="row" style="justify-content:center">${errs.length?`<button style="background:var(--bad)" onclick="refazErros()">Refazer os ${errs.length} que errei</button>`:''}<button onclick="go('questoes',{f:'${BAT.f}',j:'${BAT.j??''}'})">Nova bateria</button><button class="alt" onclick="go('registrar',{i:${BAT.f===''?0:+BAT.f}})">Registrar no diário</button></div></div>
+  ${errs.length?`<div class="card"><h2>Revise o que errou</h2>${errs.map(id=>{const q=Q[id],r=BAT.res[id];return `<div class="rec"><div class="body"><small>${D[q.i].n} · ${esc(D[q.i].t[q.j]||'')}</small><p style="margin:4px 0">${esc(q.q)}</p><small>Você: <b class="poor">${r==='C'?'Certo':r==='E'?'Errado':'Branco'}</b> · Gabarito: <b class="good">${q.g==='C'?'Certo':'Errado'}</b>${q.tipo?' · '+esc(q.tipo):''}</small><p style="margin:4px 0 0;white-space:pre-wrap">${esc(q.why||'')}</p></div></div>`}).join('')}</div>`:''}`;
+}
+function refazErros(){const Q=QX(),ids=BAT.ids.filter(id=>BAT.res[id]!=null&&BAT.res[id]!==Q[id].g);BAT={ids,k:0,res:{},f:BAT.f,j:BAT.j,modo:'revisar',prova:false,shown:false};go('questoes',{v:'bat'})}
+
+function qStats(){
+  const Q=allQ(),tot=contagem(Q);
+  const linhas=ORD().map(i=>{const k=contagem(filtra(i,''));return {i,k}}).filter(x=>x.k.n);
+  const aprov=k=>k.c+k.e?k.c/(k.c+k.e):null;
+  let h=`<div class="grid">${metric('Respondidos',tot.resp,'de '+tot.n+' itens')}${metric('Nota líquida',tot.net,tot.resp?Math.round(100*tot.net/tot.resp)+'% dos respondidos':'')}${metric('Aproveitamento',tot.c+tot.e?pct(tot.c,tot.c+tot.e)+'%':'—','certos ÷ (certos + errados)')}${metric('Para revisar hoje',tot.rev,'')}</div>
+  <div class="card scroll"><h2>Por matéria e assunto</h2><p class="muted" style="margin-top:-6px">Líquido = certos − errados (último resultado de cada item). Toque na matéria para abrir os assuntos.</p>
+  <table><tr><th>Matéria / assunto</th><th>Banco</th><th>Feitos</th><th>✓</th><th>✗</th><th>Branco</th><th>Líquido</th><th>Aprov.</th><th>Revisar</th><th></th></tr>
+  ${linhas.map(({i,k})=>{const a=aprov(k);return `<tr style="cursor:pointer;background:#f8fafc" onclick="ui.open=ui.open===${i}?null:${i};render()"><td><b>${ui.open===i?'▾':'▸'} ${D[i].n}</b></td><td>${k.n}</td><td>${k.resp}</td><td class="good">${k.c}</td><td class="poor">${k.e}</td><td>${k.b}</td><td><b>${k.net}</b></td><td class="${accCls(a)}">${accTxt(a)}</td><td>${k.rev||''}</td><td><button class="alt" onclick="event.stopPropagation();go('questoes',{f:'${i}'})">Treinar</button></td></tr>`+(ui.open===i?TORD(i).map(j=>{const t=contagem(filtra(i,j));if(!t.n)return'';const b=aprov(t);return `<tr><td style="padding-left:26px">${esc(D[i].t[j])} <span class="tag ${incOf(i,j)}">${INCN[incOf(i,j)]}</span></td><td>${t.n}</td><td>${t.resp}</td><td class="good">${t.c}</td><td class="poor">${t.e}</td><td>${t.b}</td><td><b>${t.net}</b></td><td class="${accCls(b)}">${accTxt(b)}</td><td>${t.rev||''}</td><td><button class="ghost" onclick="go('questoes',{f:'${i}',j:'${j}'})">treinar</button></td></tr>`}).join(''):'')}).join('')}</table></div>`;
+  const tp={};Q.forEach(q=>{if(!q.tipo)return;const a=qaOf(q.id);if(!a||a.r==='B')return;const t=tp[q.tipo]||(tp[q.tipo]={c:0,e:0});a.ok?t.c++:t.e++});
+  const tl=Object.entries(tp).map(([n,t])=>({n,...t,a:t.e/(t.c+t.e)})).sort((a,b)=>b.a-a.a);
+  h+=`<div class="grid2"><div class="card"><h2>Pegadinhas que mais te pegam</h2>${tl.length?tl.map(t=>bar(t.n,t.a,1,pct(t.e,t.c+t.e)+'% erro',t.a>.35?'var(--bad)':t.a>.2?'var(--warn)':'var(--ok)')).join('')+'<small class="muted">Percentual de erro por tipo de pegadinha (itens importados trazem o tipo).</small>':'<p class="muted">Aparece quando você resolver itens de lotes importados.</p>'}</div>`;
+  const ss=S.sess.slice(-15);
+  h+=`<div class="card"><h2>Últimas baterias</h2>${ss.length?`<div style="display:flex;gap:6px;align-items:flex-end;height:150px">${ss.map(s=>{const p=s.n?(s.c-s.e)/s.n:0;return `<div style="flex:1;text-align:center" title="${fmtD(s.d)} · ${s.i!=null?D[s.i].n:'Todas'} · ${s.c}✓ ${s.e}✗ ${s.b} branco"><small>${s.c-s.e}</small><div style="height:110px;background:#edf2f7;border-radius:4px;display:flex;align-items:flex-end"><div style="width:100%;height:${Math.max(2,100*Math.max(0,p))}%;background:${p>=.6?'var(--ok)':p>=.3?'var(--warn)':'var(--bad)'};border-radius:4px"></div></div><small>${s.i!=null?SIG[s.i]:'MIX'}</small></div>`}).join('')}</div><small class="muted">Altura = nota líquida ÷ itens. Verde ≥ 60%, amarelo ≥ 30%.</small>`:'<p class="muted">Faça uma bateria para ver sua evolução.</p>'}</div></div>`;
   return h;
 }
-function answer(id,r){const q=allQ().find(x=>x.id===id);S.qa[id]={r,ok:r!=='B'&&r===q.g,d:today()};save();ui.shown=true;render()}
-function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enunciado.');S.myq.push({id:'u'+Date.now(),i:+$('nqi').value,j:+$('nqj').value,q,g:$('nqg').value,why:$('nqw').value.trim()});save();render()}
+
+/* ---------- Importar lote (JSON gerado pelo Claude) ---------- */
+function achaMateria(x){
+  if(x==null||x==='')return null;if(typeof x==='number'||/^\d+$/.test(x))return D[+x]?+x:null;
+  const n=norm(x);let i=D.findIndex(d=>norm(d.n)===n);if(i<0)i=SIG.findIndex(s=>norm(s)===n);
+  if(i<0)i=D.findIndex(d=>norm(d.n).includes(n)||n.includes(norm(d.n)));
+  const AL={ctb:7,transito:7,'direito administrativo':8,administrativo:8,constitucional:9,penal:10,'processo penal':11,'processual penal':11,'legislacao penal especial':12,'leis especiais':12,'raciocinio logico matematico':1,etica:4,'lingua inglesa':6,ingles:6,espanhol:6,geografia:5,'direitos humanos':13};
+  if(i<0)Object.entries(AL).some(([k,v])=>{if(n.includes(k)){i=v;return true}});
+  return i<0?null:i;
+}
+function achaAssunto(i,x){
+  if(i==null||x==null||x==='')return null;if(typeof x==='number'||/^\d+$/.test(x))return D[i].t[+x]!=null?+x:null;
+  const n=norm(x),T_=D[i].t.map(norm);let j=T_.indexOf(n);if(j>=0)return j;
+  j=T_.findIndex(t=>t.includes(n)||n.includes(t));if(j>=0)return j;
+  const w=new Set(n.split(' ').filter(p=>p.length>2));let best=-1,bs=0;
+  T_.forEach((t,k)=>{const s=t.split(' ').filter(p=>w.has(p)).length;if(s>bs){bs=s;best=k}});return bs?best:null;
+}
+function gab(g){const s=norm(g);if(g===true||s==='c'||s==='certo'||s==='v'||s==='verdadeiro')return'C';if(g===false||s==='e'||s==='errado'||s==='f'||s==='falso')return'E';return null}
+function lerLotes(txt){
+  let x;try{x=JSON.parse(txt.trim().replace(/^```(json)?/,'').replace(/```$/,''))}catch(e){throw 'Não consegui ler o JSON: '+e.message}
+  const arr=Array.isArray(x)?(x.length&&(x[0].itens||x[0].questoes)?x:[{itens:x}]):[x];
+  const ja=new Set(allQ().map(q=>norm(q.q)));
+  return arr.map((L,n)=>{
+    const itens=L.itens||L.questoes||[];if(!Array.isArray(itens)||!itens.length)throw `O lote ${n+1} não tem "itens".`;
+    const i=achaMateria(L.materia??L.disciplina),j=achaAssunto(i,L.assunto);
+    const its=[];let dup=0,inval=0;
+    itens.forEach(it=>{const q=String(it.q??it.enunciado??it.item??'').trim(),g=gab(it.g??it.gabarito);
+      if(!q||!g){inval++;return}if(ja.has(norm(q))){dup++;return}ja.add(norm(q));
+      its.push({q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),mi:achaMateria(it.materia),as:it.assunto})});
+    return {nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,dup,inval};
+  });
+}
+async function impArquivo(el){let t=[];for(const f of el.files)t.push(await f.text());try{IMP=t.flatMap(lerLotes);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
+function impTexto(){try{IMP=lerLotes($('impt').value);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
+function impConfirma(){
+  let tot=0;
+  IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length)return;
+    const id=Date.now()+n,nome=$('in'+n).value.trim()||D[i].t[j];
+    L.its.forEach((it,k)=>{let ii=i,jj=j;if(it.mi!=null&&it.mi!==i){ii=it.mi;jj=achaAssunto(ii,it.as)??0}else if(it.as){const a=achaAssunto(i,it.as);if(a!=null)jj=a}
+      S.myq.push({id:'L'+id+'-'+k,i:ii,j:jj,q:it.q,g:it.g,why:it.why,tipo:it.tipo,fonte:L.fonte,lote:id})});
+    S.lotes.push({id,nome,i,j,fonte:L.fonte,d:today(),n:L.its.length});tot+=L.its.length});
+  IMP=null;save();go('questoes',{v:'lotes',msg:tot+' itens importados. Bons estudos!'});
+}
+function qImportar(){
+  let h=`<div class="card"><h2>Importar lote de questões</h2><p>Escolha o arquivo <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Itens repetidos são ignorados.</p>
+  <div class="row"><label>Arquivo(s) <input type="file" accept=".json,application/json,text/plain" multiple onchange="impArquivo(this)"></label></div>
+  <textarea id="impt" placeholder='{"materia":"Legislação de Trânsito","assunto":"Crimes de trânsito","fonte":"CTB arts. 291 a 312-B","itens":[{"q":"...","g":"E","why":"...","tipo":"Termo absoluto"}]}' style="min-height:120px;font-family:monospace;font-size:13px"></textarea>
+  <p><button class="alt" onclick="impTexto()">Ler texto colado</button></p>${ui.erro?`<div class="ans no">${esc(ui.erro)}</div>`:''}</div>`;
+  if(IMP){
+    h+=`<div class="card"><h2>Conferir antes de salvar</h2>${IMP.map((L,n)=>{const i=L.i??ORD()[0];return `<div class="rec"><div class="body"><b>Lote ${n+1}: ${L.its.length} itens novos</b> <small>(${L.its.filter(x=>x.g==='C').length} certos, ${L.its.filter(x=>x.g==='E').length} errados${L.dup?`, ${L.dup} repetidos ignorados`:''}${L.inval?`, ${L.inval} sem enunciado ou gabarito`:''})</small>
+      ${L.i==null||L.j==null?`<div class="note" style="margin:6px 0">Não reconheci ${L.i==null?'a matéria "'+esc(L.mat)+'"':'o assunto "'+esc(L.ass)+'"'}. Escolha abaixo.</div>`:''}
+      <div class="row"><label>Matéria ${subjSelect('ii'+n,i,false,`IMP[${n}].i=+this.value;IMP[${n}].j=null;render()`)}</label>
+      <label class="block">Assunto <select id="ij${n}" style="width:100%">${D[i].t.map((t,j)=>`<option value="${j}" ${L.j===j?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Nome do lote <input id="in${n}" value="${esc(L.nome||L.ass||'')}" placeholder="Ex.: Crimes de trânsito, lote 1"></label></div>
+      ${L.fonte?`<small>Fonte: ${esc(L.fonte)}</small>`:''}
+      <details><summary>Ver itens</summary><ol>${L.its.map(it=>`<li><small><b>${it.g}</b>${it.tipo?' · '+esc(it.tipo):''}</small> ${esc(it.q)}</li>`).join('')}</ol></details></div></div>`}).join('')}
+      <p><button onclick="impConfirma()">Salvar no banco</button> <button class="ghost" onclick="IMP=null;render()">Cancelar</button></p></div>`;
+  }
+  h+=`<div class="card"><details><summary><b>Formato do arquivo</b></summary><pre style="white-space:pre-wrap;font-size:13px">{
+  "materia": "Legislação de Trânsito",   ← nome da matéria do edital
+  "assunto": "Crimes de trânsito",       ← nome do assunto (o app procura o mais parecido)
+  "fonte": "PDF Aula 12, p. 3-20",        ← opcional
+  "nome": "Crimes de trânsito, lote 1",  ← opcional
+  "itens": [
+    {"q": "enunciado do item", "g": "C" ou "E", "why": "justificativa", "tipo": "Termo absoluto"}
+  ]
+}</pre><p class="muted">Também aceita uma lista de lotes. Um item pode trazer "materia" e "assunto" próprios.</p></details></div>
+  <div class="card"><details><summary><b>Escrever uma questão à mão</b></summary><div class="row"><label>Matéria ${subjSelect('nqi',ui.nqi??ORD()[0],false,"ui.nqi=+this.value;ui.v='importar';render()")}</label><label>Assunto <select id="nqj">${D[ui.nqi??ORD()[0]].t.map((t,j)=>`<option value="${j}">${esc(t)}</option>`).join('')}</select></label><label>Gabarito <select id="nqg"><option value="C">Certo</option><option value="E">Errado</option></select></label><label>Pegadinha <select id="nqt"><option value="">—</option>${TIPOS.map(t=>`<option>${t}</option>`).join('')}</select></label></div>
+  <textarea id="nqq" placeholder="Enunciado do item"></textarea><textarea id="nqw" placeholder="Justificativa (opcional)" style="min-height:50px;margin-top:6px"></textarea><p><button onclick="addQ()">Salvar questão</button></p></details></div>`;
+  return h;
+}
+function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enunciado.');S.myq.push({id:'u'+Date.now(),i:+$('nqi').value,j:+$('nqj').value,q,g:$('nqg').value,why:$('nqw').value.trim(),tipo:$('nqt')?$('nqt').value:''});save();go('questoes',{v:'lotes',msg:'Questão salva.'})}
+
+function qLotes(){
+  const soltas=S.myq.filter(q=>!q.lote);
+  const linha=(nome,sub,pool,acts)=>{const k=contagem(pool);return `<tr><td><b>${esc(nome)}</b><br><small>${sub}</small></td><td>${k.n}</td><td>${k.resp}</td><td><b>${k.net}</b></td><td>${k.rev||''}</td><td>${acts}</td></tr>`};
+  return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}<div class="card scroll"><h2>Lotes importados</h2>${S.lotes.length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
+  ${S.lotes.slice().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,S.myq.filter(q=>q.lote===L.id),`<button class="alt" onclick="loteBat(${L.id})">Resolver</button> <button class="ghost" onclick="delLote(${L.id})">excluir</button>`)).join('')}
+  ${soltas.length?linha('Questões escritas à mão','várias matérias',soltas,`<details><summary>ver</summary>${soltas.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`):''}
+  </table>`:'<p class="muted">Nenhum lote ainda. Peça um ao Claude e importe em Importar lote.</p>'}</div>
+  <div class="note">Os ${QB.length} itens que já vêm no app ficam sempre disponíveis em Resolver.</div>`;
+}
+function loteBat(id){const ids=embaralha(S.myq.filter(q=>q.lote===id).map(q=>q.id));const L=S.lotes.find(x=>x.id===id);BAT={ids,k:0,res:{},f:String(L.i),j:'',modo:'lote',prova:!!(S.qcfg&&S.qcfg.prova),shown:false};go('questoes',{v:'bat'})}
+function delLote(id){const L=S.lotes.find(x=>x.id===id);if(!confirm(`Excluir o lote "${L.nome}" e as respostas dele?`))return;S.myq.filter(q=>q.lote===id).forEach(q=>delete S.qa[q.id]);S.myq=S.myq.filter(q=>q.lote!==id);S.lotes=S.lotes.filter(x=>x.id!==id);save();render()}
 
 function pSimulados(){
   const list=S.sims.slice().reverse();
