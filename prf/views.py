@@ -4,6 +4,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
@@ -44,8 +45,18 @@ def arquivo(request, nome):
     return _arquivo(nome, ARQUIVOS[nome])
 
 
+class EntrarForm(AuthenticationForm):
+    """Aceita o usuário com qualquer combinação de maiúsculas e minúsculas (o celular põe a primeira em maiúscula)."""
+
+    def clean_username(self):
+        nome = self.cleaned_data.get("username", "").strip()
+        achados = list(User.objects.filter(username__iexact=nome).values_list("username", flat=True)[:2])
+        return achados[0] if len(achados) == 1 else nome
+
+
 class Entrar(LoginView):
     template_name = "prf/entrar.html"
+    authentication_form = EntrarForm
     redirect_authenticated_user = True
 
     def get_default_redirect_url(self):
@@ -113,15 +124,18 @@ def usuarios(request):
                 try:
                     validate_password(senha, alvo)
                 except ValidationError as e:
-                    messages.error(request, " ".join(e.messages))
+                    messages.error(request, "Senha não alterada: " + " ".join(e.messages), extra_tags=str(alvo.pk))
                 else:
                     alvo.set_password(senha)
                     alvo.save()
-                    messages.success(request, f"Senha de {alvo.username} alterada.")
+                    messages.success(request, f"Senha de {alvo.username} alterada.", extra_tags=str(alvo.pk))
             elif acao == "ativo" and alvo != request.user:
                 alvo.is_active = not alvo.is_active
                 alvo.save()
-                messages.success(request, f"{alvo.username} {'reativado' if alvo.is_active else 'desativado'}.")
+                messages.success(request, f"{alvo.username} {'reativado' if alvo.is_active else 'desativado'}.",
+                                 extra_tags=str(alvo.pk))
+            # volta para a linha da pessoa, onde o aviso aparece
+            return redirect(f"{reverse('prf:usuarios')}#u{alvo.pk}")
         return redirect("prf:usuarios")
     lista = User.objects.order_by("username").select_related("prf_estado")
     return render(request, "prf/usuarios.html", {"lista": lista})

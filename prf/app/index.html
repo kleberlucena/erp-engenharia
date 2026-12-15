@@ -88,7 +88,8 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px 100px}
 .topbar .sub{color:var(--muted);font-size:13px}
 .topbar .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
 .topbar .who small{color:var(--muted)}.topbar .who a{color:var(--accent);text-decoration:none;font-weight:600}
-.topbar .tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.topbar .tema svg{width:18px;height:18px}
+.tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
 @media(max-width:600px){.topbar .who small{display:none}.topbar .sub{display:none}}
 .tabbar{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--top) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .tabbar button{background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:500;padding:4px 6px;gap:2px;position:relative;flex:1;max-width:120px}
@@ -474,7 +475,7 @@ const TABS=[['inicio','home','Início'],['agora','alvo','Estudar'],['registrar',
 function go(p,o){page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui={};render()});
 function render(){
-  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small> <b>${esc(USER)}</b>${MODE==='server'?` <a href="sair/">Sair</a>`:''}`:''}<button class="tema" title="${TEMAN[TEMA]} (toque para trocar)" onclick="trocaTema()">${TEMAI[TEMA]}</button></span>`;
+  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small> <b>${esc(USER)}</b>${MODE==='server'?` <a href="sair/">Sair</a>`:''}`:''}<button class="tema" title="Ajustes" aria-label="Ajustes" onclick="go('ajustes')">${ico('ajuste')}</button><button class="tema" title="${TEMAN[TEMA]} (toque para trocar)" onclick="trocaTema()">${TEMAI[TEMA]}</button></span>`;
   $('tabs').innerHTML=TABS.map(([id,ic,n])=>`<button class="${page===id?'active':''}" onclick="go('${id}')">${ico(ic)}${n}</button>`).join('');
   const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
   $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes}[page])();
