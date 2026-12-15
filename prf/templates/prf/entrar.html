@@ -1,9 +1,9 @@
 <!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Entrar | PRF 2027</title>
 <style>
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#0b1d36 0%,#24497a 55%,#d9825a 85%,#f5b56b 100%);padding:16px}
-.box{background:#fff;border-radius:20px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3b2c2a 0%,#8a4f3c 50%,#d97757 82%,#f2c79a 100%);padding:16px}
+.box{background:var(--surface);border-radius:20px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
 .logo{display:flex;align-items:center;gap:12px;margin-bottom:16px}.logo img{width:54px;height:54px;border-radius:14px}
-.logo b{font-size:22px;color:#10243d;display:block}.box button{width:100%;margin-top:16px;padding:13px;font-weight:700}
+.logo b{font:700 24px var(--serif);color:var(--accent);display:block}.box button{width:100%;margin-top:16px;padding:13px;font-weight:700}
 </style></head><body>
 <form class="box" method="post">{% csrf_token %}
   <div class="logo"><img src="{% url 'prf:arquivo' 'icon-192.png' %}" alt=""><div><b>PRF 2027</b><small>Central de estudos</small></div></div>
