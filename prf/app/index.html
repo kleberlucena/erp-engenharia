@@ -1017,27 +1017,35 @@ function gab(g){const s=norm(g);if(g===true||s==='c'||s==='certo'||s==='v'||s===
 function lerLotes(txt){
   let x;try{x=JSON.parse(txt.trim().replace(/^```(json)?/,'').replace(/```$/,''))}catch(e){throw 'Não consegui ler o JSON: '+e.message}
   const arr=Array.isArray(x)?(x.length&&(x[0].itens||x[0].questoes)?x:[{itens:x}]):[x];
-  const ja=new Set(allQ().map(q=>norm(q.q)));
+  const ja=new Set(allQ().map(q=>norm(q.q))),ex={};S.myq.forEach(q=>ex[norm(q.q)]=q.id);
   return arr.map((L,n)=>{
     const itens=L.itens||L.questoes||[];if(!Array.isArray(itens)||!itens.length)throw `O lote ${n+1} não tem "itens".`;
     const i=achaMateria(L.materia??L.disciplina),j=achaAssunto(i,L.assunto);
-    const its=[];let dup=0,inval=0;
+    const its=[],upd=[];let dup=0,inval=0;
     itens.forEach(it=>{const q=String(it.q??it.enunciado??it.item??'').trim(),g=gab(it.g??it.gabarito);
-      if(!q||!g){inval++;return}if(ja.has(norm(q))){dup++;return}ja.add(norm(q));
+      const fi=String(it.fonte_item??it.fonteItem??it.referencia??'').trim(),ori=origemDe(it.origem??L.origem);
+      if(!q||!g){inval++;return}if(ex[norm(q)]&&!upd.some(u=>u.id===ex[norm(q)])){upd.push({id:ex[norm(q)],g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),origem:ori,fi});return}
+      if(ja.has(norm(q))){dup++;return}ja.add(norm(q));
       its.push({q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),mi:achaMateria(it.materia),as:it.assunto,origem:origemDe(it.origem??L.origem),fi:String(it.fonte_item??it.fonteItem??it.referencia??'').trim()})});
-    return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,dup,inval};
+    return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,upd,dup,inval};
   });
 }
 async function impArquivo(el){let t=[];for(const f of el.files)t.push(await f.text());try{IMP=t.flatMap(lerLotes);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
 function impTexto(){try{IMP=lerLotes($('impt').value);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
+function loteExistente(L,nome){const nn=norm(nome||L.nome||'');let old=nn?S.lotes.find(x=>norm(x.nome)===nn):null;
+  if(!old&&L.upd.length){const q=S.myq.find(x=>x.id===L.upd[0].id);if(q&&q.lote)old=S.lotes.find(x=>x.id===q.lote)}return old||null}
 function impConfirma(){
-  let tot=0;
-  IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length)return;
-    const id=Date.now()+n,nome=$('in'+n).value.trim()||D[i].t[j];
+  let tot=0,atu=0;
+  IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length&&!L.upd.length)return;
+    const nome=$('in'+n).value.trim()||D[i].t[j],old=loteExistente(L,nome),id=old?old.id:Date.now()+n,pre=Date.now()+n;
+    L.upd.forEach(u=>{const q=S.myq.find(x=>x.id===u.id);if(!q)return;
+      Object.assign(q,{g:u.g,why:u.why||q.why,tipo:u.tipo||q.tipo,origem:u.origem||L.origem||q.origem||'',fi:u.fi||q.fi||'',fonte:L.fonte||q.fonte});atu++});
+    const os=new Set(L.its.map(x=>x.origem||L.origem||'').concat(L.upd.map(x=>x.origem||L.origem||''))),lo=os.size===1?[...os][0]:(L.origem||'');
     L.its.forEach((it,k)=>{let ii=i,jj=j;if(it.mi!=null&&it.mi!==i){ii=it.mi;jj=achaAssunto(ii,it.as)??0}else if(it.as){const a=achaAssunto(i,it.as);if(a!=null)jj=a}
-      S.myq.push({id:'L'+id+'-'+k,i:ii,j:jj,q:it.q,g:it.g,why:it.why,tipo:it.tipo,fonte:L.fonte,lote:id,ass:String(it.as||L.ass||''),origem:it.origem||L.origem||'',fi:it.fi})});
-    S.lotes.push({id,nome,i,j,fonte:L.fonte,d:today(),n:L.its.length,origem:L.origem||''});tot+=L.its.length});
-  IMP=null;save();go('questoes',{v:'lotes',msg:tot+' itens importados. Bons estudos!'});
+      S.myq.push({id:'L'+pre+'-'+k,i:ii,j:jj,q:it.q,g:it.g,why:it.why,tipo:it.tipo,fonte:L.fonte,lote:id,ass:String(it.as||L.ass||''),origem:it.origem||L.origem||'',fi:it.fi})});
+    if(old)Object.assign(old,{nome,fonte:L.fonte||old.fonte,origem:lo||old.origem||'',du:today(),n:S.myq.filter(q=>q.lote===id).length});
+    else S.lotes.push({id,nome,i,j,fonte:L.fonte,d:today(),n:L.its.length,origem:lo});tot+=L.its.length});
+  IMP=null;save();go('questoes',{v:'lotes',msg:`${tot} itens novos importados${atu?` e ${atu} atualizados (acertos, erros e anotações mantidos)`:''}. Bons estudos!`});
 }
 function qImportar(){
   let h=`<div class="card"><h2>Importar lote de questões</h2><p>Escolha o arquivo <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Itens repetidos são ignorados.</p>
@@ -1045,7 +1053,7 @@ function qImportar(){
   <textarea id="impt" placeholder='{"materia":"Legislação de Trânsito","assunto":"Crimes de trânsito","fonte":"CTB arts. 291 a 312-B","itens":[{"q":"...","g":"E","why":"...","tipo":"Termo absoluto"}]}' style="min-height:120px;font-family:monospace;font-size:13px"></textarea>
   <p><button class="alt" onclick="impTexto()">Ler texto colado</button></p>${ui.erro?`<div class="ans no">${esc(ui.erro)}</div>`:''}</div>`;
   if(IMP){
-    h+=`<div class="card"><h2>Conferir antes de salvar</h2>${IMP.map((L,n)=>{const i=L.i??ORD()[0];return `<div class="rec"><div class="body"><b>Lote ${n+1}: ${L.its.length} itens novos</b> <small>(${L.its.filter(x=>x.g==='C').length} certos, ${L.its.filter(x=>x.g==='E').length} errados${L.dup?`, ${L.dup} repetidos ignorados`:''}${L.inval?`, ${L.inval} sem enunciado ou gabarito`:''})</small>
+    h+=`<div class="card"><h2>Conferir antes de salvar</h2>${IMP.map((L,n)=>{const i=L.i??ORD()[0];return `<div class="rec"><div class="body"><b>Lote ${n+1}: ${L.its.length} itens novos${L.upd.length?` + ${L.upd.length} já existentes que serão atualizados`:''}</b>${(()=>{const o=loteExistente(L,L.nome);return o?`<div class="note" style="margin:6px 0">Substitui o lote já importado <b>${esc(o.nome)}</b>: as questões continuam as mesmas, com seus acertos, erros e anotações, e ganham origem e fonte novas.</div>`:''})()} <small>(${L.its.filter(x=>x.g==='C').length} certos, ${L.its.filter(x=>x.g==='E').length} errados${L.dup?`, ${L.dup} repetidos ignorados`:''}${L.inval?`, ${L.inval} sem enunciado ou gabarito`:''})</small>
       ${L.i==null||L.j==null?`<div class="note" style="margin:6px 0">Não reconheci ${L.i==null?'a matéria "'+esc(L.mat)+'"':'o assunto "'+esc(L.ass)+'"'}. Escolha abaixo.</div>`:''}
       <div class="row"><label>Matéria ${subjSelect('ii'+n,i,false,`IMP[${n}].i=+this.value;IMP[${n}].j=null;render()`)}</label>
       <label class="block">Assunto <select id="ij${n}" style="width:100%">${D[i].t.map((t,j)=>`<option value="${j}" ${L.j===j?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
@@ -1077,7 +1085,7 @@ function qLotes(){
   const soltas=S.myq.filter(q=>!q.lote);
   const linha=(nome,sub,pool,acts)=>{const k=contagem(pool);return `<tr><td><b>${esc(nome)}</b><br><small>${sub}</small></td><td>${k.n}</td><td>${k.resp}</td><td><b>${k.net}</b></td><td>${k.rev||''}</td><td>${acts}</td></tr>`};
   return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}<div class="card scroll"><h2>Lotes importados</h2>${S.lotes.length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
-  ${S.lotes.slice().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,S.myq.filter(q=>q.lote===L.id),`<select onchange="loteOrig(${L.id},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:'Origem: não informada'}</option>`).join('')}</select> <button class="alt" onclick="loteBat(${L.id})">Resolver</button> <button class="ghost" onclick="delLote(${L.id})">excluir</button>`)).join('')}
+  ${S.lotes.slice().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,S.myq.filter(q=>q.lote===L.id),`<select onchange="loteOrig(${L.id},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:(S.myq.some(q=>q.lote===L.id&&q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select> <button class="alt" onclick="loteBat(${L.id})">Resolver</button> <button class="ghost" onclick="delLote(${L.id})">excluir</button>`)).join('')}
   ${soltas.length?linha('Questões escritas à mão','várias matérias',soltas,`<details><summary>ver</summary>${soltas.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`):''}
   </table>`:'<p class="muted">Nenhum lote ainda. Peça um ao Claude e importe em Importar lote.</p>'}</div>
   <div class="note">Os ${QB.length} itens que já vêm no app ficam sempre disponíveis em Resolver.</div>`;
