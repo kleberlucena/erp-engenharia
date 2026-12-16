@@ -91,6 +91,15 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-
 .topbar .who small{color:var(--muted)}.topbar .who a{color:var(--accent);text-decoration:none;font-weight:600}
 .topbar .tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
 @media(max-width:600px){.topbar .who small{display:none}.topbar .sub{display:none}}
+/* v16: blog */
+.bpost,.bhome{cursor:pointer;transition:transform .08s,box-shadow .15s}.bpost:hover,.bhome:hover{box-shadow:0 6px 22px rgba(40,25,15,.12)}
+.bpost h3,.bhome h3{font-family:var(--serif);font-size:19px;margin:4px 0 4px;line-height:1.25}.bpost p,.bhome p{margin:0 0 6px;font-size:14px}
+.bhome svg{width:20px;height:20px;color:var(--accent)}.bhome{margin-top:14px}
+.mais{color:var(--accent);font-weight:700;font-size:14px}
+.bler h1{font-family:var(--serif);font-size:27px;line-height:1.2;margin:10px 0 12px}
+.btxt{font-size:16.5px;line-height:1.65}.btxt h3{font-family:var(--serif);font-size:19px;margin:18px 0 6px}.btxt p{margin:0 0 12px}.btxt ul{margin:0 0 12px;padding-left:22px}.btxt li{margin:3px 0}
+.btxt a{color:var(--accent)}.btxt code{background:var(--surface2);padding:1px 5px;border-radius:5px;font-size:.9em}
+.blogform input:not([type=checkbox]){width:100%;display:block;margin-top:4px}.blogform .row label{flex:1;min-width:150px}.blogform textarea{min-height:240px;margin-top:4px}
 /* v13: menu do usuário (substitui a barra inferior) */
 .topbar .ubtn{background:var(--surface2);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;position:relative}
 .topbar .ubtn .av{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
@@ -515,13 +524,94 @@ const IC={
  livro:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7"/>',
  pena:'<path d="M20 4c-6 0-11 4-12 11l-3 5"/><path d="M8 15c5 0 9-3 10-8"/>',
  fc:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M7 12h6"/>',
+ blog:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
  ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
 };
 const ico=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${c}">${IC[n]}</svg>`;
-const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup'};
+/* ===================== BLOG (v16) ===================== */
+const BLOG_CATS=['Edital','Concurso','Estratégia','Dicas','App','Outros'];
+const BLOG_COR={Edital:'#c96442',Concurso:'#4a6a8c',Estratégia:'#6b7f4e',Dicas:'#b0813a',App:'#7a5c7e',Outros:'#7a6a58'};
+const BLOG_INI=[
+ {id:'b-ini1',t:'Bem-vindo ao Blog do PRF 2027',cat:'App',d:'2026-12-16',fix:true,
+  x:'Este é o seu espaço para guardar **novidades e dicas**: notícias do concurso, mudanças no edital, ajustes na estratégia de estudo.\n\n## Como usar\n- Toque em **Novo post** para escrever.\n- Escolha uma **categoria** (Edital, Concurso, Estratégia...) para filtrar depois.\n- Marque **Fixar no topo** para algo que você quer ver sempre.\n- O post mais recente aparece num card no **Início**.\n\n## Formatação simples\n`**negrito**`, `*itálico*`, linhas começando com `- ` viram lista, `## ` vira subtítulo e [links](https://www.gov.br/prf) funcionam.\n\nPode apagar este post quando quiser.'},
+ {id:'b-ini2',t:'Estudo por questões: o ciclo que mais rende',cat:'Estratégia',d:'2026-12-15',
+  x:'No Cebraspe cada erro anula um acerto. Por isso, mais importante que ler muito é **acertar com segurança** e saber quando deixar em branco.\n\n## O ciclo\n- Estude o assunto pelo PDF ou videoaula (curto, direto).\n- Resolva uma **bateria** do mesmo assunto em Questões CESPE.\n- Leia o comentário de todo item, inclusive os que acertou. A linha **Pegadinha:** mostra a armadilha.\n- O que errou vira **flashcard** e volta na revisão.\n\n## Regra do branco\nSe a sua taxa de acerto num assunto está abaixo de uns 60%, chutar costuma tirar ponto. Use o **modo prova** e olhe a nota líquida em Desempenho.'},
+ {id:'b-ini3',t:'Situação do concurso (dez/2026)',cat:'Concurso',d:'2026-12-14',
+  x:'Em nov/2026 houve previsão de **autorização do concurso em jan/2027**. Banca e data da prova ainda não foram definidas.\n\n- O último concurso (2021) foi do **Cebraspe**: 120 itens Certo/Errado, cada erro anula um acerto.\n- Até sair o edital, vale estudar pelo edital anterior, priorizando Trânsito (CTB e resoluções), Português e Direito.\n\nAtualize este post quando sair novidade oficial. Confira sempre na fonte: [PRF no gov.br](https://www.gov.br/prf).'}
+];
+const blogAll=()=>{if(!Array.isArray(S.blog))S.blog=BLOG_INI.map(p=>Object.assign({},p));return S.blog};
+const blogOrd=()=>blogAll().slice().sort((a,b)=>(b.fix?1:0)-(a.fix?1:0)||String(b.d).localeCompare(String(a.d))||(b.ts||0)-(a.ts||0));
+const blogUlt=()=>blogAll().slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(b.ts||0)-(a.ts||0))[0];
+const blogCor=c=>BLOG_COR[c]||'#7a6a58';
+const blogTag=c=>`<span class="tag" style="background:color-mix(in srgb,${blogCor(c)} 18%,var(--surface));color:${blogCor(c)}">${esc(c||'Outros')}</span>`;
+function blogInline(s){ // s já escapado
+  return s.replace(/`([^`]+)`/g,'<code>$1</code>')
+   .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>')
+   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function blogMd(t){
+  const L=esc(t||'').split(/\r?\n/);let h='',lst=false,par=[];
+  const fp=()=>{if(par.length){h+='<p>'+par.map(blogInline).join('<br>')+'</p>';par=[]}},fl=()=>{if(lst){h+='</ul>';lst=false}};
+  L.forEach(l=>{const s=l.trim();
+    if(!s){fp();fl();return}
+    let m;
+    if((m=s.match(/^#{1,3}\s+(.*)/))){fp();fl();h+='<h3>'+blogInline(m[1])+'</h3>';return}
+    if((m=s.match(/^[-*•]\s+(.*)/))){fp();if(!lst){h+='<ul>';lst=true}h+='<li>'+blogInline(m[1])+'</li>';return}
+    fl();par.push(s)});
+  fp();fl();return h;
+}
+const blogResumo=(t,n=150)=>{const s=String(t||'').replace(/^\s*([-*•]|#{1,3})\s+/gm,'').replace(/[*`]+/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n).replace(/\s\S*$/,'')+'…':s};
+const blogData=d=>{try{return new Date(d+'T12:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'})}catch(e){return fmtD(d)}};
+function pBlog(){
+  const v=ui.v||'lista';
+  if(v==='ler')return blogLer();
+  if(v==='edit')return blogEdit();
+  const all=blogOrd(),cats=[...new Set(BLOG_CATS.concat(all.map(p=>p.cat||'Outros')))].filter(c=>all.some(p=>(p.cat||'Outros')===c)),cat=ui.cat||'',bq=(ui.q||'').toLowerCase();
+  const lst=all.filter(p=>(!cat||(p.cat||'Outros')===cat)&&(!bq||(p.t+' '+p.x).toLowerCase().includes(bq)));
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="margin:0">Blog</h2><small class="muted">Novidades, dicas e estratégia. ${all.length} post(s).</small></div><button onclick="go('blog',{v:'edit'})">+ Novo post</button></div>
+  <div class="row blogf" style="margin-bottom:14px"><button class="sm ${cat?'alt':''}" onclick="go('blog',{cat:'',q:ui.q})">Todos</button>${(window._bc=cats).map((c,k)=>`<button class="sm ${cat===c?'':'alt'}" onclick="go('blog',{cat:_bc[${k}],q:ui.q})">${esc(c)}</button>`).join('')}
+  <input type="search" placeholder="Buscar…" value="${esc(ui.q||'')}" onchange="go('blog',{cat:ui.cat,q:this.value})" style="flex:1;min-width:140px"></div>
+  ${lst.length?lst.map(p=>`<article class="card bpost" onclick="go('blog',{v:'ler',id:'${p.id}'})" style="border-left:4px solid ${blogCor(p.cat)}">
+    <div class="row" style="gap:6px;margin-bottom:4px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></div>
+    <h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x))}</p><span class="mais">Ler →</span></article>`).join('')
+   :`<div class="card muted">${all.length?'Nenhum post com esse filtro.':'Nenhum post ainda. Toque em <b>+ Novo post</b> para escrever o primeiro.'}</div>`}`;
+}
+function blogLer(){
+  const p=blogAll().find(x=>x.id===ui.id);if(!p)return `<div class="card">Post não encontrado. <button class="sm" onclick="go('blog')">Voltar ao blog</button></div>`;
+  return `<div class="row" style="margin-bottom:10px"><button class="sm alt" onclick="go('blog',{cat:ui.cat})">‹ Todos os posts</button></div>
+  <article class="card bler" style="border-top:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:6px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}${p.ed?' · editado':''}</small></div>
+  <h1>${esc(p.t||'(sem título)')}</h1><div class="btxt">${blogMd(p.x)}</div>
+  <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="sm alt" onclick="go('blog',{v:'edit',id:'${p.id}'})">✎ Editar</button><button class="sm alt" onclick="blogFix('${p.id}')">${p.fix?'Desafixar':'📌 Fixar no topo'}</button><button class="sm danger" onclick="blogDel('${p.id}')">Apagar</button></div></article>`;
+}
+function blogEdit(){
+  const p=ui.id?blogAll().find(x=>x.id===ui.id):null,o=p||{t:'',cat:'Dicas',d:today(),x:'',fix:false};
+  return `<div class="card blogform"><h2 style="margin-top:0">${p?'Editar post':'Novo post'}</h2>
+  <label class="block">Título<input id="bt" value="${esc(o.t)}" maxlength="140" placeholder="Ex.: Saiu a autorização do concurso"></label>
+  <div class="row"><label>Categoria<input id="bc" list="bcl" value="${esc(o.cat)}" maxlength="30"><datalist id="bcl">${BLOG_CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label>
+  <label>Data<input id="bd" type="date" value="${esc(o.d)}"></label><label><input id="bf" type="checkbox" ${o.fix?'checked':''} style="width:auto"> Fixar no topo</label></div>
+  <label class="block">Texto<textarea id="bx" placeholder="Escreva aqui. **negrito**, *itálico*, linhas com - viram lista, ## subtítulo, [link](https://...)">${esc(o.x)}</textarea></label>
+  <div class="row" style="justify-content:space-between;margin-top:10px"><div class="row"><button onclick="blogSalvar('${p?p.id:''}')">Salvar</button><button class="alt" onclick="${p?`go('blog',{v:'ler',id:'${p.id}'})`:`go('blog')`}">Cancelar</button></div><button class="sm ghost" onclick="blogPrev()">Pré-visualizar</button></div>
+  <div id="bprev"></div></div>`;
+}
+function blogPrev(){const el=$('bprev');if(el)el.innerHTML=`<div class="card bler" style="margin-top:12px;background:var(--surface2)"><small class="muted">Pré-visualização</small><h1>${esc($('bt').value||'(sem título)')}</h1><div class="btxt">${blogMd($('bx').value)}</div></div>`}
+function blogSalvar(id){
+  const t=$('bt').value.trim(),x=$('bx').value.replace(/\s+$/,''),cat=$('bc').value.trim()||'Outros',d=$('bd').value||today(),fix=$('bf').checked;
+  if(!t&&!x){alert('Escreva um título ou um texto.');return}
+  const all=blogAll();let p=id&&all.find(z=>z.id===id);
+  if(p)Object.assign(p,{t,x,cat,d,fix,ed:Date.now()});
+  else{p={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,x,cat,d,fix,ts:Date.now()};all.push(p)}
+  save();go('blog',{v:'ler',id:p.id});
+}
+function blogDel(id){if(!confirm('Apagar este post? Não dá para desfazer.'))return;S.blog=blogAll().filter(p=>p.id!==id);save();go('blog')}
+function blogFix(id){const p=blogAll().find(x=>x.id===id);if(!p)return;p.fix=!p.fix;save();render()}
+function blogCard(){const p=blogUlt();
+  if(!p)return `<div class="card bhome" onclick="go('blog')"><div class="row" style="gap:8px">${ico('blog')}<b>Blog</b></div><p class="muted" style="margin:6px 0 0">Guarde novidades e dicas do concurso. Toque para escrever o primeiro post.</p></div>`;
+  return `<div class="card bhome" onclick="go('blog',{v:'ler',id:'${p.id}'})" style="border-left:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px">${ico('blog')}<small class="muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700">Último no blog</small></span><span class="row" style="gap:6px">${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></span></div>
+  <h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x,120))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span><button class="sm ghost" onclick="event.stopPropagation();go('blog')">Ver todos (${blogAll().length})</button></div></div>`}
+const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog'};
 /* v13: o menu do usuário (toque no nome, canto superior direito) leva a todas as telas */
 const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões CESPE'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
- ['Acompanhar',[['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['edital','lista','Edital verticalizado'],['diario','livro','Diário'],['discursiva','pena','Discursiva']]],
+ ['Acompanhar',[['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['edital','lista','Edital verticalizado'],['diario','livro','Diário'],['discursiva','pena','Discursiva'],['blog','blog','Blog: novidades e dicas']]],
  ['Conta',[['ajustes','ajuste','Ajustes e backup']]]];
 let UMOPEN=false;
 const primNome=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p.charAt(0).toLocaleUpperCase('pt-BR')+p.slice(1).toLocaleLowerCase('pt-BR')};
@@ -545,7 +635,7 @@ function render(){
   $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small>`:''}${uBtn()}</span>`;
   UMOPEN=false;drawMenu();
   const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
-  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash}[page])();
+  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash,blog:pBlog}[page])();
   updOnde();const _nb=document.querySelector('.board');if(_nb){const w=_nb.parentElement;if(_prev!=null)w.scrollLeft=_prev;else{const c=_nb.querySelector('.col.today');if(c)w.scrollLeft=Math.max(0,c.offsetLeft-_nb.offsetLeft-8)}}
 }
 function streak(){
@@ -615,7 +705,8 @@ function pInicio(){
   <div class="cta"><button class="y" onclick="go('agora')">Estudar agora →</button><button class="g" onclick="go('questoes')">Resolver questões</button></div></div></section>
   <div class="chips"><div class="chip"><b>${(wm/60).toFixed(1)}h</b><small>de ${S.cfg.metaH}h na semana</small></div><div class="chip"><b>${st} 🔥</b><small>dia(s) seguidos</small></div><div class="chip"><b>${due}</b><small>revisões hoje</small></div>${(()=>{const hm=Math.round(tmHojeSec()/60),md=metaD();return `<div class="chip" title="Meta diária: ${md} min (mude em Ajustes)"><b>${fmtMin(hm)}</b><small>hoje · meta ${fmtMin(md)}</small><div class="mb"><i class="${hm>=md?'ok':''}" style="width:${Math.min(100,100*hm/md)}%"></i></div></div>`})()}</div>
   <div class="tiles"><button class="tile main" onclick="go('agora')">${ico('alvo')}<div><b>Estudar agora</b><small>${top?'Próximo: '+esc(top.t)+' · '+D[top.i].n:'Veja suas prioridades'}</small></div><span class="go">Começar →</span></button>
-  ${T_.map(([id,ic,c,n,s,badge],k)=>`<button class="tile" style="background:${c};animation-delay:${.04*(k+1)}s" onclick="go('${id}')">${badge?`<span class="cnt">${badge}</span>`:''}${ico(ic)}<div><b>${n}</b><small>${esc(s)}</small></div></button>`).join('')}</div>`;
+  ${T_.map(([id,ic,c,n,s,badge],k)=>`<button class="tile" style="background:${c};animation-delay:${.04*(k+1)}s" onclick="go('${id}')">${badge?`<span class="cnt">${badge}</span>`:''}${ico(ic)}<div><b>${n}</b><small>${esc(s)}</small></div></button>`).join('')}</div>
+  ${blogCard()}`;
 }
 const subjSelect=(id,sel,all,onch)=>`<select id="${id}" ${onch?`onchange="${onch}"`:''}>${all?`<option value="">Todas as matérias</option>`:''}${ORD().map(i=>`<option value="${i}" ${String(sel)===String(i)?'selected':''}>${D[i].n}</option>`).join('')}</select>`;
 const bar=(lbl,v,max,txt,color)=>`<div class="bar"><div class="lbl" title="${esc(lbl)}">${esc(lbl)}</div><div class="track"><div class="fill" style="width:${max?Math.min(100,100*v/max):0}%;background:${color||'var(--ok)'}"></div></div><div class="val">${txt}</div></div>`;
