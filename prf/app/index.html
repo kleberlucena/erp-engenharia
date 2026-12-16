@@ -648,12 +648,27 @@ function blogMl(){const m=ui.m||[];if(!m.length)return '';
    <span class="row" style="gap:2px;flex:none">${k?`<button class="sm ghost" title="Subir" onclick="blogMv(${k},-1)">↑</button>`:''}<button class="sm ghost" title="Tirar do post" onclick="blogTira(${k})">✕</button></span></div>`).join('')}</div>`}
 function blogMv(k,d){const m=ui.m,j=k+d;if(j<0||j>=m.length)return;[m[k],m[j]]=[m[j],m[k]];$('bml').innerHTML=blogMl()}
 function blogTira(k){ui.m.splice(k,1);$('bml').innerHTML=blogMl()}
-function blogUp1(f,linha){return new Promise(res=>{
-  const fd=new FormData();fd.append('arquivo',f);const x=new XMLHttpRequest();
+// Envio em partes: começa com pedaços de 8 MB; se o servidor/proxy recusar (413), divide por 2 até 256 KB.
+function blogXhr(fd,onp){return new Promise(res=>{const x=new XMLHttpRequest();
   x.open('POST','api/midia/');x.setRequestHeader('X-CSRFToken',decodeURIComponent(cookie('csrftoken')));x.withCredentials=true;
-  x.upload.onprogress=e=>{if(e.lengthComputable)linha(Math.round(100*e.loaded/e.total))};
-  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){location.href='entrar/';return}if(x.status===402){location.href='planos/';return}res(x.status<300&&j.midia?{m:j.midia}:{erro:j.erro||('erro '+x.status)})};
-  x.onerror=()=>res({erro:'sem conexão'});x.send(fd)})}
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded)};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){location.href='entrar/';return}if(x.status===402){location.href='planos/';return}res({st:x.status,j})};
+  x.onerror=()=>res({st:0,j:{}});x.send(fd)})}
+async function blogUp1(f,linha){
+  let ini=0,up='',ch=BLOG.ch||8388608,falhas=0;
+  while(true){
+    const fim=Math.min(f.size,ini+ch),fd=new FormData();
+    fd.append('arquivo',f.slice(ini,fim),'parte');fd.append('nome',f.name);fd.append('total',f.size);fd.append('inicio',ini);if(up)fd.append('up',up);
+    const r=await blogXhr(fd,l=>linha(Math.round(100*(ini+l)/Math.max(1,f.size))));
+    if(r.st===413){if(ch>262144){ch=Math.max(262144,Math.floor(ch/2));BLOG.ch=ch;continue}
+      return {erro:'o servidor recusou até pedaços pequenos (erro 413). O limite de envio do nginx/proxy está muito baixo'}}
+    if(r.st===409&&r.j.recebido!=null){up=r.j.up||up;ini=r.j.recebido;continue}
+    if(r.st===0||r.st>=500){if(++falhas<=4){await new Promise(z=>setTimeout(z,1500*falhas));continue}return {erro:r.st?'erro '+r.st+' no servidor':'sem conexão'}}
+    if(r.st>=300)return {erro:r.j.erro||('erro '+r.st)};
+    falhas=0;if(r.j.midia){linha(100);return {m:r.j.midia}}
+    up=r.j.up;ini=r.j.recebido;linha(Math.round(100*ini/f.size));
+  }
+}
 async function blogUp(files){
   const box=$('bup');if(!box)return;const L=BLOG.lim;
   for(const f of Array.from(files)){

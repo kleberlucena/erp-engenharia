@@ -1,5 +1,5 @@
 // Guarda o app para abrir sem internet. Ao publicar uma versão nova, troque o número abaixo.
-const CACHE='prf2027-v19';
+const CACHE='prf2027-v20';
 const SHELL=['manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});

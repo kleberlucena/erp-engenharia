@@ -306,6 +306,8 @@ def midia_enviar(request):
     f = request.FILES.get("arquivo")
     if not f:
         return JsonResponse({"erro": "nenhum arquivo"}, status=400)
+    if request.POST.get("total"):
+        return _midia_partes(request, f)
     ext = f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
     if ext not in FORMATOS:
         return JsonResponse({"erro": f"formato .{ext or '?'} não aceito (use JPG, PNG, WEBP, GIF, MP4, MOV, WEBM ou PDF)"}, status=400)
@@ -316,6 +318,63 @@ def midia_enviar(request):
     m = Midia(nome=nome[:200], tipo=tipo, mime=mime, tamanho=f.size, enviado_por=request.user)
     m.arquivo.save(nome, f, save=False)
     m.save()
+    return JsonResponse({"ok": True, "midia": _midia_dict(m)})
+
+
+def _checa_formato(nome, tamanho):
+    ext = nome.rsplit(".", 1)[-1].lower() if "." in nome else ""
+    if ext not in FORMATOS:
+        return None, f"formato .{ext or '?'} não aceito (use JPG, PNG, WEBP, GIF, MP4, MOV, WEBM ou PDF)"
+    tipo, mime = FORMATOS[ext]
+    if tamanho > LIMITE_MB[tipo] * 1024 * 1024:
+        return None, f"arquivo grande demais: o limite para {tipo} é {LIMITE_MB[tipo]} MB"
+    return (ext, tipo, mime), None
+
+
+def _midia_partes(request, pedaco):
+    """Envio em partes: o app manda o arquivo em pedaços pequenos (padrão 8 MB, menor se o servidor recusar),
+    para passar por limites de proxy/nginx (erro 413). Os pedaços se juntam numa pasta temporária."""
+    import os
+    import time
+
+    from django.core.files import File
+
+    nome = re.sub(r"[^\w.\- ]+", "_", Path(request.POST.get("nome", "")).name).strip()
+    try:
+        total, inicio = int(request.POST["total"]), int(request.POST.get("inicio", 0))
+    except ValueError:
+        return JsonResponse({"erro": "pedido inválido"}, status=400)
+    info, erro = _checa_formato(nome, total)
+    if erro:
+        return JsonResponse({"erro": erro}, status=400)
+    ext, tipo, mime = info
+    up = request.POST.get("up") or os.urandom(16).hex()
+    if not re.fullmatch(r"[0-9a-f]{32}", up):
+        return JsonResponse({"erro": "envio inválido"}, status=400)
+    pasta = Path(Midia._meta.get_field("arquivo").storage.path("prf_blog/tmp"))
+    pasta.mkdir(parents=True, exist_ok=True)
+    if not request.POST.get("up"):  # começo de um envio: limpa restos de envios abandonados
+        for velho in pasta.glob("*.part"):
+            if time.time() - velho.stat().st_mtime > 86400:
+                velho.unlink(missing_ok=True)
+    parte = pasta / f"{request.user.pk}_{up}.part"
+    atual = parte.stat().st_size if parte.exists() else 0
+    if inicio != atual:
+        return JsonResponse({"erro": "fora de ordem", "up": up, "recebido": atual}, status=409)
+    with open(parte, "ab") as fh:
+        for b in pedaco.chunks():
+            fh.write(b)
+    atual = parte.stat().st_size
+    if atual > total:
+        parte.unlink(missing_ok=True)
+        return JsonResponse({"erro": "arquivo maior que o informado"}, status=400)
+    if atual < total:
+        return JsonResponse({"ok": True, "up": up, "recebido": atual})
+    m = Midia(nome=(nome or f"arquivo.{ext}")[:200], tipo=tipo, mime=mime, tamanho=total, enviado_por=request.user)
+    with open(parte, "rb") as fh:
+        m.arquivo.save(m.nome, File(fh), save=False)
+    m.save()
+    parte.unlink(missing_ok=True)
     return JsonResponse({"ok": True, "midia": _midia_dict(m)})
 
 
