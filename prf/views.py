@@ -1,4 +1,6 @@
+import datetime
 import json
+import re
 from pathlib import Path
 
 from django.contrib import messages
@@ -7,14 +9,17 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
+from django.db.models import Q
 from django.core.exceptions import ValidationError
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from .models import Estado
+from django.utils import timezone
+
+from .models import Estado, Midia, Post
 
 APP_DIR = Path(__file__).resolve().parent / "app"
 LOGIN_URL = reverse_lazy("prf:entrar")
@@ -139,3 +144,177 @@ def usuarios(request):
         return redirect("prf:usuarios")
     lista = User.objects.order_by("username").select_related("prf_estado")
     return render(request, "prf/usuarios.html", {"lista": lista})
+
+
+# ===================== Blog (v16) =====================
+# Posts e mídias ficam no servidor, iguais para todas as pessoas logadas. Só administradores (staff) escrevem.
+# Só esses formatos são aceitos; o tipo servido sai desta lista, nunca do que o navegador mandou.
+FORMATOS = {
+    "jpg": ("foto", "image/jpeg"), "jpeg": ("foto", "image/jpeg"), "png": ("foto", "image/png"),
+    "gif": ("foto", "image/gif"), "webp": ("foto", "image/webp"), "heic": ("arquivo", "image/heic"),
+    "mp4": ("video", "video/mp4"), "m4v": ("video", "video/mp4"), "webm": ("video", "video/webm"),
+    "mov": ("video", "video/quicktime"), "3gp": ("video", "video/3gpp"),
+    "pdf": ("arquivo", "application/pdf"),
+}
+LIMITE_MB = {"foto": 25, "video": 500, "arquivo": 50}
+
+
+def _json(request):
+    try:
+        d = json.loads(request.body or b"{}")
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def _midia_dict(m):
+    return {"id": m.pk, "nome": m.nome, "tipo": m.tipo, "tam": m.tamanho,
+            "url": reverse("prf:midia", args=[m.pk, m.nome])}
+
+
+def _post_dict(p):
+    return {"id": str(p.pk), "t": p.titulo, "x": p.texto, "cat": p.categoria or "Outros", "d": p.data.isoformat(),
+            "fix": p.fixo, "ts": int(p.criado.timestamp() * 1000), "ed": int(p.editado.timestamp() * 1000),
+            "autor": (p.autor.first_name or p.autor.get_username()) if p.autor else "",
+            "m": [_midia_dict(m) for m in p.midias.all()]}
+
+
+def _limpa_soltas(user):
+    """Apaga arquivos enviados há mais de um dia que não chegaram a entrar em nenhum post."""
+    antigas = Midia.objects.filter(post__isnull=True, enviado_por=user, criado__lt=timezone.now() - datetime.timedelta(days=1))
+    for m in antigas:
+        m.arquivo.delete(save=False)
+        m.delete()
+
+
+def _grava_post(request, p, d):
+    p.titulo = str(d.get("t", ""))[:200]
+    p.texto = str(d.get("x", ""))
+    p.categoria = (str(d.get("cat", "")).strip() or "Outros")[:40]
+    try:
+        p.data = datetime.date.fromisoformat(str(d.get("d", "")))
+    except ValueError:
+        p.data = timezone.localdate()
+    p.fixo = bool(d.get("fix"))
+    if not p.autor_id:
+        p.autor = request.user
+    p.save()
+    if "m" in d:  # lista de ids das mídias, na ordem
+        ids = [int(i) for i in d.get("m") or [] if str(i).isdigit()]
+        for m in p.midias.exclude(pk__in=ids):  # tiradas do post: o arquivo some do servidor
+            m.arquivo.delete(save=False)
+            m.delete()
+        validas = {m.pk: m for m in Midia.objects.filter(pk__in=ids).filter(Q(post__isnull=True) | Q(post=p))}
+        for n, i in enumerate(ids):
+            m = validas.get(i)
+            if m:
+                m.post, m.ordem = p, n
+                m.save(update_fields=["post", "ordem"])
+    _limpa_soltas(request.user)
+    return p
+
+
+@require_http_methods(["GET", "POST"])
+def blog(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if request.method == "POST":
+        if not request.user.is_staff:
+            return JsonResponse({"erro": "só administradores publicam"}, status=403)
+        d = _json(request)
+        if d is None:
+            return JsonResponse({"erro": "json inválido"}, status=400)
+        p = _grava_post(request, Post(), d)
+        return JsonResponse({"ok": True, "post": _post_dict(p)})
+    posts = Post.objects.select_related("autor").prefetch_related("midias")
+    return JsonResponse({"posts": [_post_dict(p) for p in posts], "pode_editar": request.user.is_staff,
+                         "limite_mb": LIMITE_MB})
+
+
+@require_http_methods(["PUT", "DELETE"])
+def blog_post(request, pk):
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"erro": "só administradores editam"}, status=403)
+    p = get_object_or_404(Post, pk=pk)
+    if request.method == "DELETE":
+        for m in p.midias.all():
+            m.arquivo.delete(save=False)
+        p.delete()
+        return JsonResponse({"ok": True})
+    d = _json(request)
+    if d is None:
+        return JsonResponse({"erro": "json inválido"}, status=400)
+    return JsonResponse({"ok": True, "post": _post_dict(_grava_post(request, p, d))})
+
+
+@require_http_methods(["POST"])
+def midia_enviar(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"erro": "só administradores enviam arquivos"}, status=403)
+    f = request.FILES.get("arquivo")
+    if not f:
+        return JsonResponse({"erro": "nenhum arquivo"}, status=400)
+    ext = f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
+    if ext not in FORMATOS:
+        return JsonResponse({"erro": f"formato .{ext or '?'} não aceito (use JPG, PNG, WEBP, GIF, MP4, MOV, WEBM ou PDF)"}, status=400)
+    tipo, mime = FORMATOS[ext]
+    if f.size > LIMITE_MB[tipo] * 1024 * 1024:
+        return JsonResponse({"erro": f"arquivo grande demais: o limite para {tipo} é {LIMITE_MB[tipo]} MB"}, status=400)
+    nome = re.sub(r"[^\w.\- ]+", "_", Path(f.name).name).strip() or f"arquivo.{ext}"
+    m = Midia(nome=nome[:200], tipo=tipo, mime=mime, tamanho=f.size, enviado_por=request.user)
+    m.arquivo.save(nome, f, save=False)
+    m.save()
+    return JsonResponse({"ok": True, "midia": _midia_dict(m)})
+
+
+def _pedacos(f, inicio, total, bloco=1024 * 512):
+    try:
+        f.seek(inicio)
+        while total > 0:
+            b = f.read(min(bloco, total))
+            if not b:
+                break
+            total -= len(b)
+            yield b
+    finally:
+        f.close()
+
+
+def midia(request, pk, nome):
+    """Entrega a foto/vídeo/PDF para quem está logado. ?baixar=1 força o download.
+    Aceita pedidos por partes (Range), para o vídeo poder avançar e voltar."""
+    if not request.user.is_authenticated:
+        return redirect(LOGIN_URL)
+    m = get_object_or_404(Midia, pk=pk)
+    mime = m.mime or "application/octet-stream"
+    baixar = request.GET.get("baixar") == "1"
+    try:
+        f = m.arquivo.open("rb")
+    except (FileNotFoundError, OSError):
+        raise Http404
+    tam = m.arquivo.size
+    faixa = re.match(r"bytes=(\d*)-(\d*)$", request.headers.get("Range", ""))
+    if faixa and not baixar and (faixa[1] or faixa[2]):
+        if faixa[1]:
+            ini = int(faixa[1])
+            fim = min(int(faixa[2]), tam - 1) if faixa[2] else tam - 1
+        else:
+            ini, fim = max(0, tam - int(faixa[2])), tam - 1
+        if ini >= tam or ini > fim:
+            f.close()
+            r = JsonResponse({"erro": "faixa inválida"}, status=416)
+            r["Content-Range"] = f"bytes */{tam}"
+            return r
+        resp = StreamingHttpResponse(_pedacos(f, ini, fim - ini + 1), status=206, content_type=mime)
+        resp["Content-Range"] = f"bytes {ini}-{fim}/{tam}"
+        resp["Content-Length"] = str(fim - ini + 1)
+    else:
+        resp = FileResponse(f, content_type=mime, as_attachment=baixar, filename=m.nome)
+    resp["Accept-Ranges"] = "bytes"
+    resp["X-Content-Type-Options"] = "nosniff"
+    resp["Cache-Control"] = "private, max-age=86400"
+    return resp

@@ -100,6 +100,22 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-
 .btxt{font-size:16.5px;line-height:1.65}.btxt h3{font-family:var(--serif);font-size:19px;margin:18px 0 6px}.btxt p{margin:0 0 12px}.btxt ul{margin:0 0 12px;padding-left:22px}.btxt li{margin:3px 0}
 .btxt a{color:var(--accent)}.btxt code{background:var(--surface2);padding:1px 5px;border-radius:5px;font-size:.9em}
 .blogform input:not([type=checkbox]){width:100%;display:block;margin-top:4px}.blogform .row label{flex:1;min-width:150px}.blogform textarea{min-height:240px;margin-top:4px}
+.bthumb{float:right;width:84px;height:84px;object-fit:cover;border-radius:12px;margin:0 0 6px 12px}
+.bmid{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.bgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.bgal.um{grid-template-columns:1fr}
+.bmid figure{margin:0;background:var(--surface2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bgal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--track)}.bgal.um img{aspect-ratio:auto;max-height:70vh;object-fit:contain}
+.bvid video{display:block;width:100%;max-height:70vh;background:#000}
+.bmid figcaption,.barq{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font-size:13px}
+.bmid figcaption span,.barq>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.barq{background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.bdl{flex:none;background:var(--accent);color:var(--on-accent)!important;text-decoration:none;border-radius:9px;padding:4px 10px;font-weight:700;font-size:13px}
+.bupbox{margin-top:10px;padding:12px;border:1.5px dashed var(--line2);border-radius:14px}
+.bupbtn{display:inline-block;cursor:pointer;background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:10px;padding:8px 12px;margin:0}
+.bupl{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px}.bupl .mb{flex:1;height:6px;background:var(--track);border-radius:4px;overflow:hidden}.bupl .mb i{display:block;height:100%;background:var(--accent)}.bupl .bad{color:var(--bad)}
+.bml{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bmi{display:flex;align-items:center;gap:10px;background:var(--surface2);border-radius:10px;padding:6px}
+.bmi img,.bmi .bico{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--track)}
+.bmi .nm{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bmi .nm small{display:block}
 /* v13: menu do usuário (substitui a barra inferior) */
 .topbar .ubtn{background:var(--surface2);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;position:relative}
 .topbar .ubtn .av{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
@@ -533,13 +549,29 @@ const BLOG_CATS=['Edital','Concurso','Estratégia','Dicas','App','Outros'];
 const BLOG_COR={Edital:'#c96442',Concurso:'#4a6a8c',Estratégia:'#6b7f4e',Dicas:'#b0813a',App:'#7a5c7e',Outros:'#7a6a58'};
 const BLOG_INI=[
  {id:'b-ini1',t:'Bem-vindo ao Blog do PRF 2027',cat:'App',d:'2026-12-16',fix:true,
-  x:'Este é o seu espaço para guardar **novidades e dicas**: notícias do concurso, mudanças no edital, ajustes na estratégia de estudo.\n\n## Como usar\n- Toque em **Novo post** para escrever.\n- Escolha uma **categoria** (Edital, Concurso, Estratégia...) para filtrar depois.\n- Marque **Fixar no topo** para algo que você quer ver sempre.\n- O post mais recente aparece num card no **Início**.\n\n## Formatação simples\n`**negrito**`, `*itálico*`, linhas começando com `- ` viram lista, `## ` vira subtítulo e [links](https://www.gov.br/prf) funcionam.\n\nPode apagar este post quando quiser.'},
+  x:'Este é o seu espaço para guardar **novidades e dicas**: notícias do concurso, mudanças no edital, ajustes na estratégia de estudo.\n\n## Como usar\n- Toque em **Novo post** para escrever.\n- Escolha uma **categoria** (Edital, Concurso, Estratégia...) para filtrar depois.\n- Marque **Fixar no topo** para algo que você quer ver sempre.\n- O post mais recente aparece num card no **Início**.\n- No app com login, use **Anexar fotos, vídeos ou PDF**. Quem lê pode assistir e **baixar** cada arquivo.\n\n## Formatação simples\n`**negrito**`, `*itálico*`, linhas começando com `- ` viram lista, `## ` vira subtítulo e [links](https://www.gov.br/prf) funcionam.\n\nPode apagar este post quando quiser.'},
  {id:'b-ini2',t:'Estudo por questões: o ciclo que mais rende',cat:'Estratégia',d:'2026-12-15',
   x:'No Cebraspe cada erro anula um acerto. Por isso, mais importante que ler muito é **acertar com segurança** e saber quando deixar em branco.\n\n## O ciclo\n- Estude o assunto pelo PDF ou videoaula (curto, direto).\n- Resolva uma **bateria** do mesmo assunto em Questões CESPE.\n- Leia o comentário de todo item, inclusive os que acertou. A linha **Pegadinha:** mostra a armadilha.\n- O que errou vira **flashcard** e volta na revisão.\n\n## Regra do branco\nSe a sua taxa de acerto num assunto está abaixo de uns 60%, chutar costuma tirar ponto. Use o **modo prova** e olhe a nota líquida em Desempenho.'},
  {id:'b-ini3',t:'Situação do concurso (dez/2026)',cat:'Concurso',d:'2026-12-14',
   x:'Em nov/2026 houve previsão de **autorização do concurso em jan/2027**. Banca e data da prova ainda não foram definidas.\n\n- O último concurso (2021) foi do **Cebraspe**: 120 itens Certo/Errado, cada erro anula um acerto.\n- Até sair o edital, vale estudar pelo edital anterior, priorizando Trânsito (CTB e resoluções), Português e Direito.\n\nAtualize este post quando sair novidade oficial. Confira sempre na fonte: [PRF no gov.br](https://www.gov.br/prf).'}
 ];
-const blogAll=()=>{if(!Array.isArray(S.blog))S.blog=BLOG_INI.map(p=>Object.assign({},p));return S.blog};
+const BLOG={srv:MODE==='server',ok:false,ld:0,posts:[],edit:false,lim:{foto:25,video:500,arquivo:50},up:0};
+const blogLocal=()=>{if(!Array.isArray(S.blog))S.blog=BLOG_INI.map(p=>Object.assign({},p));return S.blog};
+const blogAll=()=>{if(BLOG.srv){blogTalvez();return BLOG.posts}return blogLocal()};
+const blogPode=()=>!BLOG.srv||BLOG.edit;
+function blogTalvez(){if(!BLOG.ld||(!BLOG.ok&&Date.now()-BLOG.ld>15000)){BLOG.ld=Date.now();setTimeout(blogCarregar,0)}}
+async function blogApi(met,url,body){
+  const r=await fetch(url,{method:met,credentials:'same-origin',headers:Object.assign({Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===401){location.href='entrar/';throw new Error('login')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.erro||('erro '+r.status));return j}
+async function blogCarregar(sem){
+  try{const j=await blogApi('GET','api/blog/');BLOG.posts=j.posts||[];BLOG.edit=!!j.pode_editar;if(j.limite_mb)BLOG.lim=j.limite_mb;BLOG.ok=true;BLOG.ld=Date.now();
+    if(BLOG.edit&&!BLOG.posts.length&&!S.blogSrv){ // 1ª vez no servidor: leva os posts que estavam só neste navegador
+      S.blogSrv=true;for(const p of blogLocal().slice().reverse()){try{await blogApi('POST','api/blog/',{t:p.t,x:p.x,cat:p.cat,d:p.d,fix:p.fix})}catch(e){}}
+      save();const k=await blogApi('GET','api/blog/');BLOG.posts=k.posts||[]}
+  }catch(e){BLOG.err=e.message}
+  if(!sem&&(page==='inicio'||(page==='blog'&&(ui.v||'lista')!=='edit')))render()}
 const blogOrd=()=>blogAll().slice().sort((a,b)=>(b.fix?1:0)-(a.fix?1:0)||String(b.d).localeCompare(String(a.d))||(b.ts||0)-(a.ts||0));
 const blogUlt=()=>blogAll().slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))||(b.ts||0)-(a.ts||0))[0];
 const blogCor=c=>BLOG_COR[c]||'#7a6a58';
@@ -562,52 +594,109 @@ function blogMd(t){
 }
 const blogResumo=(t,n=150)=>{const s=String(t||'').replace(/^\s*([-*•]|#{1,3})\s+/gm,'').replace(/[*`]+/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n).replace(/\s\S*$/,'')+'…':s};
 const blogData=d=>{try{return new Date(d+'T12:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'})}catch(e){return fmtD(d)}};
+const blogTam=b=>b>=1048576?(b/1048576).toFixed(b>=1048576*10?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const blogCont=p=>{const m=p.m||[],n=t=>m.filter(x=>x.tipo===t).length,a=[];if(n('foto'))a.push('📷 '+n('foto'));if(n('video'))a.push('🎬 '+n('video'));if(n('arquivo'))a.push('📄 '+n('arquivo'));return a.join(' · ')};
+const blogBx=m=>`<a class="bdl" href="${esc(m.url)}?baixar=1" download="${esc(m.nome)}" onclick="event.stopPropagation()" title="Baixar ${esc(m.nome)}">⬇ Baixar</a>`;
+function blogMidias(p){const m=p.m||[];if(!m.length)return '';
+  const f=m.filter(x=>x.tipo==='foto'),v=m.filter(x=>x.tipo==='video'),a=m.filter(x=>x.tipo!=='foto'&&x.tipo!=='video');
+  return `<div class="bmid">${f.length?`<div class="bgal ${f.length===1?'um':''}">${f.map(x=>`<figure><a href="${esc(x.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(x.url)}" alt="${esc(x.nome)}"></a><figcaption><span>${esc(x.nome)}</span>${blogBx(x)}</figcaption></figure>`).join('')}</div>`:''}
+  ${v.map(x=>`<figure class="bvid"><video controls playsinline preload="metadata" src="${esc(x.url)}"></video><figcaption><span>🎬 ${esc(x.nome)} · ${blogTam(x.tam)}</span>${blogBx(x)}</figcaption></figure>`).join('')}
+  ${a.map(x=>`<div class="barq"><span>📄 <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.nome)}</a> <small class="muted">${blogTam(x.tam)}</small></span>${blogBx(x)}</div>`).join('')}</div>`}
 function pBlog(){
   const v=ui.v||'lista';
   if(v==='ler')return blogLer();
-  if(v==='edit')return blogEdit();
+  if(v==='edit')return blogPode()?blogEdit():(go('blog'),'');
+  if(BLOG.srv&&BLOG.ok&&Date.now()-BLOG.ld>30000){BLOG.ld=Date.now();setTimeout(blogCarregar,0)}
   const all=blogOrd(),cats=[...new Set(BLOG_CATS.concat(all.map(p=>p.cat||'Outros')))].filter(c=>all.some(p=>(p.cat||'Outros')===c)),cat=ui.cat||'',bq=(ui.q||'').toLowerCase();
-  const lst=all.filter(p=>(!cat||(p.cat||'Outros')===cat)&&(!bq||(p.t+' '+p.x).toLowerCase().includes(bq)));
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="margin:0">Blog</h2><small class="muted">Novidades, dicas e estratégia. ${all.length} post(s).</small></div><button onclick="go('blog',{v:'edit'})">+ Novo post</button></div>
+  const lst=all.filter(p=>(!cat||(p.cat||'Outros')===cat)&&(!bq||(p.t+' '+p.x+' '+(p.m||[]).map(m=>m.nome).join(' ')).toLowerCase().includes(bq)));
+  const carregando=BLOG.srv&&!BLOG.ok;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="margin:0">Blog</h2><small class="muted">Novidades, dicas e estratégia. ${carregando?'Carregando…':all.length+' post(s).'}</small></div>${blogPode()?`<button onclick="go('blog',{v:'edit'})">+ Novo post</button>`:''}</div>
   <div class="row blogf" style="margin-bottom:14px"><button class="sm ${cat?'alt':''}" onclick="go('blog',{cat:'',q:ui.q})">Todos</button>${(window._bc=cats).map((c,k)=>`<button class="sm ${cat===c?'':'alt'}" onclick="go('blog',{cat:_bc[${k}],q:ui.q})">${esc(c)}</button>`).join('')}
   <input type="search" placeholder="Buscar…" value="${esc(ui.q||'')}" onchange="go('blog',{cat:ui.cat,q:this.value})" style="flex:1;min-width:140px"></div>
-  ${lst.length?lst.map(p=>`<article class="card bpost" onclick="go('blog',{v:'ler',id:'${p.id}'})" style="border-left:4px solid ${blogCor(p.cat)}">
-    <div class="row" style="gap:6px;margin-bottom:4px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></div>
-    <h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x))}</p><span class="mais">Ler →</span></article>`).join('')
-   :`<div class="card muted">${all.length?'Nenhum post com esse filtro.':'Nenhum post ainda. Toque em <b>+ Novo post</b> para escrever o primeiro.'}</div>`}`;
+  ${BLOG.srv&&BLOG.err&&!BLOG.ok?`<div class="note" style="margin-bottom:12px">Não consegui carregar o blog (${esc(BLOG.err)}). <button class="sm" onclick="BLOG.ld=0;blogCarregar()">Tentar de novo</button></div>`:''}
+  ${lst.length?lst.map(p=>{const ft=(p.m||[]).find(x=>x.tipo==='foto'),ct=blogCont(p);return `<article class="card bpost" onclick="go('blog',{v:'ler',id:'${esc(p.id)}'})" style="border-left:4px solid ${blogCor(p.cat)}">
+    ${ft?`<img class="bthumb" loading="lazy" src="${esc(ft.url)}" alt="">`:''}<div class="row" style="gap:6px;margin-bottom:4px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></div>
+    <h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span>${ct?`<small class="muted">${ct}</small>`:''}</div></article>`}).join('')
+   :carregando?'':`<div class="card muted">${all.length?'Nenhum post com esse filtro.':blogPode()?'Nenhum post ainda. Toque em <b>+ Novo post</b> para escrever o primeiro.':'Nenhum post ainda.'}</div>`}`;
 }
 function blogLer(){
-  const p=blogAll().find(x=>x.id===ui.id);if(!p)return `<div class="card">Post não encontrado. <button class="sm" onclick="go('blog')">Voltar ao blog</button></div>`;
+  const p=blogAll().find(x=>String(x.id)===String(ui.id));if(!p)return BLOG.srv&&!BLOG.ok?`<div class="card muted">Carregando…</div>`:`<div class="card">Post não encontrado. <button class="sm" onclick="go('blog')">Voltar ao blog</button></div>`;
   return `<div class="row" style="margin-bottom:10px"><button class="sm alt" onclick="go('blog',{cat:ui.cat})">‹ Todos os posts</button></div>
-  <article class="card bler" style="border-top:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:6px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}${p.ed?' · editado':''}</small></div>
-  <h1>${esc(p.t||'(sem título)')}</h1><div class="btxt">${blogMd(p.x)}</div>
-  <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="sm alt" onclick="go('blog',{v:'edit',id:'${p.id}'})">✎ Editar</button><button class="sm alt" onclick="blogFix('${p.id}')">${p.fix?'Desafixar':'📌 Fixar no topo'}</button><button class="sm danger" onclick="blogDel('${p.id}')">Apagar</button></div></article>`;
+  <article class="card bler" style="border-top:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:6px">${p.fix?'<span title="Fixado">📌</span>':''}${blogTag(p.cat)}<small class="muted">${blogData(p.d)}${p.autor?' · por '+esc(primNome(p.autor)):''}${p.ed&&p.ed-(p.ts||0)>60000?' · editado':''}</small></div>
+  <h1>${esc(p.t||'(sem título)')}</h1><div class="btxt">${blogMd(p.x)}</div>${blogMidias(p)}
+  ${blogPode()?`<div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><button class="sm alt" onclick="go('blog',{v:'edit',id:'${esc(p.id)}'})">✎ Editar</button><button class="sm alt" onclick="blogFix('${esc(p.id)}')">${p.fix?'Desafixar':'📌 Fixar no topo'}</button><button class="sm danger" onclick="blogDel('${esc(p.id)}')">Apagar</button></div>`:''}</article>`;
 }
 function blogEdit(){
-  const p=ui.id?blogAll().find(x=>x.id===ui.id):null,o=p||{t:'',cat:'Dicas',d:today(),x:'',fix:false};
+  const p=ui.id?blogAll().find(x=>String(x.id)===String(ui.id)):null,o=p||{t:'',cat:'Dicas',d:today(),x:'',fix:false};
+  if(!ui.m)ui.m=((p&&p.m)||[]).slice();
+  const L=BLOG.lim;
   return `<div class="card blogform"><h2 style="margin-top:0">${p?'Editar post':'Novo post'}</h2>
   <label class="block">Título<input id="bt" value="${esc(o.t)}" maxlength="140" placeholder="Ex.: Saiu a autorização do concurso"></label>
   <div class="row"><label>Categoria<input id="bc" list="bcl" value="${esc(o.cat)}" maxlength="30"><datalist id="bcl">${BLOG_CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label>
   <label>Data<input id="bd" type="date" value="${esc(o.d)}"></label><label><input id="bf" type="checkbox" ${o.fix?'checked':''} style="width:auto"> Fixar no topo</label></div>
   <label class="block">Texto<textarea id="bx" placeholder="Escreva aqui. **negrito**, *itálico*, linhas com - viram lista, ## subtítulo, [link](https://...)">${esc(o.x)}</textarea></label>
-  <div class="row" style="justify-content:space-between;margin-top:10px"><div class="row"><button onclick="blogSalvar('${p?p.id:''}')">Salvar</button><button class="alt" onclick="${p?`go('blog',{v:'ler',id:'${p.id}'})`:`go('blog')`}">Cancelar</button></div><button class="sm ghost" onclick="blogPrev()">Pré-visualizar</button></div>
+  <div class="bupbox"><b>Fotos, vídeos e PDF</b>
+  ${BLOG.srv?`<div class="row" style="margin:6px 0"><label class="bupbtn">📎 Anexar fotos, vídeos ou PDF<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,video/mp4,video/webm,video/quicktime,video/3gpp,.m4v,application/pdf" onchange="blogUp(this.files);this.value=''" style="display:none"></label></div>
+  <small class="muted">Até ${L.foto} MB por foto, ${L.video} MB por vídeo e ${L.arquivo} MB por PDF. Quem lê o post pode assistir e baixar.</small>
+  <div id="bup"></div><div id="bml">${blogMl()}</div>`
+  :`<p class="muted" style="margin:4px 0 0">Anexar fotos e vídeos funciona no app com login (no servidor). Aberto como arquivo, o blog guarda só texto.</p>`}</div>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><div class="row"><button id="bsv" onclick="blogSalvar('${p?esc(p.id):''}')">Salvar</button><button class="alt" onclick="${p?`go('blog',{v:'ler',id:'${esc(p.id)}'})`:`go('blog')`}">Cancelar</button></div><button class="sm ghost" onclick="blogPrev()">Pré-visualizar</button></div>
   <div id="bprev"></div></div>`;
 }
-function blogPrev(){const el=$('bprev');if(el)el.innerHTML=`<div class="card bler" style="margin-top:12px;background:var(--surface2)"><small class="muted">Pré-visualização</small><h1>${esc($('bt').value||'(sem título)')}</h1><div class="btxt">${blogMd($('bx').value)}</div></div>`}
-function blogSalvar(id){
+function blogMl(){const m=ui.m||[];if(!m.length)return '';
+  return `<div class="bml">${m.map((x,k)=>`<div class="bmi">${x.tipo==='foto'?`<img src="${esc(x.url)}" alt="">`:`<span class="bico">${x.tipo==='video'?'🎬':'📄'}</span>`}<span class="nm">${esc(x.nome)}<small class="muted">${blogTam(x.tam)}</small></span>
+   <span class="row" style="gap:2px;flex:none">${k?`<button class="sm ghost" title="Subir" onclick="blogMv(${k},-1)">↑</button>`:''}<button class="sm ghost" title="Tirar do post" onclick="blogTira(${k})">✕</button></span></div>`).join('')}</div>`}
+function blogMv(k,d){const m=ui.m,j=k+d;if(j<0||j>=m.length)return;[m[k],m[j]]=[m[j],m[k]];$('bml').innerHTML=blogMl()}
+function blogTira(k){ui.m.splice(k,1);$('bml').innerHTML=blogMl()}
+function blogUp1(f,linha){return new Promise(res=>{
+  const fd=new FormData();fd.append('arquivo',f);const x=new XMLHttpRequest();
+  x.open('POST','api/midia/');x.setRequestHeader('X-CSRFToken',decodeURIComponent(cookie('csrftoken')));x.withCredentials=true;
+  x.upload.onprogress=e=>{if(e.lengthComputable)linha(Math.round(100*e.loaded/e.total))};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){location.href='entrar/';return}res(x.status<300&&j.midia?{m:j.midia}:{erro:j.erro||('erro '+x.status)})};
+  x.onerror=()=>res({erro:'sem conexão'});x.send(fd)})}
+async function blogUp(files){
+  const box=$('bup');if(!box)return;const L=BLOG.lim;
+  for(const f of Array.from(files)){
+    const ext=(f.name.split('.').pop()||'').toLowerCase(),tipo=/^(jpe?g|png|gif|webp)$/.test(ext)?'foto':/^(mp4|m4v|webm|mov|3gp)$/.test(ext)?'video':'arquivo',lim=(L[tipo]||50)*1048576;
+    const el=document.createElement('div');el.className='bupl';box.appendChild(el);
+    if(!/^(jpe?g|png|gif|webp|heic|mp4|m4v|webm|mov|3gp|pdf)$/.test(ext)){el.innerHTML=`<span class="bad">✕ ${esc(f.name)}: formato não aceito</span>`;continue}
+    if(f.size>lim){el.innerHTML=`<span class="bad">✕ ${esc(f.name)} tem ${blogTam(f.size)}; o limite para ${tipo==='foto'?'foto':tipo==='video'?'vídeo':'PDF'} é ${L[tipo]} MB</span>`;continue}
+    const linha=pc=>{el.innerHTML=`<span>${esc(f.name)} · ${blogTam(f.size)}</span><div class="mb"><i style="width:${pc}%"></i></div><small class="muted">${pc}%</small>`};
+    linha(0);BLOG.up++;const r=await blogUp1(f,linha);BLOG.up--;
+    if(r.m){el.remove();(ui.m=ui.m||[]).push(r.m);const ml=$('bml');if(ml)ml.innerHTML=blogMl()}
+    else el.innerHTML=`<span class="bad">✕ ${esc(f.name)}: ${esc(r.erro)}</span>`;
+  }
+}
+function blogPrev(){const el=$('bprev');if(el)el.innerHTML=`<div class="card bler" style="margin-top:12px;background:var(--surface2)"><small class="muted">Pré-visualização</small><h1>${esc($('bt').value||'(sem título)')}</h1><div class="btxt">${blogMd($('bx').value)}</div>${blogMidias({m:ui.m||[]})}</div>`}
+async function blogSalvar(id){
   const t=$('bt').value.trim(),x=$('bx').value.replace(/\s+$/,''),cat=$('bc').value.trim()||'Outros',d=$('bd').value||today(),fix=$('bf').checked;
-  if(!t&&!x){alert('Escreva um título ou um texto.');return}
-  const all=blogAll();let p=id&&all.find(z=>z.id===id);
+  if(!t&&!x&&!(ui.m||[]).length){alert('Escreva um título ou um texto.');return}
+  if(BLOG.up){alert('Espere terminar o envio dos arquivos.');return}
+  if(BLOG.srv){const b=$('bsv');if(b){b.disabled=true;b.textContent='Salvando…'}
+    try{const j=await blogApi(id?'PUT':'POST',id?'api/blog/'+id+'/':'api/blog/',{t,x,cat,d,fix,m:(ui.m||[]).map(m=>m.id)});
+      const i=BLOG.posts.findIndex(p=>String(p.id)===String(j.post.id));if(i>=0)BLOG.posts[i]=j.post;else BLOG.posts.push(j.post);
+      go('blog',{v:'ler',id:j.post.id})}
+    catch(e){alert('Não salvou: '+e.message);if(b){b.disabled=false;b.textContent='Salvar'}}
+    return}
+  const all=blogLocal();let p=id&&all.find(z=>z.id===id);
   if(p)Object.assign(p,{t,x,cat,d,fix,ed:Date.now()});
   else{p={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,x,cat,d,fix,ts:Date.now()};all.push(p)}
   save();go('blog',{v:'ler',id:p.id});
 }
-function blogDel(id){if(!confirm('Apagar este post? Não dá para desfazer.'))return;S.blog=blogAll().filter(p=>p.id!==id);save();go('blog')}
-function blogFix(id){const p=blogAll().find(x=>x.id===id);if(!p)return;p.fix=!p.fix;save();render()}
-function blogCard(){const p=blogUlt();
-  if(!p)return `<div class="card bhome" onclick="go('blog')"><div class="row" style="gap:8px">${ico('blog')}<b>Blog</b></div><p class="muted" style="margin:6px 0 0">Guarde novidades e dicas do concurso. Toque para escrever o primeiro post.</p></div>`;
-  return `<div class="card bhome" onclick="go('blog',{v:'ler',id:'${p.id}'})" style="border-left:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px">${ico('blog')}<small class="muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700">Último no blog</small></span><span class="row" style="gap:6px">${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></span></div>
-  <h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x,120))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span><button class="sm ghost" onclick="event.stopPropagation();go('blog')">Ver todos (${blogAll().length})</button></div></div>`}
+async function blogDel(id){
+  const p=blogAll().find(x=>String(x.id)===String(id)),n=p&&(p.m||[]).length;
+  if(!confirm('Apagar este post?'+(n?` As ${n} foto(s)/vídeo(s) anexadas também saem do servidor.`:'')+' Não dá para desfazer.'))return;
+  if(BLOG.srv){try{await blogApi('DELETE','api/blog/'+id+'/');BLOG.posts=BLOG.posts.filter(p=>String(p.id)!==String(id));go('blog')}catch(e){alert('Não apagou: '+e.message)}return}
+  S.blog=blogLocal().filter(p=>p.id!==id);save();go('blog')}
+async function blogFix(id){const p=blogAll().find(x=>String(x.id)===String(id));if(!p)return;
+  if(BLOG.srv){try{const j=await blogApi('PUT','api/blog/'+id+'/',{t:p.t,x:p.x,cat:p.cat,d:p.d,fix:!p.fix});Object.assign(p,j.post);render()}catch(e){alert('Não salvou: '+e.message)}return}
+  p.fix=!p.fix;save();render()}
+function blogCard(){const all=blogAll(),p=blogUlt();
+  if(BLOG.srv&&!BLOG.ok)return '';
+  if(!p)return blogPode()?`<div class="card bhome" onclick="go('blog')"><div class="row" style="gap:8px">${ico('blog')}<b>Blog</b></div><p class="muted" style="margin:6px 0 0">Guarde novidades e dicas do concurso. Toque para escrever o primeiro post.</p></div>`:'';
+  const ft=(p.m||[]).find(x=>x.tipo==='foto'),ct=blogCont(p);
+  return `<div class="card bhome" onclick="go('blog',{v:'ler',id:'${esc(p.id)}'})" style="border-left:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px">${ico('blog')}<small class="muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700">Último no blog</small></span><span class="row" style="gap:6px">${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></span></div>
+  ${ft?`<img class="bthumb" loading="lazy" src="${esc(ft.url)}" alt="">`:''}<h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x,120))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span><span class="row" style="gap:8px">${ct?`<small class="muted">${ct}</small>`:''}<button class="sm ghost" onclick="event.stopPropagation();go('blog')">Ver todos (${all.length})</button></span></div></div>`}
 const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog'};
 /* v13: o menu do usuário (toque no nome, canto superior direito) leva a todas as telas */
 const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões CESPE'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
