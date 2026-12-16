@@ -1,0 +1,19 @@
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Criar conta | PRF 2027</title>
+<style>
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3b2c2a 0%,#8a4f3c 50%,#d97757 82%,#f2c79a 100%);padding:16px}
+.box{background:var(--surface);border-radius:20px;padding:26px 22px;width:100%;max-width:400px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:16px}.logo img{width:54px;height:54px;border-radius:14px}
+.logo b{font:700 24px var(--serif);color:var(--accent);display:block}.box button{width:100%;margin-top:16px;padding:13px;font-weight:700}
+.box a{color:var(--accent)}
+</style></head><body>
+<form class="box" method="post">{% csrf_token %}
+  <div class="logo"><img src="{% url 'prf:arquivo' 'icon-192.png' %}" alt=""><div><b>PRF 2027</b><small>Criar conta</small></div></div>
+  {% for e in erros %}<div class="msg error">{{ e }}</div>{% endfor %}
+  <label for="nome">Seu nome</label><input id="nome" name="nome" value="{{ d.nome }}" autocomplete="given-name" required>
+  <label for="email">E-mail</label><input id="email" name="email" type="email" value="{{ d.email }}" autocomplete="email" required>
+  <label for="usuario">Usuário (para entrar)</label><input id="usuario" name="usuario" value="{{ d.usuario }}" autocapitalize="none" autocomplete="username" required>
+  <label for="senha">Senha</label><input id="senha" name="senha" type="password" autocomplete="new-password" required>
+  <label style="font-weight:400"><input type="checkbox" name="termos" value="1" style="width:auto"> Li e aceito os <a href="{% url 'prf:termos' %}" target="_blank">termos de uso e a política de privacidade</a>.</label>
+  <button type="submit">Criar conta</button>
+  <p style="text-align:center;margin:14px 0 0"><a href="{% url 'prf:entrar' %}">Já tenho conta</a></p>
+</form></body></html>

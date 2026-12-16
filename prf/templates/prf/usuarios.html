@@ -11,10 +11,13 @@
     <button type="submit">Cadastrar</button>
   </form>
   <div class="card" style="overflow:auto"><h2>Pessoas cadastradas</h2>
-    <table><tr><th>Usuário</th><th>Último uso</th><th>Nova senha</th><th></th></tr>
+    <table><tr><th>Usuário</th><th>Último uso</th>{% if cobranca %}<th>Acesso pago</th>{% endif %}<th>Nova senha</th><th></th></tr>
     {% for u in lista %}<tr id="u{{ u.pk }}">
       <td><b>{{ u.username }}</b>{% if u.first_name %} <small>({{ u.first_name }})</small>{% endif %}<br><small>{% if u.is_staff %}administrador{% else %}estudante{% endif %}{% if not u.is_active %} · desativado{% endif %}</small></td>
       <td><small>{% if u.prf_estado %}{{ u.prf_estado.atualizado|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}</small></td>
+      {% if cobranca %}<td><small>{% if u.is_staff %}livre (admin){% elif u.prf_assinatura and u.prf_assinatura.valido_ate and u.prf_assinatura.valido_ate > agora %}até {{ u.prf_assinatura.valido_ate|date:"d/m/Y" }}{% else %}<b style="color:#8c3328">sem acesso</b>{% endif %}</small>
+        {% if not u.is_staff %}<form method="post" class="row" style="margin-top:4px">{% csrf_token %}<input type="hidden" name="acao" value="liberar"><input type="hidden" name="id" value="{{ u.pk }}"><input name="dias" type="number" min="1" value="{{ dias_plano }}" style="width:70px;min-width:0;flex:0"><button class="alt" title="Somar dias de acesso">+ dias</button></form>
+        <form method="post" style="margin-top:4px">{% csrf_token %}<input type="hidden" name="acao" value="encerrar"><input type="hidden" name="id" value="{{ u.pk }}"><button class="alt" onclick="return confirm('Encerrar o acesso agora?')">Encerrar</button></form>{% endif %}</td>{% endif %}
       <td><form method="post" class="row">{% csrf_token %}<input type="hidden" name="acao" value="senha"><input type="hidden" name="id" value="{{ u.pk }}"><input name="senha" type="password" placeholder="nova senha" required autocomplete="new-password"><button class="alt">Trocar</button></form>{% for m in messages %}{% if m.extra_tags == u.pk|stringformat:"d" %}<div class="msg {{ m.level_tag }}" style="margin:8px 0 0">{{ m }}</div>{% endif %}{% endfor %}</td>
       <td>{% if u != request.user %}<form method="post">{% csrf_token %}<input type="hidden" name="acao" value="ativo"><input type="hidden" name="id" value="{{ u.pk }}"><button class="alt">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button></form>{% endif %}</td>
     </tr>{% endfor %}</table>

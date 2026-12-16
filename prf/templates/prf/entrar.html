@@ -12,4 +12,5 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   <label for="id_password">Senha</label><input id="id_password" name="password" type="password" autocomplete="current-password" required>
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Entrar</button>
+  {% if cadastro_aberto %}<p style="text-align:center;margin:14px 0 0"><a href="{% url 'prf:cadastro' %}" style="color:var(--accent)">Criar conta</a></p>{% endif %}
 </form></body></html>

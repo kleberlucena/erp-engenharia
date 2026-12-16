@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Planos | PRF 2027</title>
+<style>
+.preco{font:700 40px var(--serif);color:var(--accent);margin:4px 0}.preco small{font:400 16px system-ui,sans-serif}
+.status{display:flex;gap:12px;align-items:center}.selo{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.selo.ok{background:#e1ebd6;color:#3f6330}.selo.no{background:#f6dcd6;color:#8c3328}
+ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:17px;margin-top:10px}
+</style></head><body>
+<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
+<main>
+  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+  <div class="card"><div class="status">
+    {% if admin %}<span class="selo ok">Administrador</span><span>Você tem acesso livre ao app.</span>
+    {% elif not ativa %}<span class="selo ok">Liberado</span><span>A cobrança ainda não está ligada: o app está liberado para todos.</span>
+    {% elif tem_acesso %}<span class="selo ok">Ativo</span><span>Acesso até <b>{{ valido_ate|date:"d/m/Y \à\s H:i" }}</b> ({{ dias_restantes }} dia{{ dias_restantes|pluralize }}).</span>
+    {% else %}<span class="selo no">Sem acesso</span><span>{% if valido_ate %}Seu acesso venceu em {{ valido_ate|date:"d/m/Y" }}. Seus dados de estudo continuam guardados.{% else %}Olá, {{ request.user.first_name|default:request.user.username }}! Escolha o plano para começar.{% endif %}</span>{% endif %}
+  </div></div>
+
+  <div class="card">
+    <h2>{{ nome_plano }}</h2>
+    <div class="preco">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>
+    <ul class="lista">
+      <li>Tudo do app: Estudar agora, questões Cebraspe, flashcards, simulados, estatísticas e Blog.</li>
+      <li>Pague com <b>Pix</b> ou <b>cartão</b>. O acesso libera sozinho assim que o pagamento é aprovado.</li>
+      <li>Não é assinatura: nada é cobrado automaticamente. Renovando antes de vencer, os dias se somam.</li>
+    </ul>
+    {% if configurada %}
+    <form method="post" action="{% url 'prf:pagar' %}">{% csrf_token %}
+      <button class="big" type="submit">{% if tem_acesso and not admin %}Renovar por R$ {{ preco|floatformat:2 }}{% else %}Pagar R$ {{ preco|floatformat:2 }}{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'prf:pagamento_verificar' %}" style="margin-top:8px">{% csrf_token %}
+      <button class="alt big" type="submit" style="margin-top:0">Já paguei, verificar</button>
+    </form>
+    {% else %}<div class="msg error">O pagamento ainda não foi configurado. Fale com o administrador.</div>{% endif %}
+    <p class="muted" style="font-size:13px;margin-bottom:0">O pagamento é feito na página do Mercado Pago; este site não vê nem guarda dados do seu cartão.
+      Você pode desistir em até 7 dias da compra e pedir o reembolso. <a href="{% url 'prf:termos' %}" style="color:var(--accent)">Termos de uso e privacidade</a>.</p>
+  </div>
+
+  {% if historico %}<div class="card" style="overflow:auto"><h2>Seus pagamentos</h2>
+    <table><tr><th>Data</th><th>Valor</th><th>Situação</th><th>Dias</th></tr>
+    {% for p in historico %}<tr><td><small>{{ p.criado|date:"d/m/Y H:i" }}</small></td>
+      <td>{% if p.origem == "manual" %}<small>liberação</small>{% else %}R$ {{ p.valor|floatformat:2 }}{% endif %}</td>
+      <td>{{ p.status_pt }}{% if p.metodo %} <small>({{ p.metodo }})</small>{% endif %}</td>
+      <td>{% if p.creditado %}+{{ p.dias }}{% else %}–{% endif %}</td></tr>{% endfor %}
+    </table></div>{% endif %}
+</main></body></html>

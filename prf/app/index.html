@@ -435,7 +435,7 @@ function save(){
 }
 async function push(){
   try{const r=await fetch('api/estado/',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify(S)});
-    if(r.status===401||r.status===403){location.href='entrar/';return}
+    if(r.status===402){location.href='planos/';return}if(r.status===401||r.status===403){location.href='entrar/';return}
     if(!r.ok)throw 0;setSync('✓ salvo')}catch(e){setSync('⚠ sem conexão, salvo só aqui')}
 }
 function setSync(s){SYNC=s;const el=$('sync');if(el)el.textContent=s}
@@ -443,7 +443,7 @@ async function boot(){
   if(MODE==='server'){
     try{
       const r=await fetch('api/estado/',{credentials:'same-origin',headers:{Accept:'application/json'}});
-      if(r.status===401||r.status===403){location.href='entrar/';return}
+      if(r.status===402){location.href='planos/';return}if(r.status===401||r.status===403){location.href='entrar/';return}
       if(!r.ok)throw 0;
       const j=await r.json();USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;
       try{localStorage.setItem('prf-ultimo-usuario',JSON.stringify({u:USER,n:NOME,s:STAFF}))}catch(e){}
@@ -562,7 +562,7 @@ const blogPode=()=>!BLOG.srv||BLOG.edit;
 function blogTalvez(){if(!BLOG.ld||(!BLOG.ok&&Date.now()-BLOG.ld>15000)){BLOG.ld=Date.now();setTimeout(blogCarregar,0)}}
 async function blogApi(met,url,body){
   const r=await fetch(url,{method:met,credentials:'same-origin',headers:Object.assign({Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
-  if(r.status===401){location.href='entrar/';throw new Error('login')}
+  if(r.status===401){location.href='entrar/';throw new Error('login')}if(r.status===402){location.href='planos/';throw new Error('plano')}
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error(j.erro||('erro '+r.status));return j}
 async function blogCarregar(sem){
@@ -652,7 +652,7 @@ function blogUp1(f,linha){return new Promise(res=>{
   const fd=new FormData();fd.append('arquivo',f);const x=new XMLHttpRequest();
   x.open('POST','api/midia/');x.setRequestHeader('X-CSRFToken',decodeURIComponent(cookie('csrftoken')));x.withCredentials=true;
   x.upload.onprogress=e=>{if(e.lengthComputable)linha(Math.round(100*e.loaded/e.total))};
-  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){location.href='entrar/';return}res(x.status<300&&j.midia?{m:j.midia}:{erro:j.erro||('erro '+x.status)})};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){location.href='entrar/';return}if(x.status===402){location.href='planos/';return}res(x.status<300&&j.midia?{m:j.midia}:{erro:j.erro||('erro '+x.status)})};
   x.onerror=()=>res({erro:'sem conexão'});x.send(fd)})}
 async function blogUp(files){
   const box=$('bup');if(!box)return;const L=BLOG.lim;
@@ -716,6 +716,7 @@ function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTM
   ${MENU.map(([g,its])=>`<div class="ug">${g}</div>`+its.map(([id,ic,n])=>`<button role="menuitem" class="ui${page===id?' active':''}${id==='flashcards'?' hl':''}" onclick="menuGo('${id}')">${ico(ic)}<span>${n}${id==='flashcards'&&fcTxt?`<small>${esc(fcTxt)}</small>`:''}</span>${c[id]?`<span class="n">${c[id]}</span>`:''}</button>`).join('')).join('')}
   ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Gerenciar usuários</span></a>`:''}
   <div class="sep"></div><button class="ui" onclick="trocaTema();toggleMenu(true)"><span style="width:21px;text-align:center">${TEMAI[TEMA]}</span><span>${TEMAN[TEMA]} <small class="muted">(toque para trocar)</small></span></button>
+  ${MODE==='server'?`<a class="ui" href="planos/"><span style="width:21px;text-align:center">★</span><span>Meu plano</span></a>`:''}
   ${MODE==='server'?`<a class="ui" href="sair/"><span style="width:21px;text-align:center">⎋</span><span>Sair</span></a>`:''}</nav>`}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu(false)});
 function go(p,o){tmFlush();page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Estado, Midia, Post
+from .models import Assinatura, Estado, Midia, Pagamento, Post
 
 
 @admin.register(Estado)
@@ -21,3 +21,21 @@ class PostAdmin(admin.ModelAdmin):
     list_display = ("titulo", "categoria", "data", "fixo", "autor")
     list_filter = ("categoria", "fixo")
     inlines = [MidiaInline]
+
+
+@admin.register(Assinatura)
+class AssinaturaAdmin(admin.ModelAdmin):
+    list_display = ("user", "valido_ate", "atualizado")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("atualizado",)
+
+
+@admin.register(Pagamento)
+class PagamentoAdmin(admin.ModelAdmin):
+    list_display = ("criado", "user", "origem", "status", "valor", "dias", "creditado", "metodo", "mp_id")
+    list_filter = ("origem", "status", "creditado")
+    search_fields = ("user__username", "user__email", "mp_id", "referencia")
+    readonly_fields = [f.name for f in Pagamento._meta.fields]  # histórico: não se edita, só consulta
+
+    def has_add_permission(self, request):
+        return False  # para liberar alguém na mão, use /prf/usuarios/ (fica registrado)

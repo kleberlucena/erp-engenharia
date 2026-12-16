@@ -69,3 +69,60 @@ class Midia(models.Model):
 
     def __str__(self):
         return self.nome
+
+
+class Assinatura(models.Model):
+    """Até quando a pessoa pode usar o app (plano pago). Uma linha por pessoa."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prf_assinatura")
+    valido_ate = models.DateTimeField("acesso válido até", null=True, blank=True)
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "acesso pago"
+        verbose_name_plural = "acessos pagos"
+
+    def __str__(self):
+        return f"Acesso de {self.user}"
+
+
+class Pagamento(models.Model):
+    """Cada tentativa de pagamento no Mercado Pago e cada liberação manual feita por um administrador."""
+
+    MERCADOPAGO, MANUAL = "mercadopago", "manual"
+    ORIGENS = [(MERCADOPAGO, "Mercado Pago"), (MANUAL, "Liberação manual")]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prf_pagamentos")
+    origem = models.CharField(max_length=20, choices=ORIGENS, default=MERCADOPAGO)
+    referencia = models.CharField(max_length=64, db_index=True)  # external_reference enviada ao Mercado Pago
+    preferencia = models.CharField(max_length=80, blank=True)
+    mp_id = models.CharField("id do pagamento no Mercado Pago", max_length=40, null=True, blank=True, unique=True)
+    status = models.CharField(max_length=30, default="criado")
+    detalhe = models.CharField(max_length=60, blank=True)
+    metodo = models.CharField(max_length=30, blank=True)
+    valor = models.DecimalField(max_digits=8, decimal_places=2)
+    dias = models.PositiveIntegerField(default=30)
+    creditado = models.BooleanField("dias liberados", default=False)
+    aprovado_em = models.DateTimeField(null=True, blank=True)
+    por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    observacao = models.CharField(max_length=200, blank=True)
+    criado = models.DateTimeField(auto_now_add=True)
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-criado"]
+        verbose_name = "pagamento"
+        verbose_name_plural = "pagamentos"
+
+    def __str__(self):
+        return f"{self.user} · {self.get_origem_display()} · {self.status}"
+
+    STATUS_PT = {
+        "criado": "aguardando pagamento", "pending": "pendente", "in_process": "em análise", "authorized": "autorizado",
+        "approved": "aprovado", "rejected": "recusado", "cancelled": "cancelado", "refunded": "reembolsado",
+        "charged_back": "estornado", "in_mediation": "em disputa", "manual": "manual",
+    }
+
+    @property
+    def status_pt(self):
+        return self.STATUS_PT.get(self.status, self.status)

@@ -11,15 +11,16 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
 from django.db.models import Q
 from django.core.exceptions import ValidationError
-from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from django.utils import timezone
 
-from .models import Estado, Midia, Post
+from . import cobranca
+from .models import Assinatura, Estado, Midia, Pagamento, Post
 
 APP_DIR = Path(__file__).resolve().parent / "app"
 LOGIN_URL = reverse_lazy("prf:entrar")
@@ -38,9 +39,35 @@ def _arquivo(nome, tipo):
     return resp
 
 
+def _sem_plano():
+    """Resposta das APIs para quem está logado mas sem plano ativo (o app manda para a tela Planos)."""
+    return JsonResponse({"erro": "plano", "planos": reverse("prf:planos")}, status=402)
+
+
+AVISO_RENOVAR = (
+    '<div id="prf-aviso-plano" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'
+    'background:#3b2c2a;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;'
+    'box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center">'
+    '<span>{texto}</span><a href="{url}" style="color:#f2c79a;font-weight:700">Renovar</a>'
+    '<button onclick="this.parentNode.remove()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">×</button></div>'
+)
+
+
 @ensure_csrf_cookie
 @login_required(login_url=LOGIN_URL)
 def app(request):
+    if not cobranca.tem_acesso(request.user):
+        return redirect("prf:planos")
+    u = request.user
+    if cobranca.ativa() and not (u.is_staff or u.is_superuser):
+        dias = cobranca.dias_restantes(u)
+        if dias <= 5:  # aviso discreto para renovar
+            html = (APP_DIR / "index.html").read_text(encoding="utf-8")
+            texto = "Seu acesso vence hoje." if dias <= 1 else f"Seu acesso vence em {dias} dias."
+            aviso = AVISO_RENOVAR.format(texto=texto, url=reverse("prf:planos"))
+            resp = HttpResponse(html.replace("</body>", aviso + "</body>", 1), content_type="text/html; charset=utf-8")
+            resp["Cache-Control"] = "no-cache"
+            return resp
     return _arquivo("index.html", "text/html; charset=utf-8")
 
 
@@ -67,6 +94,11 @@ class Entrar(LoginView):
     def get_default_redirect_url(self):
         return reverse("prf:app")
 
+    def get_context_data(self, **kw):
+        ctx = super().get_context_data(**kw)
+        ctx["cadastro_aberto"] = cobranca.cadastro_aberto()
+        return ctx
+
 
 def sair(request):
     logout(request)
@@ -77,6 +109,8 @@ def sair(request):
 def estado(request):
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
+    if not cobranca.tem_acesso(request.user):
+        return _sem_plano()
     obj, _ = Estado.objects.get_or_create(user=request.user)
     if request.method == "PUT":
         try:
@@ -93,6 +127,7 @@ def estado(request):
         "usuario": u.get_username(),
         "nome": u.first_name or u.get_username(),
         "staff": u.is_staff,
+        "acesso_ate": (cobranca.validade(u).isoformat() if cobranca.ativa() and cobranca.validade(u) else None),
         "dados": obj.dados or None,
         "atualizado": obj.atualizado.isoformat(),
     })
@@ -134,6 +169,16 @@ def usuarios(request):
                     alvo.set_password(senha)
                     alvo.save()
                     messages.success(request, f"Senha de {alvo.username} alterada.", extra_tags=str(alvo.pk))
+            elif acao == "liberar":
+                try:
+                    dias = max(1, min(3650, int(request.POST.get("dias") or cobranca.dias_plano())))
+                except ValueError:
+                    dias = cobranca.dias_plano()
+                cobranca.liberar_manual(alvo, dias, request.user, request.POST.get("motivo", "").strip()[:200])
+                messages.success(request, f"{alvo.username}: +{dias} dias de acesso.", extra_tags=str(alvo.pk))
+            elif acao == "encerrar":
+                cobranca.liberar_manual(alvo, 0, request.user)
+                messages.success(request, f"Acesso de {alvo.username} encerrado.", extra_tags=str(alvo.pk))
             elif acao == "ativo" and alvo != request.user:
                 alvo.is_active = not alvo.is_active
                 alvo.save()
@@ -142,8 +187,9 @@ def usuarios(request):
             # volta para a linha da pessoa, onde o aviso aparece
             return redirect(f"{reverse('prf:usuarios')}#u{alvo.pk}")
         return redirect("prf:usuarios")
-    lista = User.objects.order_by("username").select_related("prf_estado")
-    return render(request, "prf/usuarios.html", {"lista": lista})
+    lista = User.objects.order_by("username").select_related("prf_estado", "prf_assinatura")
+    return render(request, "prf/usuarios.html", {"lista": lista, "cobranca": cobranca.ativa(),
+                                                  "agora": timezone.now(), "dias_plano": cobranca.dias_plano()})
 
 
 # ===================== Blog (v16) =====================
@@ -218,6 +264,8 @@ def _grava_post(request, p, d):
 def blog(request):
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
+    if not cobranca.tem_acesso(request.user):
+        return _sem_plano()
     if request.method == "POST":
         if not request.user.is_staff:
             return JsonResponse({"erro": "só administradores publicam"}, status=403)
@@ -289,6 +337,8 @@ def midia(request, pk, nome):
     Aceita pedidos por partes (Range), para o vídeo poder avançar e voltar."""
     if not request.user.is_authenticated:
         return redirect(LOGIN_URL)
+    if not cobranca.tem_acesso(request.user):
+        return redirect("prf:planos")
     m = get_object_or_404(Midia, pk=pk)
     mime = m.mime or "application/octet-stream"
     baixar = request.GET.get("baixar") == "1"
@@ -318,3 +368,157 @@ def midia(request, pk, nome):
     resp["X-Content-Type-Options"] = "nosniff"
     resp["Cache-Control"] = "private, max-age=86400"
     return resp
+
+
+# ===================== Cobrança (v18) =====================
+# Plano avulso: paga pelo Mercado Pago e ganha PRF_PLANO_DIAS dias. Ver cobranca.py.
+@login_required(login_url=LOGIN_URL)
+def planos(request):
+    u = request.user
+    hist = Pagamento.objects.filter(user=u).exclude(status="criado", mp_id__isnull=True,
+                                                     criado__lt=timezone.now() - datetime.timedelta(days=2))[:15]
+    return render(request, "prf/planos.html", {
+        "ativa": cobranca.ativa(), "configurada": cobranca.configurada(), "tem_acesso": cobranca.tem_acesso(u),
+        "admin": u.is_staff or u.is_superuser, "valido_ate": cobranca.validade(u),
+        "dias_restantes": cobranca.dias_restantes(u), "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
+        "nome_plano": cobranca.nome_plano(), "historico": hist,
+        "pendente": Pagamento.objects.filter(user=u, origem=Pagamento.MERCADOPAGO, creditado=False,
+                                             criado__gte=timezone.now() - datetime.timedelta(days=3)).exists(),
+    })
+
+
+@require_http_methods(["POST"])
+@login_required(login_url=LOGIN_URL)
+def pagar(request):
+    if not cobranca.configurada():
+        messages.error(request, "O pagamento ainda não foi configurado. Fale com o administrador.")
+        return redirect("prf:planos")
+    try:
+        _, url = cobranca.criar_checkout(request.user, request)
+    except cobranca.ErroMP as e:
+        messages.error(request, f"Não foi possível abrir o pagamento agora ({e}). Tente de novo em instantes.")
+        return redirect("prf:planos")
+    return redirect(url)
+
+
+def _verificar_pedidos(user):
+    """Consulta no Mercado Pago os pedidos recentes ainda não liberados. Devolve quantos foram aprovados agora."""
+    novos = 0
+    refs = (Pagamento.objects.filter(user=user, origem=Pagamento.MERCADOPAGO, creditado=False,
+                                     criado__gte=timezone.now() - datetime.timedelta(days=7))
+            .values_list("referencia", flat=True).distinct()[:10])
+    for ref in refs:
+        for info in cobranca.buscar_por_referencia(ref):
+            antes = Pagamento.objects.filter(mp_id=str(info.get("id")), creditado=True).exists()
+            p = cobranca.processar(info)
+            if p and p.creditado and not antes:
+                novos += 1
+    return novos
+
+
+@login_required(login_url=LOGIN_URL)
+def pagamento_retorno(request):
+    """Para onde o Mercado Pago devolve a pessoa depois de pagar. Confere o pagamento direto na API."""
+    mp_id = request.GET.get("payment_id") or request.GET.get("collection_id")
+    if mp_id and mp_id != "null" and cobranca.configurada():
+        try:
+            info = cobranca.consultar_pagamento(mp_id)
+            ref = str(info.get("external_reference") or "")
+            if Pagamento.objects.filter(referencia=ref, user=request.user).exists():
+                p = cobranca.processar(info)
+                if p and p.creditado:
+                    messages.success(request, "Pagamento aprovado! Seu acesso está liberado.")
+                elif info.get("status") in {"pending", "in_process", "authorized"}:
+                    messages.info(request, "Pagamento recebido e ainda em processamento. Assim que for aprovado, o acesso libera sozinho.")
+                elif info.get("status") == "rejected":
+                    messages.error(request, "O pagamento foi recusado. Você pode tentar de novo com outro meio.")
+        except cobranca.ErroMP:
+            messages.info(request, "Ainda não conseguimos confirmar o pagamento. Use o botão \"Já paguei, verificar\".")
+    elif request.GET.get("status") in {"failure", "rejected"}:
+        messages.error(request, "O pagamento não foi concluído.")
+    if cobranca.tem_acesso(request.user) and request.GET.get("status") == "approved":
+        return redirect("prf:app")
+    return redirect("prf:planos")
+
+
+@require_http_methods(["POST"])
+@login_required(login_url=LOGIN_URL)
+def pagamento_verificar(request):
+    if not cobranca.configurada():
+        return redirect("prf:planos")
+    try:
+        n = _verificar_pedidos(request.user)
+    except cobranca.ErroMP:
+        messages.error(request, "Não foi possível consultar o Mercado Pago agora. Tente de novo em instantes.")
+        return redirect("prf:planos")
+    if n:
+        messages.success(request, "Pagamento confirmado! Seu acesso está liberado.")
+    else:
+        messages.info(request, "Nenhum pagamento aprovado encontrado ainda. Pix costuma cair em segundos; cartão pode levar alguns minutos.")
+    return redirect("prf:planos")
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def pagamento_webhook(request):
+    """Aviso automático do Mercado Pago. Só aceita avisos assinados; o conteúdo é sempre conferido na API."""
+    segredo = cobranca.conf("PRF_MP_WEBHOOK_SECRET")
+    if not segredo or not cobranca.configurada():
+        return JsonResponse({"erro": "webhook não configurado"}, status=503)
+    corpo = _json(request) or {}
+    data_id = request.GET.get("data.id") or str((corpo.get("data") or {}).get("id") or "")
+    tipo = request.GET.get("type") or request.GET.get("topic") or corpo.get("type") or ""
+    if not cobranca.assinatura_valida(request.headers.get("x-signature"), request.headers.get("x-request-id"),
+                                      request.GET.get("data.id"), segredo):
+        return JsonResponse({"erro": "assinatura inválida"}, status=401)
+    if tipo != "payment" or not data_id:
+        return JsonResponse({"ok": True, "ignorado": True})
+    try:
+        cobranca.processar(cobranca.consultar_pagamento(data_id))
+    except cobranca.ErroMP:
+        return JsonResponse({"erro": "falha ao consultar"}, status=502)  # o Mercado Pago tenta de novo depois
+    return JsonResponse({"ok": True})
+
+
+def cadastro(request):
+    """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois vai direto para Planos."""
+    from django.contrib.auth import login
+    from django.contrib.auth.models import Group
+
+    if not cobranca.cadastro_aberto():
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect("prf:planos")
+    erros, dados = [], {}
+    if request.method == "POST":
+        dados = {k: request.POST.get(k, "").strip() for k in ("nome", "usuario", "email")}
+        dados["usuario"] = dados["usuario"].lower()
+        senha = request.POST.get("senha", "")
+        if not re.fullmatch(r"[\w.@+-]{3,150}", dados["usuario"]):
+            erros.append("Usuário deve ter ao menos 3 caracteres (letras, números, . _ -).")
+        elif User.objects.filter(username__iexact=dados["usuario"]).exists():
+            erros.append("Esse usuário já existe. Escolha outro.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", dados["email"]):
+            erros.append("Informe um e-mail válido.")
+        elif User.objects.filter(email__iexact=dados["email"]).exists():
+            erros.append("Já existe uma conta com esse e-mail.")
+        if request.POST.get("termos") != "1":
+            erros.append("É preciso aceitar os termos de uso.")
+        novo = User(username=dados["usuario"], first_name=dados["nome"][:150], email=dados["email"])
+        if not erros:
+            try:
+                validate_password(senha, novo)
+            except ValidationError as e:
+                erros.extend(e.messages)
+        if not erros:
+            novo.set_password(senha)
+            novo.save()
+            grupo, _ = Group.objects.get_or_create(name="PRF assinantes")
+            novo.groups.add(grupo)
+            login(request, novo, backend="django.contrib.auth.backends.ModelBackend")
+            return redirect("prf:planos")
+    return render(request, "prf/cadastro.html", {"erros": erros, "d": dados})
+
+
+def termos(request):
+    return render(request, "prf/termos.html", {"preco": cobranca.preco(), "dias": cobranca.dias_plano()})
