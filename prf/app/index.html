@@ -75,10 +75,11 @@ input[type=number]{width:90px}
 .bar .track{flex:1;height:14px;background:var(--track);border-radius:999px;overflow:hidden}
 .bar .fill{height:100%;border-radius:999px}
 .bar .val{width:70px;text-align:right;font-size:13px}
+.drop{border:2px dashed var(--line2);border-radius:14px;padding:18px;text-align:center;background:var(--surface2);transition:.15s;cursor:pointer;margin:6px 0 10px}.drop.on{border-color:var(--accent);background:var(--accent-soft)}.drop b{color:var(--accent)}
 .note{background:color-mix(in srgb,var(--gold) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:12px;padding:10px 14px;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 svg text{font:12px system-ui;fill:var(--muted)}
-main{max-width:1100px;margin:0 auto;padding:22px 16px 100px}
+main{max-width:1100px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
 .topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--top) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 .topbar .back{background:transparent;color:var(--accent);font-size:15px;padding:8px 10px;border-radius:10px}
 .topbar .back:hover{background:var(--accent-soft)}
@@ -88,15 +89,30 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px 100px}
 .topbar .sub{color:var(--muted);font-size:13px}
 .topbar .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
 .topbar .who small{color:var(--muted)}.topbar .who a{color:var(--accent);text-decoration:none;font-weight:600}
-.topbar .tema svg{width:18px;height:18px}
-.tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.topbar .tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
 @media(max-width:600px){.topbar .who small{display:none}.topbar .sub{display:none}}
-.tabbar{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--top) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.tabbar button{background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:500;padding:4px 6px;gap:2px;position:relative;flex:1;max-width:120px}
-.tabbar button.active{color:var(--accent);font-weight:700}
-.tabbar svg{width:24px;height:24px}
+/* v13: menu do usuário (substitui a barra inferior) */
+.topbar .ubtn{background:var(--surface2);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;position:relative}
+.topbar .ubtn .av{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.topbar .ubtn .car{font-size:10px;opacity:.7}
+.topbar .ubtn .dot{position:absolute;top:-3px;right:-3px;background:var(--bad);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px}
+.topbar.prf .ubtn{background:rgba(255,255,255,.14);color:#fff}.topbar.prf .ubtn .av{background:var(--prf-y);color:#0b2a5c}
+.umask{position:fixed;inset:0;z-index:20;background:rgba(30,20,10,.28)}
+.umenu{position:fixed;z-index:21;top:calc(58px + env(safe-area-inset-top));right:10px;width:min(330px,calc(100vw - 20px));max-height:calc(100vh - 80px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(40,25,15,.25);padding:8px;animation:umIn .16s ease-out}
+@keyframes umIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.umenu .uh{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.umenu .uh .av{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
+.umenu .uh b{font-family:var(--serif);font-size:17px;display:block}.umenu .uh small{color:var(--muted)}
+.umenu .ug{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:8px 10px 2px;font-weight:700}
+.umenu .ui{display:flex;align-items:center;gap:11px;width:100%;background:transparent;color:var(--ink);border-radius:11px;padding:9px 10px;font-size:15px;font-weight:500;text-align:left;text-decoration:none}
+.umenu .ui:hover{background:var(--accent-soft)}
+.umenu .ui.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.umenu .ui svg{width:21px;height:21px;flex:none;color:var(--accent)}
+.umenu .ui .n{margin-left:auto;background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700}
+.umenu .ui.hl{border:1.5px solid var(--accent)}
+.umenu .ui.hl small{color:var(--muted);font-weight:400;font-size:12px;display:block}
+.umenu .sep{border-top:1px solid var(--line);margin:6px 0}
 .badge{background:var(--bad);color:#fff;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700}
-.tabbar .badge{position:absolute;top:0;right:22%}
 .hero{border-radius:22px;overflow:hidden;position:relative;margin-bottom:14px;background:#3a2a22;box-shadow:var(--shadow)}
 .hero svg{display:block;width:100%;height:auto}
 .hero .txt{position:absolute;left:24px;top:20px;right:40%}
@@ -221,12 +237,36 @@ label.block select{display:block;margin-top:4px}
 .hero2 .cta .g{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28)}
 .hero2 .wmk{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:min(46vw,300px);opacity:.10;pointer-events:none}
 @media(min-width:1132px){.hero2{margin-left:calc(534px - 50vw);margin-right:calc(534px - 50vw);padding-left:calc(50vw - 534px);padding-right:calc(50vw - 534px)}}
+
+/* ---------- v12: flashcards ---------- */
+.fcbtn{margin-top:10px}
+.fccard{perspective:1200px;margin:6px 0 14px}
+.fcin{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px 22px 18px;min-height:220px;display:flex;flex-direction:column;gap:12px;animation:pop .3s ease both}
+.fcin.verso{border-top:4px solid var(--accent)}
+.fcin .lado{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fcin .fr{font-family:var(--serif);font-size:19px;line-height:1.55;white-space:pre-wrap}
+.fcin .vs{white-space:pre-wrap;line-height:1.6}
+.fcin .vs.mini{font-size:14px;color:var(--muted);border-bottom:1px dashed var(--line2);padding-bottom:10px}
+.fcst{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.fcst b{color:var(--ink)}
+.fcl{padding:12px 0;border-bottom:1px solid var(--line)}.fcl:last-child{border:0}
+.fcl .fr{font-family:var(--serif);font-size:16px;line-height:1.5;margin:4px 0}
+.fcl details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+.due{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.due.hj{background:color-mix(in srgb,var(--bad) 16%,var(--surface));color:var(--bad)}
+.due.fu{background:var(--surface2);color:var(--muted)}
+.fcform label{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.fcform textarea{min-height:90px;width:100%;color:var(--ink);font-size:15px}
+.fcform select{width:100%;color:var(--ink)}
+.fcres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fcres button{padding:14px 10px;font-size:16px}
+.fcres small{display:block;font-weight:500;font-size:12px;opacity:.9;color:inherit}
 </style>
 </head>
 <body>
 <header class="topbar" id="top"></header>
 <main id="main"></main>
-<nav class="tabbar" id="tabs"></nav>
+<div id="umenu"></div>
 <script>
 /* ===================== DADOS DO EDITAL ===================== */
 const D=[{"n": "Português", "t": ["Interpretação de textos", "Tipos e gêneros textuais", "Ortografia", "Coesão, referenciação, conectores e verbos", "Classes de palavras, coordenação e subordinação", "Pontuação", "Concordância", "Regência e crase", "Colocação pronominal", "Reescrita e semântica", "Correspondência oficial"], "p": 5}, {"n": "Raciocínio Lógico", "t": ["Equações e sistemas", "Funções e gráficos", "Razão, proporção e regra de três", "Porcentagem", "Sequências, PA e PG", "Contagem e probabilidade", "Estatística, médias e desvios", "Conjuntos", "Escalas, figuras, projeções e cortes", "Áreas, volumes e estimativas"], "p": 3}, {"n": "Informática", "t": ["Internet e intranet", "Navegação, e-mail, busca e colaboração", "Windows", "Acesso remoto, arquivos e multimídia", "IoT, Big Data e IA", "Malware, phishing, antivírus, firewall e VPN", "Computação em nuvem"], "p": 3}, {"n": "Física", "t": ["Cinemática escalar e vetorial", "Movimento circular", "Leis de Newton", "Trabalho e potência", "Energia, atrito e conservação", "Impulso e quantidade de movimento", "Colisões"], "p": 3}, {"n": "Ética e Cidadania", "t": ["Ética, moral, princípios e valores", "Integridade e função pública", "CF art. 37 e Lei 8.112 art. 116 IX", "Decreto 9.203/2017", "Decretos 1.171/1994 e 6.029/2007", "Código de Conduta da Alta Administração", "LAI e Decreto 7.724/2012", "Conflito de interesses e nepotismo"], "p": 2}, {"n": "Geopolítica", "t": ["Nação, território e organização do Estado", "Divisão interregional do trabalho", "Urbanização e metrópoles", "População e migração", "Indústria e agricultura", "Transportes e infraestrutura", "Internacionalização da economia", "Gestão ambiental", "Biomas e ecossistemas"], "p": 2}, {"n": "Língua Estrangeira", "t": ["Interpretação de textos (inglês ou espanhol)", "Gramática aplicada à compreensão"], "p": 2}, {"n": "Legislação de Trânsito", "t": ["CTB: disposições e Sistema Nacional de Trânsito", "Circulação e conduta", "Pedestres, educação e sinalização", "Veículos, registro e licenciamento", "Habilitação", "Infrações", "Penalidades e medidas administrativas", "Processo administrativo", "Crimes de trânsito", "Demais capítulos do CTB", "Lei 5.970/1973", "CONTRAN 04/1998", "CONTRAN 14/1998", "CONTRAN 24/1998", "CONTRAN 36/1998", "CONTRAN 92/1998", "CONTRAN 110/2000", "CONTRAN 160/2004", "CONTRAN 210/2011", "CONTRAN 211/2006", "CONTRAN 216/2006", "CONTRAN 227/2007", "CONTRAN 253/2007", "CONTRAN 254/2007", "CONTRAN 268/2008", "CONTRAN 290/2008", "CONTRAN 292/2008", "CONTRAN 349/2010", "CONTRAN 360/2010", "CONTRAN 432/2013", "CONTRAN 441/2013", "CONTRAN 453/2013", "CONTRAN 471/2013", "CONTRAN 508/2014", "CONTRAN 520/2015", "CONTRAN 525/2015", "CONTRAN 552/2015", "CONTRAN 561/2015", "CONTRAN 619/2016", "CONTRAN 667/2017", "CONTRAN 723/2018", "CONTRAN 735/2018", "CONTRAN 740/2018", "CONTRAN 780/2019", "CONTRAN 789/2020", "CONTRAN 798/2020", "CONTRAN 803/2020", "CONTRAN 806/2020", "CONTRAN 809/2020", "CONTRAN 810/2020"], "p": 5}, {"n": "Direito Administrativo", "t": ["Organização administrativa", "Atos administrativos", "Agentes públicos e Lei 8.112/1990", "Carreira PRF: Lei 9.654/1998, 12.855/2013, 13.712/2018 e Decreto 8.282/2014", "Poderes administrativos", "Licitação e contratação direta", "Controle administrativo, judicial e legislativo", "Responsabilidade civil do Estado", "Regime jurídico-administrativo e princípios"], "p": 4}, {"n": "Direito Constitucional", "t": ["Poder constituinte e emendas", "Direitos e deveres fundamentais", "Direitos sociais, nacionalidade e políticos", "Garantias e remédios constitucionais", "Poder Executivo e competências da União", "Forças Armadas e segurança pública; atribuições PRF", "Ordem social, seguridade, ambiente e família"], "p": 4}, {"n": "Direito Penal", "t": ["Princípios e aplicação da lei penal no tempo e espaço", "Tipicidade, dolo, culpa e erro de tipo", "Consumação, tentativa, crime impossível e punibilidade", "Ilicitude e excesso", "Culpabilidade, imputabilidade e erro de proibição", "Crimes contra a pessoa", "Crimes contra o patrimônio", "Crimes contra a dignidade sexual e incolumidade pública", "Crimes contra a fé pública", "Crimes contra a Administração Pública"], "p": 4}, {"n": "Direito Processual Penal", "t": ["Ação penal", "TCO e atos processuais", "Provas, preservação do local, ônus e provas ilícitas", "Meios de prova", "Busca e apreensão", "Prisões e mandados", "Flagrante", "Identificação criminal", "Diligências investigatórias"], "p": 4}, {"n": "Legislação Especial", "t": ["Leis 5.553/1968 e 12.037/2009", "ECA", "Crimes hediondos", "Decreto 1.655/1995 e art. 47 do Decreto 9.662/2019", "Lei 9.099/1995", "Tortura", "Crimes ambientais (capítulos III e V)", "Desarmamento (capítulo IV)", "Drogas", "Organizações criminosas", "SUSP", "Abuso de autoridade"], "p": 5}, {"n": "Direitos Humanos", "t": ["Direitos humanos na CF e tratados", "Declaração Universal dos Direitos Humanos", "Convenção Americana sobre Direitos Humanos"], "p": 3}];
@@ -339,7 +379,7 @@ const QB=[
 
 /* ===================== ESTADO ===================== */
 const KEY='prf-central-v2';
-const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{},lotes:[],sess:[],qcfg:null,qn:{}});
+const blank=()=>({cfg:{exam:'',metaH:15,w:W0.slice()},topics:{},logs:[],sims:[],qa:{},rev:{},myq:[],red:[],plan:{},lotes:[],sess:[],qcfg:null,qn:{},fc:[]});
 let S=blank();
 function migrate(){ // aproveita o progresso da página antiga (prf90-v1), se existir
   try{const o=JSON.parse(localStorage.getItem('prf90-v1')||'null');if(!o)return;
@@ -467,18 +507,38 @@ const IC={
  lista:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
  livro:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7"/>',
  pena:'<path d="M20 4c-6 0-11 4-12 11l-3 5"/><path d="M8 15c5 0 9-3 10-8"/>',
+ fc:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M7 12h6"/>',
  ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
 };
 const ico=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${c}">${IC[n]}</svg>`;
-const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup'};
-const TABS=[['inicio','home','Início'],['agora','alvo','Estudar'],['registrar','lapis','Registrar'],['questoes','check','Questões'],['stats','graf','Números']];
+const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup'};
+/* v13: o menu do usuário (toque no nome, canto superior direito) leva a todas as telas */
+const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões CESPE'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
+ ['Acompanhar',[['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['edital','lista','Edital verticalizado'],['diario','livro','Diário'],['discursiva','pena','Discursiva']]],
+ ['Conta',[['ajustes','ajuste','Ajustes e backup']]]];
+let UMOPEN=false;
+const primNome=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p.charAt(0).toLocaleUpperCase('pt-BR')+p.slice(1).toLocaleLowerCase('pt-BR')};
+function menuCnt(){let fc=0,rv=0;try{fc=fcDue().length}catch(e){}try{rv=reviews().filter(r=>r.d<=today()).length}catch(e){}return{flashcards:fc,revisoes:rv}}
+function uBtn(){const nm=USER?(NOME||USER):'Menu',c=menuCnt(),t=c.flashcards+c.revisoes;
+  return `<button class="ubtn" aria-haspopup="true" aria-expanded="${UMOPEN}" onclick="toggleMenu()" title="Abrir menu"><span class="av">${USER?esc(nm.charAt(0).toUpperCase()):'☰'}</span><b>${esc(USER||'Menu')}</b><span class="car">▼</span>${t?`<span class="dot">${t}</span>`:''}</button>`}
+function toggleMenu(f){UMOPEN=f===undefined?!UMOPEN:f;drawMenu();const b=document.querySelector('.ubtn');if(b)b.setAttribute('aria-expanded',UMOPEN)}
+function menuGo(p){UMOPEN=false;drawMenu();go(p)}
+function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTML='';return}
+  const c=menuCnt(),fcTxt=(()=>{try{return fcHojeTxt()}catch(e){return ''}})();
+  box.innerHTML=`<div class="umask" onclick="toggleMenu(false)"></div><nav class="umenu" role="menu">
+  <div class="uh"><span class="av">${USER?esc((NOME||USER).charAt(0).toUpperCase()):'★'}</span><div><b>${USER?esc(NOME||USER):'PRF 2027'}</b><small>${USER?'@'+esc(USER)+(SYNC?' · '+esc(SYNC):''):'Dados só neste navegador'}</small></div></div>
+  ${MENU.map(([g,its])=>`<div class="ug">${g}</div>`+its.map(([id,ic,n])=>`<button role="menuitem" class="ui${page===id?' active':''}${id==='flashcards'?' hl':''}" onclick="menuGo('${id}')">${ico(ic)}<span>${n}${id==='flashcards'&&fcTxt?`<small>${esc(fcTxt)}</small>`:''}</span>${c[id]?`<span class="n">${c[id]}</span>`:''}</button>`).join('')).join('')}
+  ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Gerenciar usuários</span></a>`:''}
+  <div class="sep"></div><button class="ui" onclick="trocaTema();toggleMenu(true)"><span style="width:21px;text-align:center">${TEMAI[TEMA]}</span><span>${TEMAN[TEMA]} <small class="muted">(toque para trocar)</small></span></button>
+  ${MODE==='server'?`<a class="ui" href="sair/"><span style="width:21px;text-align:center">⎋</span><span>Sair</span></a>`:''}</nav>`}
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu(false)});
 function go(p,o){page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui={};render()});
 function render(){
-  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small> <b>${esc(USER)}</b>${MODE==='server'?` <a href="sair/">Sair</a>`:''}`:''}<button class="tema" title="Ajustes" aria-label="Ajustes" onclick="go('ajustes')">${ico('ajuste')}</button><button class="tema" title="${TEMAN[TEMA]} (toque para trocar)" onclick="trocaTema()">${TEMAI[TEMA]}</button></span>`;
-  $('tabs').innerHTML=TABS.map(([id,ic,n])=>`<button class="${page===id?'active':''}" onclick="go('${id}')">${ico(ic)}${n}</button>`).join('');
+  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small>`:''}${uBtn()}</span>`;
+  UMOPEN=false;drawMenu();
   const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
-  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes}[page])();
+  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash}[page])();
   updOnde();const _nb=document.querySelector('.board');if(_nb){const w=_nb.parentElement;if(_prev!=null)w.scrollLeft=_prev;else{const c=_nb.querySelector('.col.today');if(c)w.scrollLeft=Math.max(0,c.offsetLeft-_nb.offsetLeft-8)}}
 }
 function streak(){
@@ -536,6 +596,7 @@ function pInicio(){
   const T_=[
    ['registrar','lapis','#6b7f4e','Registrar estudo','Tempo, assuntos e acertos'],
    ['questoes','check','#c96442','Questões CESPE',qn+' inéditos · '+qrev+' para revisar',qrev],
+   ['flashcards','fc','#4a6a8c','Flashcards',fcHojeTxt(),fcDue().length],
    ['simulados','crono','#7a5c7e','Simulados',last?'Último: '+simScore(last).net+' pts líquidos':'Lance seu primeiro'],
    ['stats','graf','#4f7a7a','Estatísticas','Onde você perde pontos'],
    ['revisoes','rev','#a8463a','Revisões',due?due+' para hoje':'Nada vencido',due],
@@ -543,7 +604,7 @@ function pInicio(){
    ['diario','livro','#7a6a58','Diário','Tudo que você já estudou'],
    ['discursiva','pena','#a65d6e','Discursiva','Temas, notas e correções'],
    ['ajustes','ajuste','#5e5a52','Ajustes e backup','Data da prova, metas e backup']];
-  return `<section class="hero2"><div class="in">${EMB.replace('<svg ','<svg class="wmk" ')}<span class="kick">★ Rumo à aprovação</span><h1>${greet}, <span>${NOME?esc(NOME.charAt(0).toUpperCase()+NOME.slice(1)):'futuro PRF'}</span>.</h1><p>${esc(exam)}</p>
+  return `<section class="hero2"><div class="in">${EMB.replace('<svg ','<svg class="wmk" ')}<span class="kick">★ Rumo à aprovação</span><h1>${greet}, <span>${NOME?esc(primNome(NOME)):'futuro PRF'}</span>.</h1><p>${esc(exam)}</p>
   <div class="cta"><button class="y" onclick="go('agora')">Estudar agora →</button><button class="g" onclick="go('questoes')">Resolver questões</button></div></div></section>
   <div class="chips"><div class="chip"><b>${(wm/60).toFixed(1)}h</b><small>de ${S.cfg.metaH}h na semana</small></div><div class="chip"><b>${st} 🔥</b><small>dia(s) seguidos</small></div><div class="chip"><b>${due}</b><small>revisões hoje</small></div></div>
   <div class="tiles"><button class="tile main" onclick="go('agora')">${ico('alvo')}<div><b>Estudar agora</b><small>${top?'Próximo: '+esc(top.t)+' · '+D[top.i].n:'Veja suas prioridades'}</small></div><span class="go">Começar →</span></button>
@@ -871,7 +932,7 @@ function qCaderno(){
   if(!pool.length)return h+'<div class="card"><p class="muted">Nenhuma questão com esse filtro.</p></div>';
   h+=`<div class="card">${pool.slice(0,lim).map(q=>{const n=notaOf(q.id);return `<div class="cq"><div class="qhead"><span class="qwhere"><b>${D[q.i].n}</b> · ${esc(D[q.i].t[q.j]||'')}</span><span class="qbadges">${seloOrig(q)}${selo(q.id)}</span></div>
     <div class="qt">${esc(q.q)}</div>${n?`<div class="ntxt">📝 ${esc(n)}</div>`:''}
-    <details><summary>Gabarito, explicação e anotações</summary><div class="ans blank"><div class="gab">Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(q.id,{selo:false})}${ondeEstudar(q)}</div>${notaBox(q.id)}</details></div>`}).join('')}
+    <details><summary>Gabarito, explicação e anotações</summary><div class="ans blank"><div class="gab">Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(q.id,{selo:false})}${ondeEstudar(q)}${fcBtn(q.id)}</div>${notaBox(q.id)}</details></div>`}).join('')}
   ${pool.length>lim?`<p style="text-align:center"><button class="alt" onclick="ui.lim=${lim+30};render()">Mostrar mais (${pool.length-lim} restantes)</button></p>`:''}</div>`;
   return h;
 }
@@ -957,7 +1018,7 @@ function qBat(){
   <progress value="${BAT.k}" max="${tot}"></progress>
   <div class="card"><div class="qhead"><span class="qwhere"><b>${D[q.i].n}</b> · ${esc(D[q.i].t[q.j]||'')}</span>${seloOrig(q)}</div>${BAT.shown?'':histLinha(id)}<div class="q">${esc(q.q)}</div>`;
   if(BAT.shown){const ok=r!=='B'&&r===q.g;
-    h+=`<div class="cheer ans ${r==='B'?'blank':ok?'ok':'no'}"><div class="gab"><b>${r==='B'?'Em branco.':ok?'Acertou! +1':'Errou. −1'}</b> Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(id,{selo:false,agora:true})}${ondeEstudar(q)}</div>
+    h+=`<div class="cheer ans ${r==='B'?'blank':ok?'ok':'no'}"><div class="gab"><b>${r==='B'?'Em branco.':ok?'Acertou! +1':'Errou. −1'}</b> Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(id,{selo:false,agora:true})}${ondeEstudar(q)}${fcBtn(id)}</div>
     <p><button onclick="batProx()">${BAT.k+1<tot?'Próximo item →':'Ver resultado'}</button></p>`}
   else h+=`<div class="row"><button class="okb" style="min-width:110px" onclick="batResp('C')">Certo</button><button class="badb" style="min-width:110px" onclick="batResp('E')">Errado</button><button class="alt" onclick="batResp('B')">Em branco</button></div>`;
   return h+notaBox(id)+`</div><p class="muted">Atalhos: C = certo, E = errado, B = branco, Enter = próximo (fora do campo de anotações).</p>`;
@@ -977,7 +1038,7 @@ function qFim(){
   <p class="muted">${net/n>=.6?'Ótimo nível para a prova. Continue revisando os erros.':net/n>=.3?'No caminho. Revise os erros abaixo antes de seguir.':'Este assunto merece teoria antes de mais questões. Releia o material e refaça os erros.'}</p>
   ${BAT.blk?`<div class="note" style="margin-bottom:10px">✓ Contou no quadro: bloco ${BAT.blk.k+1} de ${fmtD(BAT.blk.d)} (${D[+BAT.f].n}). <button class="ghost" onclick="go('agora')">Voltar ao quadro</button></div>`:''}
   <div class="row" style="justify-content:center">${errs.length?`<button class="badb" onclick="refazErros()">Refazer os ${errs.length} que errei</button>`:''}<button onclick="go('questoes',{f:'${BAT.f}',j:'${BAT.j??''}'})">Nova bateria</button>${BAT.blk?'':`<button class="alt" onclick="go('registrar',{i:${BAT.f===''?0:+BAT.f}})">Registrar no diário</button>`}</div></div>
-  ${errs.length?`<div class="card"><h2>Revise o que errou</h2>${errs.map(id=>{const q=Q[id],r=BAT.res[id];return `<div class="cq"><div class="qhead"><span class="qwhere"><b>${D[q.i].n}</b> · ${esc(D[q.i].t[q.j]||'')}</span><span class="qbadges">${seloOrig(q)}${selo(id)}</span></div><div class="qt">${esc(q.q)}</div><small>Você: <b class="poor">${r==='C'?'Certo':r==='E'?'Errado':'Branco'}</b> · Gabarito: <b class="good">${q.g==='C'?'Certo':'Errado'}</b>${q.tipo?' · '+esc(q.tipo):''}</small><p class="why">${esc(q.why||'')}</p>${ondeEstudar(q)}${notaBox(id)}</div>`}).join('')}</div>`:''}`;
+  ${errs.length?`<div class="card"><h2>Revise o que errou</h2>${errs.map(id=>{const q=Q[id],r=BAT.res[id];return `<div class="cq"><div class="qhead"><span class="qwhere"><b>${D[q.i].n}</b> · ${esc(D[q.i].t[q.j]||'')}</span><span class="qbadges">${seloOrig(q)}${selo(id)}</span></div><div class="qt">${esc(q.q)}</div><small>Você: <b class="poor">${r==='C'?'Certo':r==='E'?'Errado':'Branco'}</b> · Gabarito: <b class="good">${q.g==='C'?'Certo':'Errado'}</b>${q.tipo?' · '+esc(q.tipo):''}</small><p class="why">${esc(q.why||'')}</p>${ondeEstudar(q)}${fcBtn(id)}${notaBox(id)}</div>`}).join('')}</div>`:''}`;
 }
 function refazErros(){const Q=QX(),ids=BAT.ids.filter(id=>BAT.res[id]!=null&&BAT.res[id]!==Q[id].g);BAT={ids,k:0,res:{},f:BAT.f,j:BAT.j,modo:'revisar',prova:false,shown:false,blk:BAT.blk?{...BAT.blk,t0:Date.now()}:null};go('questoes',{v:'bat'})}
 
@@ -1014,10 +1075,10 @@ function achaAssunto(i,x){
   T_.forEach((t,k)=>{const s=t.split(' ').filter(p=>w.has(p)).length;if(s>bs){bs=s;best=k}});return bs?best:null;
 }
 function gab(g){const s=norm(g);if(g===true||s==='c'||s==='certo'||s==='v'||s==='verdadeiro')return'C';if(g===false||s==='e'||s==='errado'||s==='f'||s==='falso')return'E';return null}
-function lerLotes(txt){
+function lerLotes(txt,seen){
   let x;try{x=JSON.parse(txt.trim().replace(/^```(json)?/,'').replace(/```$/,''))}catch(e){throw 'Não consegui ler o JSON: '+e.message}
   const arr=Array.isArray(x)?(x.length&&(x[0].itens||x[0].questoes)?x:[{itens:x}]):[x];
-  const ja=new Set(allQ().map(q=>norm(q.q))),ex={};S.myq.forEach(q=>ex[norm(q.q)]=q.id);
+  const ja=seen||new Set(allQ().map(q=>norm(q.q))),ex={};S.myq.forEach(q=>ex[norm(q.q)]=q.id);
   return arr.map((L,n)=>{
     const itens=L.itens||L.questoes||[];if(!Array.isArray(itens)||!itens.length)throw `O lote ${n+1} não tem "itens".`;
     const i=achaMateria(L.materia??L.disciplina),j=achaAssunto(i,L.assunto);
@@ -1030,13 +1091,29 @@ function lerLotes(txt){
     return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,upd,dup,inval};
   });
 }
-async function impArquivo(el){let t=[];for(const f of el.files)t.push(await f.text());try{IMP=t.flatMap(lerLotes);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
-function impTexto(){try{IMP=lerLotes($('impt').value);ui.erro=''}catch(e){IMP=null;ui.erro=String(e)}render()}
+let IMPERR=[];
+function impSync(){(IMP||[]).forEach((L,n)=>{const a=$('ij'+n),b=$('in'+n),c=$('ii'+n);if(c)L.i=+c.value;if(a)L.j=+a.value;if(b)L.nome=b.value})}
+function impSeen(){const ja=new Set(allQ().map(q=>norm(q.q)));(IMP||[]).forEach(L=>L.its.forEach(x=>ja.add(norm(x.q))));return ja}
+async function impArquivo(el){const fs=[...el.files];el.value='';impArquivos(fs)}
+async function impArquivos(fs){
+  fs=fs.filter(f=>/\.(json|txt)$/i.test(f.name)||/json|text/.test(f.type));if(!fs.length){ui.erro='Nenhum arquivo .json encontrado.';render();return}
+  if(!IMP)IMPERR=[];impSync();IMP=IMP||[];ui.erro='';const seen=impSeen(),ja=new Set(IMP.map(L=>L.arq));
+  for(let k=0;k<fs.length;k++){const f=fs[k];ui.lendo=`Lendo ${k+1} de ${fs.length}: ${f.name}`;render();
+    if(ja.has(f.name)){IMPERR.push({arq:f.name,erro:'Arquivo já está na lista abaixo.'});continue}
+    try{const ls=lerLotes(await f.text(),seen);ls.forEach((L,m)=>{L.arq=f.name+(ls.length>1?` (lote ${m+1})`:'')});IMP.push(...ls);ja.add(f.name)}
+    catch(e){IMPERR.push({arq:f.name,erro:String(e)})}
+    await new Promise(r=>setTimeout(r,0))}
+  ui.lendo='';if(!IMP.length)IMP=null;render()}
+function impSoltar(e){e.preventDefault();e.currentTarget.classList.remove('on');impArquivos([...e.dataTransfer.files])}
+function impTira(n){impSync();IMP.splice(n,1);if(!IMP.length)IMP=null;render()}
+function impCancela(){IMP=null;IMPERR=[];render()}
+function impTexto(){impSync();try{const ls=lerLotes($('impt').value,impSeen());ls.forEach(L=>L.arq='Texto colado');IMP=(IMP||[]).concat(ls);ui.erro=''}catch(e){ui.erro=String(e)}render()}
 function loteExistente(L,nome){const nn=norm(nome||L.nome||'');let old=nn?S.lotes.find(x=>norm(x.nome)===nn):null;
   if(!old&&L.upd.length){const q=S.myq.find(x=>x.id===L.upd[0].id);if(q&&q.lote)old=S.lotes.find(x=>x.id===q.lote)}return old||null}
 function impConfirma(){
-  let tot=0,atu=0;
-  IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length&&!L.upd.length)return;
+  let tot=0,atu=0;const res=IMPERR.map(x=>({arq:x.arq,st:'erro',txt:x.erro}));
+  IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length&&!L.upd.length){res.push({arq:L.arq||'Lote '+(n+1),st:'nada',txt:'Nada novo: todos os itens já estavam no banco.'});return}
+    const atu0=atu;
     const nome=$('in'+n).value.trim()||D[i].t[j],old=loteExistente(L,nome),id=old?old.id:Date.now()+n,pre=Date.now()+n;
     L.upd.forEach(u=>{const q=S.myq.find(x=>x.id===u.id);if(!q)return;
       Object.assign(q,{g:u.g,why:u.why||q.why,tipo:u.tipo||q.tipo,origem:u.origem||L.origem||q.origem||'',fi:u.fi||q.fi||'',fonte:L.fonte||q.fonte});atu++});
@@ -1044,24 +1121,29 @@ function impConfirma(){
     L.its.forEach((it,k)=>{let ii=i,jj=j;if(it.mi!=null&&it.mi!==i){ii=it.mi;jj=achaAssunto(ii,it.as)??0}else if(it.as){const a=achaAssunto(i,it.as);if(a!=null)jj=a}
       S.myq.push({id:'L'+pre+'-'+k,i:ii,j:jj,q:it.q,g:it.g,why:it.why,tipo:it.tipo,fonte:L.fonte,lote:id,ass:String(it.as||L.ass||''),origem:it.origem||L.origem||'',fi:it.fi})});
     if(old)Object.assign(old,{nome,fonte:L.fonte||old.fonte,origem:lo||old.origem||'',du:today(),n:S.myq.filter(q=>q.lote===id).length});
-    else S.lotes.push({id,nome,i,j,fonte:L.fonte,d:today(),n:L.its.length,origem:lo});tot+=L.its.length});
-  IMP=null;save();go('questoes',{v:'lotes',msg:`${tot} itens novos importados${atu?` e ${atu} atualizados (acertos, erros e anotações mantidos)`:''}. Bons estudos!`});
+    else S.lotes.push({id,nome,i,j,fonte:L.fonte,d:today(),n:L.its.length,origem:lo});tot+=L.its.length;
+    const a=atu-atu0;res.push({arq:L.arq||'Lote '+(n+1),lote:nome,st:old?'atualizado':'ok',txt:[L.its.length?L.its.length+' novos':'',a?a+' atualizados':'',L.dup?L.dup+' repetidos ignorados':''].filter(Boolean).join(', ')})});
+  IMP=null;IMPERR=[];save();go('questoes',{v:'lotes',res,msg:`${res.filter(r=>r.st!=='erro').length} de ${res.length} arquivo(s) importados: ${tot} itens novos${atu?` e ${atu} atualizados (acertos, erros e anotações mantidos)`:''}. Bons estudos!`});
 }
 function qImportar(){
-  let h=`<div class="card"><h2>Importar lote de questões</h2><p>Escolha o arquivo <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Itens repetidos são ignorados.</p>
-  <div class="row"><label>Arquivo(s) <input type="file" accept=".json,application/json,text/plain" multiple onchange="impArquivo(this)"></label></div>
+  let h=`<div class="card"><h2>Importar lote de questões</h2><p>Escolha um ou vários arquivos <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Os arquivos são lidos um por vez. Itens repetidos são ignorados; reimportar um lote com o mesmo nome atualiza sem perder acertos e anotações.</p>
+  <div class="drop" onclick="$('impf').click()" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="impSoltar(event)">📂 <b>Solte aqui os arquivos .json</b> ou toque para escolher<br><small class="muted">Pode escolher vários de uma vez${IMP?'; os novos entram junto com os da lista abaixo':''}</small>
+  <input id="impf" type="file" accept=".json,application/json,text/plain" multiple onchange="impArquivo(this)" onclick="event.stopPropagation()" style="display:none"></div>
+  ${ui.lendo?`<div class="note">${esc(ui.lendo)}</div>`:''}
+  ${IMPERR.length?`<div class="ans no"><b>${IMPERR.length} arquivo(s) com erro, ficarão de fora:</b><ul style="margin:6px 0 0">${IMPERR.map(x=>`<li><b>${esc(x.arq)}</b>: ${esc(x.erro)}</li>`).join('')}</ul></div>`:''}
   <textarea id="impt" placeholder='{"materia":"Legislação de Trânsito","assunto":"Crimes de trânsito","fonte":"CTB arts. 291 a 312-B","itens":[{"q":"...","g":"E","why":"...","tipo":"Termo absoluto"}]}' style="min-height:120px;font-family:monospace;font-size:13px"></textarea>
   <p><button class="alt" onclick="impTexto()">Ler texto colado</button></p>${ui.erro?`<div class="ans no">${esc(ui.erro)}</div>`:''}</div>`;
   if(IMP){
-    h+=`<div class="card"><h2>Conferir antes de salvar</h2>${IMP.map((L,n)=>{const i=L.i??ORD()[0];return `<div class="rec"><div class="body"><b>Lote ${n+1}: ${L.its.length} itens novos${L.upd.length?` + ${L.upd.length} já existentes que serão atualizados`:''}</b>${(()=>{const o=loteExistente(L,L.nome);return o?`<div class="note" style="margin:6px 0">Substitui o lote já importado <b>${esc(o.nome)}</b>: as questões continuam as mesmas, com seus acertos, erros e anotações, e ganham origem e fonte novas.</div>`:''})()} <small>(${L.its.filter(x=>x.g==='C').length} certos, ${L.its.filter(x=>x.g==='E').length} errados${L.dup?`, ${L.dup} repetidos ignorados`:''}${L.inval?`, ${L.inval} sem enunciado ou gabarito`:''})</small>
+    const tn=IMP.reduce((a,L)=>a+L.its.length,0),tu=IMP.reduce((a,L)=>a+L.upd.length,0);
+    h+=`<div class="card"><h2>Conferir antes de salvar</h2><p>${IMP.length} lote(s): <b>${tn}</b> itens novos${tu?` e <b>${tu}</b> já existentes que serão atualizados`:''}. <button onclick="impConfirma()">Salvar tudo no banco</button></p>${IMP.map((L,n)=>{const i=L.i??ORD()[0];return `<div class="rec"><div class="body">${L.arq?`<div style="display:flex;justify-content:space-between;gap:8px"><small class="muted">📄 ${esc(L.arq)}</small><button class="ghost sm" onclick="impTira(${n})">tirar</button></div>`:''}<b>Lote ${n+1}: ${L.its.length} itens novos${L.upd.length?` + ${L.upd.length} já existentes que serão atualizados`:''}</b>${(()=>{const o=loteExistente(L,L.nome);return o?`<div class="note" style="margin:6px 0">Substitui o lote já importado <b>${esc(o.nome)}</b>: as questões continuam as mesmas, com seus acertos, erros e anotações, e ganham origem e fonte novas.</div>`:''})()} <small>(${L.its.filter(x=>x.g==='C').length} certos, ${L.its.filter(x=>x.g==='E').length} errados${L.dup?`, ${L.dup} repetidos ignorados`:''}${L.inval?`, ${L.inval} sem enunciado ou gabarito`:''})</small>
       ${L.i==null||L.j==null?`<div class="note" style="margin:6px 0">Não reconheci ${L.i==null?'a matéria "'+esc(L.mat)+'"':'o assunto "'+esc(L.ass)+'"'}. Escolha abaixo.</div>`:''}
-      <div class="row"><label>Matéria ${subjSelect('ii'+n,i,false,`IMP[${n}].i=+this.value;IMP[${n}].j=null;render()`)}</label>
+      <div class="row"><label>Matéria ${subjSelect('ii'+n,i,false,`impSync();IMP[${n}].j=null;render()`)}</label>
       <label class="block">Assunto <select id="ij${n}" style="width:100%">${D[i].t.map((t,j)=>`<option value="${j}" ${L.j===j?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label>Nome do lote <input id="in${n}" value="${esc(L.nome||L.ass||'')}" placeholder="Ex.: Crimes de trânsito, lote 1"></label></div>
       ${L.fonte?`<small>Fonte: ${esc(L.fonte)}</small>`:''}
       <div style="margin:6px 0"><small>Origem: ${(()=>{const c={};L.its.forEach(it=>{const o=it.origem||L.origem||'';c[o]=(c[o]||0)+1});return Object.entries(c).map(([o,n])=>`${n} × ${ORIG[o][0]}`).join(' · ')})()}</small></div>
       <details><summary>Ver itens</summary><ol>${L.its.map(it=>`<li><small><b>${it.g}</b> · ${ORIG[it.origem||L.origem||''][0]}${it.fi?' · '+esc(it.fi):''}${it.tipo?' · '+esc(it.tipo):''}</small> ${esc(it.q)}</li>`).join('')}</ol></details></div></div>`}).join('')}
-      <p><button onclick="impConfirma()">Salvar no banco</button> <button class="ghost" onclick="IMP=null;render()">Cancelar</button></p></div>`;
+      <p><button onclick="impConfirma()">Salvar no banco</button> <button class="ghost" onclick="impCancela()">Cancelar</button></p></div>`;
   }
   h+=`<div class="card"><details><summary><b>Formato do arquivo</b></summary><pre style="white-space:pre-wrap;font-size:13px">{
   "materia": "Legislação de Trânsito",   ← nome da matéria do edital
@@ -1084,7 +1166,8 @@ function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enun
 function qLotes(){
   const soltas=S.myq.filter(q=>!q.lote);
   const linha=(nome,sub,pool,acts)=>{const k=contagem(pool);return `<tr><td><b>${esc(nome)}</b><br><small>${sub}</small></td><td>${k.n}</td><td>${k.resp}</td><td><b>${k.net}</b></td><td>${k.rev||''}</td><td>${acts}</td></tr>`};
-  return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}<div class="card scroll"><h2>Lotes importados</h2>${S.lotes.length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
+  const RS={ok:['good','✓ importado'],atualizado:['mid','↻ atualizado'],nada:['muted','– sem novidade'],erro:['poor','✗ erro']};
+  return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}${ui.res&&ui.res.length>1||ui.res&&ui.res.some(r=>r.st==='erro')?`<div class="card scroll"><h2>Resumo da importação</h2><table><tr><th>Arquivo</th><th>Situação</th><th>Detalhe</th></tr>${ui.res.map(r=>`<tr><td>${esc(r.arq)}${r.lote?`<br><small class="muted">${esc(r.lote)}</small>`:''}</td><td class="${RS[r.st][0]}">${RS[r.st][1]}</td><td><small>${esc(r.txt)}</small></td></tr>`).join('')}</table></div>`:''}<div class="card scroll"><h2>Lotes importados</h2>${S.lotes.length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
   ${S.lotes.slice().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,S.myq.filter(q=>q.lote===L.id),`<select onchange="loteOrig(${L.id},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:(S.myq.some(q=>q.lote===L.id&&q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select> <button class="alt" onclick="loteBat(${L.id})">Resolver</button> <button class="ghost" onclick="delLote(${L.id})">excluir</button>`)).join('')}
   ${soltas.length?linha('Questões escritas à mão','várias matérias',soltas,`<details><summary>ver</summary>${soltas.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`):''}
   </table>`:'<p class="muted">Nenhum lote ainda. Peça um ao Claude e importe em Importar lote.</p>'}</div>
@@ -1137,10 +1220,147 @@ function weekChart(){
   return `<div style="display:flex;gap:8px;align-items:flex-end;height:170px">${ws.map((v,k)=>`<div style="flex:1;text-align:center"><small>${v.toFixed(1)}</small><div style="height:130px;background:var(--track);border-radius:4px;display:flex;align-items:flex-end;position:relative"><div style="position:absolute;left:0;right:0;bottom:${100*S.cfg.metaH/mx}%;border-top:2px dashed #94a3b8"></div><div style="width:100%;height:${100*v/mx}%;background:${v>=S.cfg.metaH?'var(--ok)':'var(--gold)'};border-radius:4px"></div></div><small>${k===7?'atual':'−'+(7-k)}</small></div>`).join('')}</div><small class="muted">Linha tracejada: meta de ${S.cfg.metaH} h por semana.</small>`;
 }
 
+/* ---------- v12: flashcards ----------
+   S.fc = [{id, qid (questão de origem, se veio de uma), i, j, ass, f:frente, v:verso, g:gabarito C|E (se veio de questão),
+            cri:criado em, lid:vezes lido (verso aberto), c:acertos, e:erros, bx:caixa, nx:próxima revisão, ult:última revisão, h:últimas 10 o/x}]
+   Repetição espaçada: cada acerto empurra a próxima revisão para 1, 3, 7, 15 e 30 dias. Um erro volta o card para amanhã. */
+const FCI=[1,3,7,15,30];
+let FCS=null;
+const fcAll=()=>(S.fc=S.fc||[]);
+const fcById=id=>fcAll().find(c=>c.id===id);
+const fcVence=c=>(c.nx||today())<=today();
+const fcDue=f=>fcAll().filter(c=>fcVence(c)&&(f==null||f===''||c.i==f)).sort((a,b)=>(a.nx||'').localeCompare(b.nx||'')||(b.e-b.c)-(a.e-a.c));
+const fcDaQ=qid=>fcAll().find(c=>c.qid===qid);
+function fcHojeTxt(){const n=fcAll().length,d=fcDue().length;return n?(d?d+' para revisar hoje':'Tudo em dia ✓')+' · '+n+' cards':'Transforme comentários em cards'}
+const fcProxTxt=c=>{if(fcVence(c)){const d=dDiff(c.nx||today(),today());return `<span class="due hj">${d>0?'Atrasado '+d+' dia(s)':'Revisar hoje'}</span>`}const d=dDiff(today(),c.nx);return `<span class="due fu">${d===1?'Amanhã':'Em '+d+' dias'} · ${fmtD(c.nx)}</span>`};
+const fcOnde=c=>`<b>${D[c.i]?D[c.i].n:'—'}</b>${c.j!=null&&D[c.i]&&D[c.i].t[c.j]?' · '+esc(D[c.i].t[c.j]):''}${c.ass&&(!D[c.i]||norm(c.ass)!==norm(D[c.i].t[c.j]||''))?' · '+esc(c.ass):''}`;
+function fcStats(c){const r=(c.c||0)+(c.e||0);return `<div class="fcst"><span>👁 Lido <b>${c.lid||0}×</b></span><span>Respondido <b>${r}×</b></span><span class="good">✓ <b>${c.c||0}</b></span><span class="poor">✗ <b>${c.e||0}</b></span>${r?`<span>Acerto <b>${pct(c.c||0,r)}%</b></span>`:''}${c.ult?`<span>Última: ${fmtD(c.ult)}</span>`:''}<span>Próxima: ${fcProxTxt(c)}</span>${c.h?`<span class="pips" title="Últimas respostas (a mais recente à direita)">${[...c.h].map(x=>`<i style="background:${x==='o'?'var(--ok)':'var(--bad)'}"></i>`).join('')}</span>`:''}</div>`}
+
+/* botão que aparece embaixo do comentário de cada questão */
+function fcBtn(qid){const c=fcDaQ(qid);
+  return c?`<div class="fcbtn"><button class="alt sm" onclick="go('flashcards',{v:'todos',abre:'${c.id}'})">🃏 Já é flashcard · ${fcVence(c)?'revisar hoje':'próxima em '+fmtD(c.nx)}</button></div>`
+          :`<div class="fcbtn"><button class="alt sm" onclick="fcDaQuestao('${qid}',this)">🃏 Transformar em flashcard</button></div>`}
+function fcDaQuestao(qid,el){
+  if(fcDaQ(qid))return;const q=QX()[qid];if(!q)return;
+  const c={id:'f'+Date.now()+Math.floor(Math.random()*1e3),qid,i:q.i,j:q.j,ass:q.ass||'',f:q.q,v:q.why||'',g:q.g,tipo:q.tipo||'',cri:today(),lid:0,c:0,e:0,bx:0,nx:today(),ult:null,h:''};
+  fcAll().push(c);save();
+  const box=el&&el.closest('.fcbtn');if(box)box.outerHTML=fcBtn(qid).replace('<div class="fcbtn">','<div class="fcbtn cheer"><small class="good" style="margin-right:6px">✓ Flashcard criado!</small>');else render();
+}
+
+/* ---------- página ---------- */
+function pFlash(){
+  const v=ui.v||'hoje';
+  const nav=`<div class="row" style="margin-bottom:12px">${[['hoje','Para revisar hoje'],['todos','Todos os cards'],['novo','+ Criar card']].map(([k,n])=>`<button class="${v===k||(k==='novo'&&v==='edit')?'':'alt'}" onclick="go('flashcards',{v:'${k}',f:'${ui.f??''}'})">${n}</button>`).join('')}</div>`;
+  const body=v==='estudo'?fcEstudo():v==='fim'?fcFim():v==='todos'?fcLista():v==='novo'||v==='edit'?fcForm():fcHoje();
+  return `<h1>Flashcards</h1>`+(v==='estudo'?'':nav)+body;
+}
+const fcSel=(onch)=>subjSelect('fcf',ui.f??'',true,onch);
+
+function fcHoje(){
+  const all=fcAll(),f=ui.f??'',due=fcDue(f),tot=all.filter(c=>f===''||c.i==f);
+  const resp=tot.reduce((s,c)=>s+(c.c||0)+(c.e||0),0),ok=tot.reduce((s,c)=>s+(c.c||0),0),nov=tot.filter(c=>!c.ult).length;
+  const amanha=tot.filter(c=>c.nx===dAdd(today(),1)).length,semana=tot.filter(c=>!fcVence(c)&&dDiff(today(),c.nx)<=7).length;
+  if(!all.length)return `<div class="card"><h2>Nenhum flashcard ainda</h2><p>Dois jeitos de criar:</p><p>1. Em <b>Questões</b>, depois de responder (ou no Caderno, em "Gabarito, explicação e anotações"), toque em <b>🃏 Transformar em flashcard</b>. A frente fica com a afirmação e o verso com o gabarito, o comentário e a matéria.</p><p>2. Aqui mesmo, em <b>+ Criar card</b>, escrevendo frente e verso.</p><p class="muted">Cada card guarda quantas vezes foi lido, respondido, acertado e errado, e marca a próxima revisão: 1, 3, 7, 15 e 30 dias conforme você acerta. Se errar, volta para amanhã.</p><div class="row"><button onclick="go('questoes',{v:'caderno'})">Ir ao Caderno de questões</button><button class="alt" onclick="go('flashcards',{v:'novo'})">+ Criar card</button></div></div>`;
+  const porM={};due.forEach(c=>porM[c.i]=(porM[c.i]||0)+1);
+  return `<div class="grid" style="margin-bottom:14px">${metric('Para revisar hoje',due.length,f===''?'todas as matérias':D[f].n)}${metric('Cards',tot.length,nov+' ainda não revisados')}${metric('Acerto',resp?pct(ok,resp)+'%':'—',resp+' respostas')}${metric('Próximos 7 dias',semana,amanha+' amanhã')}</div>
+  <div class="card"><div class="filt"><label>Matéria ${fcSel("go('flashcards',{v:'hoje',f:this.value})")}</label></div>
+  ${due.length?`<p style="margin:14px 0 6px"><button style="padding:12px 18px;font-size:16px" onclick="fcInicia('due')">Revisar ${due.length} card(s) agora →</button></p>
+    ${f===''&&Object.keys(porM).length>1?`<p class="muted" style="margin:8px 0 0">${Object.entries(porM).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<a href="#" onclick="go('flashcards',{v:'hoje',f:'${i}'});return false">${D[i].n} (${n})</a>`).join(' · ')}</p>`:''}`
+   :`<p class="good" style="margin:14px 0 6px"><b>Tudo em dia! ✓</b> Nenhum card vence hoje${f===''?'':' nesta matéria'}.</p>${tot.length?`<button class="alt" onclick="fcInicia('todos')">Revisar mesmo assim (${tot.length}, adiantado)</button>`:''}`}</div>
+  ${due.length?`<div class="card"><h2>Na fila de hoje</h2>${due.slice(0,40).map(c=>`<div class="fcl"><small>${fcOnde(c)}</small><div class="fr">${esc(c.f.length>220?c.f.slice(0,220)+'…':c.f)}</div>${fcStats(c)}</div>`).join('')}${due.length>40?`<p class="muted">… e mais ${due.length-40}.</p>`:''}</div>`:''}`;
+}
+
+function fcInicia(modo,ids){
+  const f=ui.f??'';
+  ids=ids||(modo==='due'?fcDue(f):embaralha(fcAll().filter(c=>f===''||c.i==f).slice())).map(c=>c.id);
+  if(!ids.length)return alert('Nenhum card neste filtro.');
+  FCS={ids,k:0,show:false,ok:0,no:0,rep:{},f};go('flashcards',{v:'estudo',f});
+}
+function fcEstudo(){
+  if(!FCS)return fcHoje();
+  const c=fcById(FCS.ids[FCS.k]);if(!c){FCS.k++;return FCS.k<FCS.ids.length?fcEstudo():fcFim()}
+  const tot=FCS.ids.length,dOk=FCI[Math.min(c.bx||0,FCI.length-1)];
+  let h=`<div class="row" style="justify-content:space-between"><b>Card ${FCS.k+1} de ${tot}</b><span><span class="good">${FCS.ok} ✓</span> · <span class="poor">${FCS.no} ✗</span></span><button class="ghost" onclick="fcEncerra()">Encerrar</button></div><progress value="${FCS.k}" max="${tot}"></progress>
+  <div class="fccard"><div class="fcin"><div class="row" style="justify-content:space-between"><span class="lado">Frente</span><small>${fcOnde(c)}</small></div><div class="fr">${esc(c.f)}</div>${c.g&&!FCS.show?'<small class="muted">Certo ou errado? Pense na justificativa antes de virar.</small>':''}</div>`;
+  if(FCS.show){
+    h+=`<div class="fcin verso cheer" style="margin-top:10px"><span class="lado">Verso</span>${c.g?`<div class="gab">Gabarito: <b class="g">${gabTxt(c.g)}</b>${c.tipo?` <span class="tag B">${esc(c.tipo)}</span>`:''}</div>`:''}<div class="vs">${esc(c.v||'(sem texto no verso)')}</div><small>📚 ${fcOnde(c)}</small>${fcStats(c)}</div></div>
+    <div class="fcres"><button class="badb" onclick="fcResp(false)">✗ Errei<small>volta amanhã · tecla 1</small></button><button class="okb" onclick="fcResp(true)">✓ Acertei<small>próxima em ${dOk} dia(s) · tecla 2</small></button></div>`;
+  }else h+=`</div><p><button style="width:100%;padding:14px;font-size:16px" onclick="fcVira()">Virar card</button></p>`;
+  return h+`<p class="muted">Atalhos: Espaço ou Enter vira o card; 1 = errei, 2 = acertei.${c.qid?` <a href="#" onclick="go('questoes',{v:'caderno',f:'${c.i}',j:'${c.j??''}',s:${esc(JSON.stringify(c.f.slice(0,40)))}});return false">Ver a questão de origem</a>`:''} · <a href="#" onclick="fcEdita('${c.id}');return false">Editar este card</a></p>`;
+}
+function fcVira(){if(!FCS||FCS.show)return;const c=fcById(FCS.ids[FCS.k]);if(c){c.lid=(c.lid||0)+1;save()}FCS.show=true;render()}
+function fcResp(ok){
+  if(!FCS||!FCS.show)return;const c=fcById(FCS.ids[FCS.k]);
+  if(c){
+    if(ok){const b=Math.min(c.bx||0,FCI.length-1);c.nx=dAdd(today(),FCI[b]);c.bx=Math.min(b+1,FCI.length-1);c.c=(c.c||0)+1;FCS.ok++}
+    else{c.bx=0;c.nx=dAdd(today(),1);c.e=(c.e||0)+1;FCS.no++;
+      if(!FCS.rep[c.id]){FCS.rep[c.id]=1;FCS.ids.push(c.id)}} // errou: aparece de novo no fim desta sessão
+    c.ult=today();c.h=((c.h||'')+(ok?'o':'x')).slice(-10);save();
+  }
+  FCS.k++;FCS.show=false;
+  if(FCS.k>=FCS.ids.length){FCS.fim=true;go('flashcards',{v:'fim',f:FCS.f});return}
+  render();window.scrollTo(0,0);
+}
+function fcEncerra(){if(FCS){FCS.fim=true;go('flashcards',{v:'fim',f:FCS.f})}}
+function fcFim(){
+  if(!FCS)return fcHoje();const n=FCS.ok+FCS.no,rest=fcDue(FCS.f).length;
+  return `<div class="card" style="text-align:center"><h2>Sessão de flashcards concluída</h2><div class="big ${n&&FCS.ok/n>=.8?'good':n&&FCS.ok/n>=.6?'mid':'poor'}" style="font-size:40px">${n?pct(FCS.ok,n):0}%</div><p><span class="good">${FCS.ok} acertos</span> · <span class="poor">${FCS.no} erros</span> em ${n} respostas</p>
+  <p class="muted">${FCS.no?'Os que você errou voltam amanhã. Os acertados foram empurrados para 1, 3, 7, 15 ou 30 dias.':'Ótimo! Os cards foram empurrados para a próxima revisão.'}</p>
+  <div class="row" style="justify-content:center">${rest?`<button onclick="fcInicia('due')">Ainda há ${rest} para hoje</button>`:''}<button class="alt" onclick="go('flashcards',{v:'hoje'})">Voltar</button><button class="alt" onclick="go('questoes')">Ir para questões</button></div></div>`;
+}
+function fcTecla(ev){
+  if(page!=='flashcards'||ui.v!=='estudo'||!FCS||/INPUT|TEXTAREA|SELECT/.test((ev.target||{}).tagName||''))return;
+  if(!FCS.show){if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();fcVira()}}
+  else if(ev.key==='1')fcResp(false);else if(ev.key==='2')fcResp(true);
+}
+
+/* ---------- lista com estatísticas ---------- */
+function fcLista(){
+  const f=ui.f??'',st=ui.st||'todos',sn=norm(ui.s||''),lim=ui.lim||40;
+  let L=fcAll().filter(c=>(f===''||c.i==f)&&(st==='todos'||(st==='hoje'&&fcVence(c))||(st==='novos'&&!c.ult)||(st==='errei'&&(c.e||0)>0)||(st==='dificeis'&&(c.e||0)>=(c.c||0)&&(c.e||0)>0))&&(!sn||norm(c.f+' '+c.v).includes(sn)));
+  L=L.slice().sort((a,b)=>ui.abre?(b.id===ui.abre)-(a.id===ui.abre):(a.nx||'').localeCompare(b.nx||''));
+  const go_=o=>`go('flashcards',Object.assign({v:'todos',f:'${f}',st:'${st}',s:${esc(JSON.stringify(ui.s||''))}},${o}))`;
+  let h=`<div class="card"><div class="filt"><label>Matéria ${fcSel(go_("{f:this.value}"))}</label>
+  <label>Situação <select onchange="${go_('{st:this.value}')}">${[['todos','Todos'],['hoje','Para revisar hoje'],['novos','Nunca revisados'],['errei','Já errei'],['dificeis','Mais erros que acertos']].map(([k,n])=>`<option value="${k}" ${st===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Buscar <input type="search" value="${esc(ui.s||'')}" placeholder="palavra, artigo…" onchange="${go_('{s:this.value}')}"></label></div>
+  <p style="margin-bottom:0"><b>${L.length}</b> card(s) ${L.length?`<button class="sm" style="margin-left:6px" onclick="fcInicia('lista',${esc(JSON.stringify(L.map(c=>c.id)))})">Revisar estes ${L.length}</button>`:''}</p></div>`;
+  if(!L.length)return h+'<div class="card"><p class="muted">Nenhum card com esse filtro.</p></div>';
+  return h+`<div class="card">${L.slice(0,lim).map(c=>`<div class="fcl"><div class="row" style="justify-content:space-between"><small>${fcOnde(c)}</small>${fcProxTxt(c)}</div><div class="fr">${esc(c.f)}</div>
+    <details ${ui.abre===c.id?'open':''}><summary>Ver verso</summary><div class="ans blank">${c.g?`<div class="gab">Gabarito: <b class="g">${gabTxt(c.g)}</b>${c.tipo?` <span class="tag B">${esc(c.tipo)}</span>`:''}</div>`:''}<p class="why">${esc(c.v||'')}</p></div></details>
+    ${fcStats(c)}<div class="row" style="margin-top:8px"><button class="sm" onclick="fcInicia('um',['${c.id}'])">Revisar agora</button><button class="alt sm" onclick="fcEdita('${c.id}')">Editar</button>${fcVence(c)?'':`<button class="alt sm" onclick="fcHojeJa('${c.id}')">Pôr na fila de hoje</button>`}<button class="danger sm" onclick="fcDel('${c.id}')">Excluir</button></div></div>`).join('')}
+  ${L.length>lim?`<p style="text-align:center"><button class="alt" onclick="ui.lim=${lim+40};render()">Mostrar mais (${L.length-lim})</button></p>`:''}</div>`;
+}
+function fcHojeJa(id){const c=fcById(id);if(c){c.nx=today();save();render()}}
+function fcDel(id){if(!confirm('Excluir este flashcard? O histórico dele some (a questão de origem continua).'))return;S.fc=fcAll().filter(c=>c.id!==id);save();render()}
+function fcEdita(id){go('flashcards',{v:'edit',id,f:ui.f??''})}
+
+/* ---------- criar / editar ---------- */
+const fcAssOpts=(i,sel)=>`<option value="">(sem assunto específico)</option>`+(i===''||i==null?'':TORD(+i).map(t=>`<option value="${t}" ${String(sel)===String(t)?'selected':''}>${esc(D[i].t[t])}</option>`).join(''));
+function fcForm(){
+  const c=ui.v==='edit'?fcById(ui.id):null,i=c?c.i:(ui.f!==''&&ui.f!=null?+ui.f:ORD()[0]);
+  return `<div class="card fcform"><h2>${c?'Editar flashcard':'Criar flashcard'}</h2>
+  <div class="filt"><label>Matéria <select id="fni" onchange="$('fnj').innerHTML=fcAssOpts(this.value,'')">${ORD().map(k=>`<option value="${k}" ${k===i?'selected':''}>${D[k].n}</option>`).join('')}</select></label>
+  <label>Assunto do edital <select id="fnj">${fcAssOpts(i,c?c.j:'')}</select></label></div>
+  <label style="margin-top:10px">Frente (pergunta, afirmação ou tema)<textarea id="fnf" placeholder="Ex.: Prazo para o condutor indicar o infrator após a notificação da autuação">${esc(c?c.f:'')}</textarea></label>
+  <label>Verso (resposta, comentário, artigo)<textarea id="fnv" placeholder="Ex.: 30 dias (CTB, art. 257, §7º)" style="min-height:120px">${esc(c?c.v:'')}</textarea></label>
+  ${c&&c.g?`<label>Gabarito da questão de origem <select id="fng"><option value="C" ${c.g==='C'?'selected':''}>Certo</option><option value="E" ${c.g==='E'?'selected':''}>Errado</option><option value="">Não mostrar</option></select></label>`:''}
+  <label>Tema específico (opcional)<input id="fna" value="${esc(c?c.ass||'':'')}" placeholder="Ex.: Notificação de autuação"></label>
+  <div class="row"><button onclick="fcSalva()">${c?'Salvar alterações':'Criar card'}</button>${c?`<button class="alt" onclick="history.back()">Cancelar</button>${c.ult?`<button class="alt" onclick="if(confirm('Zerar o histórico deste card?')){const x=fcById('${c.id}');Object.assign(x,{lid:0,c:0,e:0,bx:0,nx:today(),ult:null,h:''});save();render()}">Zerar histórico</button>`:''}`:''}</div>
+  ${c?fcStats(c):`<p class="muted" style="margin-bottom:0">O card novo entra na fila de hoje. Dica: frente curta e verso com o artigo da lei rendem mais.</p>`}</div>`;
+}
+function fcSalva(){
+  const f=$('fnf').value.trim(),v=$('fnv').value.trim();if(!f)return alert('Escreva a frente do card.');
+  const i=+$('fni').value,jv=$('fnj').value,j=jv===''?null:+jv,ass=$('fna').value.trim();
+  if(ui.v==='edit'){const c=fcById(ui.id);if(c){Object.assign(c,{f,v,i,j,ass});if($('fng'))c.g=$('fng').value}save();go('flashcards',{v:'todos',f:'',abre:ui.id});return}
+  fcAll().push({id:'f'+Date.now(),qid:null,i,j,ass,f,v,g:'',tipo:'',cri:today(),lid:0,c:0,e:0,bx:0,nx:today(),ult:null,h:''});save();
+  go('flashcards',{v:'novo',f:String(i)});setTimeout(()=>{const m=document.querySelector('.fcform h2');if(m)m.insertAdjacentHTML('afterend','<p class="good cheer"><b>✓ Card criado.</b> Escreva o próximo ou vá para "Para revisar hoje".</p>')},0);
+}
+
 function pRevisoes(){
   const all=reviews(),due=all.filter(r=>r.d<=today()),next=all.filter(r=>r.d>today()).slice(0,30);
   const row=r=>`<tr><td><input type="checkbox" onchange="S.rev['${r.rk}']=true;save();render()"></td><td>${esc(D[r.i].t[r.j])}<br><small>${D[r.i].n}</small></td><td>${r.n} dia(s)</td><td class="${r.d<today()?'poor':''}">${fmtD(r.d)}</td><td><button class="alt" onclick="go('questoes',{f:'${r.i}'})">Questões</button></td></tr>`;
   return `<h1>Revisões</h1><p class="muted">Revisão espaçada: 1, 7 e 30 dias depois da primeira vez que você estudou o assunto. Marque quando revisar (de preferência fazendo questões).</p>
+  ${(S.fc||[]).length?`<div class="note" style="margin-bottom:14px">🃏 Flashcards: <b>${fcDue().length}</b> para revisar hoje. <button class="sm" onclick="go('flashcards')">Abrir flashcards</button></div>`:''}
   <div class="card scroll"><h2>Vencidas e de hoje (${due.length})</h2>${due.length?`<table><tr><th></th><th>Assunto</th><th>Revisão</th><th>Prevista</th><th></th></tr>${due.map(row).join('')}</table>`:'<p class="muted">Nenhuma pendente.</p>'}</div>
   <div class="card scroll"><h2>Próximas</h2>${next.length?`<table><tr><th></th><th>Assunto</th><th>Revisão</th><th>Prevista</th><th></th></tr>${next.map(row).join('')}</table>`:'<p class="muted">Registre estudos para gerar revisões.</p>'}</div>`;
 }
@@ -1177,6 +1397,7 @@ function aplicaTema(){const r=document.documentElement;if(TEMA==='auto')delete r
 function trocaTema(){TEMA=TEMAS[(TEMAS.indexOf(TEMA)+1)%3];try{localStorage.setItem('prf-tema',TEMA)}catch(e){}aplicaTema();render()}
 aplicaTema();if(MQ&&MQ.addEventListener)MQ.addEventListener('change',aplicaTema);
 boot();
+document.addEventListener('keydown',fcTecla);
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
