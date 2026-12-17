@@ -1,0 +1,23 @@
+{% extends 'miauzinho/base.html' %}{% load static miauzinho %}
+{% block title %}{{ produto.nome }} · Miauzinho{% endblock %}
+{% block content %}
+<ol class="breadcrumb bg-transparent px-0"><li class="breadcrumb-item"><a href="{% url 'miauzinho:inicio' %}">Início</a></li><li class="breadcrumb-item"><a href="{{ produto.departamento.get_absolute_url }}">{{ produto.departamento }}</a></li><li class="breadcrumb-item active">{{ produto.nome }}</li></ol>
+<div class="row">
+  <div class="col-md-6 mb-3"><div class="miau-foto miau-foto-grande card">{% if produto.foto %}<img src="{{ produto.foto.url }}" alt="{{ produto.nome }}">{% else %}<img src="{% static 'miauzinho/logo.jpg' %}" alt="" class="sem-foto">{% endif %}</div></div>
+  <div class="col-md-6">
+    <h1 class="h2 miau-titulo">{{ produto.nome }}</h1>
+    <p><span class="badge miau-badge-cond">{{ produto.get_condicao_display }}</span></p>
+    {% if produto.preco_antigo %}<div class="text-muted"><s>{{ produto.preco_antigo|reais }}</s></div>{% endif %}
+    <div class="miau-preco display-preco">{{ produto.preco|reais }}</div>
+    {% if produto.disponivel %}
+    <form method="post" action="{% url 'miauzinho:carrinho_adicionar' produto.pk %}" class="form-inline my-3">{% csrf_token %}
+      {% if produto.estoque > 1 %}<label class="mr-2" for="qtd">Quantidade</label><input id="qtd" type="number" name="quantidade" value="1" min="1" max="{{ produto.estoque }}" class="form-control mr-2" style="width:6rem">{% endif %}
+      <button class="btn miau-btn btn-lg"><i class="fas fa-shopping-basket mr-1"></i> Adicionar ao carrinho</button>
+    </form>
+    <p class="text-muted small">{% if produto.estoque == 1 %}Peça única!{% else %}{{ produto.estoque }} disponíveis{% endif %}</p>
+    {% else %}<div class="alert alert-secondary my-3">Esgotado no momento.</div>{% endif %}
+    {% if produto.descricao %}<h2 class="h5 mt-4">Descrição</h2><p style="white-space:pre-line">{{ produto.descricao }}</p>{% endif %}
+  </div>
+</div>
+{% if relacionados %}<h2 class="miau-secao">Você também pode gostar</h2><div class="row">{% for p in relacionados %}{% include 'miauzinho/_card.html' %}{% endfor %}</div>{% endif %}
+{% endblock %}

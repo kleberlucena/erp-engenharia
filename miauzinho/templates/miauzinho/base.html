@@ -1,0 +1,65 @@
+{% load static miauzinho %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Miauzinho · brinquedos, roupinhas e muito mais{% endblock %}</title>
+  <link rel="icon" href="{% static 'miauzinho/logo-96.jpg' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap">
+  <link rel="stylesheet" href="{% static 'miauzinho/miau.css' %}?v=1">
+</head>
+<body class="hold-transition layout-top-nav miau">
+<div class="wrapper">
+{% miau_departamentos as departamentos %}{% miau_carrinho_qtd as qtd_carrinho %}
+<nav class="main-header navbar navbar-expand-md navbar-light miau-nav">
+  <div class="container">
+    <a href="{% url 'miauzinho:inicio' %}" class="navbar-brand">
+      <img src="{% static 'miauzinho/logo-96.jpg' %}" alt="" class="brand-image img-circle">
+      <span class="brand-text miau-titulo">Miauzinho</span>
+    </a>
+    <form class="form-inline miau-busca flex-grow-1 mx-md-3 order-3 order-md-2 w-100 w-md-auto my-2 my-md-0" action="{% url 'miauzinho:busca' %}">
+      <div class="input-group w-100">
+        <input class="form-control" type="search" name="q" value="{{ termo|default:'' }}" placeholder="O que você procura?" aria-label="Buscar">
+        <div class="input-group-append"><button class="btn miau-btn"><i class="fas fa-search"></i></button></div>
+      </div>
+    </form>
+    <ul class="navbar-nav ml-auto flex-row align-items-center order-2 order-md-3">
+      <li class="nav-item"><a class="nav-link" href="{% url 'miauzinho:carrinho' %}" aria-label="Carrinho"><i class="fas fa-shopping-basket"></i>{% if qtd_carrinho %}<span class="badge miau-badge navbar-badge">{{ qtd_carrinho }}</span>{% endif %}</a></li>
+      {% if user.is_authenticated %}
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown" role="button"><i class="far fa-user-circle mr-1"></i><span class="d-none d-sm-inline">{{ user.first_name|default:user.get_username }}</span></a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'miauzinho:pedidos' %}"><i class="fas fa-box fa-fw mr-2"></i>Meus pedidos</a>
+          <a class="dropdown-item" href="{% url 'miauzinho:minha_conta' %}"><i class="fas fa-id-card fa-fw mr-2"></i>Minha conta</a>
+          {% if user.is_staff %}<a class="dropdown-item" href="{% url 'admin:app_list' 'miauzinho' %}"><i class="fas fa-cog fa-fw mr-2"></i>Gestão da loja</a>{% endif %}
+          <div class="dropdown-divider"></div>
+          <form action="{% url 'miauzinho:sair' %}" method="post">{% csrf_token %}<button class="dropdown-item"><i class="fas fa-sign-out-alt fa-fw mr-2"></i>Sair</button></form>
+        </div>
+      </li>
+      {% else %}
+      <li class="nav-item"><a class="nav-link" href="{% url 'miauzinho:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="far fa-user-circle mr-1"></i>Entrar</a></li>
+      {% endif %}
+    </ul>
+  </div>
+</nav>
+<div class="miau-deptos"><div class="container">
+  {% for d in departamentos %}<a href="{{ d.get_absolute_url }}" class="{% if departamento.pk == d.pk %}ativo{% endif %}"><i class="{{ d.icone }}"></i> {{ d.nome }}</a>{% endfor %}
+</div></div>
+<div class="content-wrapper">
+  <div class="content pt-3"><div class="container">
+    {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="close" data-dismiss="alert">&times;</button></div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div></div>
+</div>
+<footer class="main-footer miau-rodape"><div class="container d-flex flex-wrap justify-content-between">
+  <span><b class="miau-titulo">Miauzinho</b> · versão beta</span>
+  <span>Pagamento seguro com Mercado Pago (em breve)</span>
+</div></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/js/adminlte.min.js"></script>
+</body>
+</html>

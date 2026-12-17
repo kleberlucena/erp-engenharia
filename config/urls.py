@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("prf/", include("prf.urls")),
     path("angelus/", include("angelus.urls")),
+    path("miauzinho/", include("miauzinho.urls")),
     path('', include('dashboard.urls')),
 ]
 if settings.DEBUG:

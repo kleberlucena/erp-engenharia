@@ -1,0 +1,46 @@
+/* Miauzinho: cores do logo sobre o AdminLTE */
+:root{--miau-marrom:#6b3a1f;--miau-laranja:#f08a24;--miau-azul:#4a9fe0;--miau-amarelo:#f7c233;--miau-creme:#fdf6e9}
+body.miau{font-family:'Nunito',sans-serif;color:#3d2a1e}
+.miau .content-wrapper{background:var(--miau-creme)}
+.miau-titulo{font-family:'Baloo 2',cursive;font-weight:800;color:var(--miau-marrom)}
+.miau-nav{background:#fff;border-bottom:3px solid var(--miau-amarelo)}
+.miau-nav .container{flex-wrap:wrap}
+.miau-nav .brand-image{max-height:44px;margin-top:-6px}
+.miau-nav .brand-text{font-size:1.6rem}
+@media (min-width:768px){.miau-busca{max-width:520px;width:auto!important}}
+.miau-btn{background:var(--miau-laranja);border-color:var(--miau-laranja);color:#fff;font-weight:700;border-radius:2rem}
+.miau-btn:hover,.miau-btn:focus{background:#d9741a;border-color:#d9741a;color:#fff}
+.miau-busca .form-control{border-radius:2rem 0 0 2rem;border-color:var(--miau-laranja)}
+.miau-busca .miau-btn{border-radius:0 2rem 2rem 0}
+.miau-badge{background:var(--miau-azul);color:#fff}
+.miau-deptos{background:var(--miau-marrom);overflow-x:auto;white-space:nowrap}
+.miau-deptos a{display:inline-block;color:#fff;padding:.55rem .9rem;font-weight:700;font-size:.95rem}
+.miau-deptos a:hover,.miau-deptos a.ativo{background:var(--miau-laranja);color:#fff}
+.miau-hero{display:flex;align-items:center;gap:1.5rem;background:#fff;border-radius:1.5rem;padding:1.5rem;border:3px dashed var(--miau-azul)}
+.miau-hero-logo{width:180px;max-width:35%;border-radius:50%}
+@media (max-width:576px){.miau-hero{flex-direction:column;text-align:center}.miau-hero-logo{max-width:60%}}
+.miau-secao{font-family:'Baloo 2',cursive;font-weight:800;color:var(--miau-marrom);font-size:1.6rem;margin:1rem 0}
+.miau-depto-card{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:1rem;background:#fff;border-radius:1rem;color:var(--miau-marrom);font-weight:700;box-shadow:0 2px 6px rgba(107,58,31,.12);height:100%;text-align:center}
+.miau-depto-card i{color:var(--miau-laranja)}
+.miau-depto-card:hover{color:var(--miau-marrom);transform:translateY(-2px)}
+.miau-card{color:inherit;border-radius:1rem;overflow:hidden;transition:transform .15s}
+.miau-card:hover{color:inherit;transform:translateY(-3px);box-shadow:0 6px 16px rgba(107,58,31,.18)}
+.miau-foto{position:relative;aspect-ratio:1/1;background:#fff;overflow:hidden}
+.miau-foto img{width:100%;height:100%;object-fit:cover}
+.miau-foto img.sem-foto{object-fit:contain;opacity:.35;padding:15%}
+.miau-foto-grande{border-radius:1rem}
+.miau-selo{position:absolute;left:.5rem;top:.5rem;background:var(--miau-azul);color:#fff;font-size:.75rem;font-weight:700;padding:.15rem .5rem;border-radius:1rem}
+.miau-esgotado{position:absolute;inset:auto 0 0 0;background:rgba(61,42,30,.75);color:#fff;text-align:center;font-weight:700;padding:.25rem}
+.miau-nome{font-size:.95rem;line-height:1.2;height:2.4em;overflow:hidden}
+.miau-preco{color:var(--miau-laranja);font-weight:800;font-size:1.15rem}
+.display-preco{font-size:2rem}
+.miau-badge-cond{background:var(--miau-amarelo);color:var(--miau-marrom);font-size:.9rem}
+.miau-mini{width:56px;height:56px;object-fit:cover;border-radius:.5rem}
+.miau-auth{border-radius:1rem;margin-top:1rem}
+.miau-rodape{background:#fff;color:var(--miau-marrom)}
+.miau-status-aguardando{background:var(--miau-amarelo);color:var(--miau-marrom)}
+.miau-status-pago,.miau-status-separando{background:var(--miau-azul);color:#fff}
+.miau-status-enviado{background:var(--miau-laranja);color:#fff}
+.miau-status-entregue{background:#28a745;color:#fff}
+.miau-status-cancelado{background:#6c757d;color:#fff}
+.errorlist{list-style:none;padding:0;margin:.25rem 0 0;color:#dc3545;font-size:.875rem}
