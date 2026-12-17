@@ -155,3 +155,8 @@ def test_relatorio_conta_horario_local_e_ignora_cancelados(client, gestor, produ
     linhas = list(csv.reader(io.StringIO(resposta.content.decode("utf-8-sig")), delimiter=";"))
     assert linhas[0][:3] == ["Data", "Hora", "Dia da semana"] and len(linhas) == 2
     assert linhas[1][1] == "20:15" and linhas[1][3] == str(p1.numero) and linhas[1][-1] == "69,80"
+
+
+def test_logo_da_gestao_leva_para_a_loja(client, gestor):
+    pagina = client.get(reverse("miauzinho:g_painel")).content.decode()
+    assert f'<a href="{reverse("miauzinho:inicio")}" class="brand-link"' in pagina
