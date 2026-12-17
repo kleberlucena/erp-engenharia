@@ -27,37 +27,46 @@ Reinicie o servidor e abra `/miauzinho/`.
   volta ao carrinho com um aviso. Clique duplo no botão não duplica o pedido.
 - **Meus pedidos** mostra o histórico e o status de cada pedido.
 
-## Gestão da loja (/miauzinho/admin/)
+## Gestão da loja (/miauzinho/gestao/)
 
-O painel da loja fica em **`/miauzinho/admin/`**, separado do `/admin/` do ERP-Engenharia. Entra quem
-for superusuário do ERP ou estiver no grupo **Gestão Miauzinho** (ser staff do ERP não basta). O login é
-o da própria loja. Para dar ou tirar o acesso de uma conta já cadastrada:
+Painel próprio da loja, separado do `/admin/` do ERP-Engenharia. Entra quem for superusuário do ERP
+ou estiver no grupo **Gestão Miauzinho** (ser staff do ERP não basta), com o login da própria loja.
+Para dar ou tirar o acesso de uma conta já cadastrada:
 
 ```bash
 python manage.py miauzinho_gestor email@exemplo.com
 python manage.py miauzinho_gestor email@exemplo.com --remover
 ```
 
-No painel:
+- **Visão geral**: vendido hoje, faturamento e ticket médio do período, pedidos aguardando, estoque
+  baixo, pedidos recentes, vendas por dia, mais vendidos e pedidos por hora.
+- **Produtos e estoque**: busca e filtros (à venda, pausados, esgotados, estoque baixo, fornecedor).
+  Na própria lista dá para mudar **preço, estoque e "à venda"** de cada produto. Na ficha do produto:
+  cadastro completo com foto, preço em reais (ex. `25,90`), **entrada / saída / contagem de estoque**
+  e o **histórico do estoque** (vendas, cancelamentos e ajustes, com quem fez e quando).
+- **Departamentos**: criar, renomear, ordenar, ocultar.
+- **Pedidos**: filtro por status, período e busca (número, nome, e-mail, telefone). No pedido: mudar o
+  status (pago, em separação, enviado, entregue), lançar o frete, anotação interna (ex. rastreio),
+  botão do WhatsApp do cliente e **cancelar** (devolve ao estoque).
+- **Clientes**: busca, quem mais comprou, cadastro pela loja (venda no balcão ou WhatsApp, com ou
+  sem e-mail) e histórico de compras.
+- **Vendas**: faturamento, pedidos, ticket médio e unidades no período; por dia, por departamento,
+  por produto, por tipo de entrega e estoque próprio × fornecedor; a lista **do que foi vendido, com
+  data e hora**, e o botão **Baixar planilha** (CSV que abre no Excel).
+- **Horários de venda**: hora de pico, dia mais forte, mapa de calor dia × hora e faixas do dia.
 
-- **Departamentos**: nome, ícone (Font Awesome 5, ex. `fas fa-baby`), ordem e ativo.
-- **Produtos**: foto (JPG/PNG/WebP até 8 MB, convertida para JPEG de 1200 px), preço em centavos
-  (2590 = R$ 25,90), preço antigo opcional para promoção, condição (novo/usado), estoque,
-  destaque na página inicial e **origem** (estoque próprio ou fornecedor/dropshipping).
-- **Pedidos**: mude o status. Cancelar (pelo formulário ou pela ação "Cancelar e devolver itens
-  ao estoque") devolve os itens ao estoque.
-
-O painel próprio de vendas e relatórios vem na etapa 3.
+Os relatórios contam pedidos que não foram cancelados, no fuso da loja
+(`MIAUZINHO_TIMEZONE`, padrão `America/Fortaleza`). **Cadastros completos** (`/miauzinho/admin/`)
+continua disponível para casos avançados.
 
 ## Próximas etapas
 
 2. Pagamento pelo Mercado Pago (Pix, cartão parcelado e boleto), reaproveitando `prf/cobranca.py`,
    e taxa de entrega por bairro.
-3. Painel de vendas, estoque e relatórios.
-4. Dropshipping: fila de pedidos a repassar ao fornecedor e, depois, integração automática.
+3. Dropshipping: fila de pedidos a repassar ao fornecedor e, depois, integração automática.
 
 ## Testes
 
 ```bash
-python -m pytest --ds=config.settings miauzinho/tests.py
+python -m pytest --ds=config.settings miauzinho/tests.py miauzinho/tests_gestao.py
 ```

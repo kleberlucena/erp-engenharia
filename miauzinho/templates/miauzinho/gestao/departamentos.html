@@ -1,0 +1,14 @@
+{% extends 'miauzinho/gestao/base.html' %}
+{% block title %}Departamentos{% endblock %}
+{% block header %}<h1 class="m-0">Departamentos</h1>{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-7"><div class="card"><div class="card-body table-responsive p-0"><table class="table table-hover mb-0">
+  <thead><tr><th>Ordem</th><th>Departamento</th><th class="text-right">Produtos</th><th>Na loja</th><th></th></tr></thead>
+  <tbody>{% for d in lista %}<tr><td>{{ d.ordem }}</td><td><i class="{{ d.icone }} mr-2 text-warning"></i>{{ d.nome }}</td><td class="text-right">{{ d.qtd }}</td><td>{% if d.ativo %}<span class="badge badge-success">Sim</span>{% else %}<span class="badge badge-secondary">Oculto</span>{% endif %}</td><td class="text-right"><a href="?editar={{ d.pk }}" class="btn btn-sm btn-default"><i class="fas fa-pen"></i></a></td></tr>{% empty %}<tr><td colspan="5" class="text-muted">Nenhum departamento.</td></tr>{% endfor %}</tbody>
+</table></div></div></div>
+<div class="col-lg-5"><form method="post" class="card card-outline card-warning">{% csrf_token %}
+  <div class="card-header"><h3 class="card-title">{% if depto %}Editar {{ depto.nome }}{% else %}Novo departamento{% endif %}</h3></div>
+  <div class="card-body">{% include "angelus/form_fields.html" %}<small class="text-muted">Ícones: veja nomes em fontawesome.com/v5/search (ex.: fas fa-baby, fas fa-gift).</small></div>
+  <div class="card-footer"><button class="btn miau-btn">Salvar</button>{% if depto %} <a href="{% url 'miauzinho:g_departamentos' %}" class="btn btn-link">Cancelar</a>{% endif %}</div>
+</form></div></div>
+{% endblock %}

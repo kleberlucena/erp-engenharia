@@ -121,6 +121,9 @@ class Pedido(models.Model):
     frete = models.PositiveIntegerField(default=0)
     total = models.PositiveIntegerField()
     checkout_key = models.UUIDField(unique=True)
+    atualizado = models.DateTimeField(auto_now=True)
+    nota_interna = models.CharField("anotação interna", max_length=250, blank=True,
+                                    help_text="Só a equipe vê. Ex.: código de rastreio, combinado com o cliente.")
 
     class Meta:
         ordering = ["-criado"]
@@ -132,7 +135,7 @@ class Pedido(models.Model):
     def get_absolute_url(self):
         return reverse("miauzinho:pedido", args=[self.pk])
 
-    def cancelar(self):
+    def cancelar(self, usuario=None):
         """Cancela e devolve os itens ao estoque. Retorna False se já estava cancelado."""
         with transaction.atomic():
             atualizados = Pedido.objects.filter(pk=self.pk).exclude(status=self.Status.CANCELADO).update(status=self.Status.CANCELADO)
@@ -140,6 +143,8 @@ class Pedido(models.Model):
                 return False
             for item in self.itens.exclude(produto=None):
                 Produto.objects.filter(pk=item.produto_id).update(estoque=F("estoque") + item.quantidade)
+                registrar_movimento(item.produto_id, MovimentoEstoque.Tipo.CANCELAMENTO, item.quantidade,
+                                    usuario=usuario, pedido=self, motivo=f"Pedido #{self.numero} cancelado")
         self.status = self.Status.CANCELADO
         return True
 
@@ -155,3 +160,34 @@ class ItemPedido(models.Model):
     @property
     def total(self):
         return self.preco * self.quantidade
+
+
+class MovimentoEstoque(models.Model):
+    """Histórico de tudo que mexe no estoque: vendas, cancelamentos e ajustes da gestão."""
+
+    class Tipo(models.TextChoices):
+        VENDA = "venda", "Venda"
+        CANCELAMENTO = "cancelamento", "Cancelamento"
+        ENTRADA = "entrada", "Entrada"
+        SAIDA = "saida", "Saída / perda"
+        AJUSTE = "ajuste", "Ajuste de contagem"
+        CADASTRO = "cadastro", "Cadastro"
+
+    produto = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name="movimentos")
+    criado = models.DateTimeField(auto_now_add=True)
+    tipo = models.CharField(max_length=12, choices=Tipo.choices)
+    quantidade = models.IntegerField(help_text="Positivo entra, negativo sai.")
+    saldo = models.PositiveIntegerField("estoque depois")
+    motivo = models.CharField(max_length=150, blank=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    pedido = models.ForeignKey("Pedido", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-criado", "-pk"]
+
+
+def registrar_movimento(produto_id, tipo, quantidade, usuario=None, pedido=None, motivo=""):
+    """Grava o movimento com o saldo atual (chamar depois de atualizar o estoque, na mesma transação)."""
+    saldo = Produto.objects.values_list("estoque", flat=True).get(pk=produto_id)
+    return MovimentoEstoque.objects.create(produto_id=produto_id, tipo=tipo, quantidade=quantidade, saldo=saldo,
+                                           usuario=usuario, pedido=pedido, motivo=motivo[:150])

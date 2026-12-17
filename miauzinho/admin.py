@@ -120,14 +120,14 @@ class PedidoAdmin(GestaoMixin, admin.ModelAdmin):
 
     @admin.action(description="Cancelar e devolver itens ao estoque")
     def cancelar_pedidos(self, request, queryset):
-        cancelados = sum(pedido.cancelar() for pedido in queryset)
+        cancelados = sum(pedido.cancelar(request.user) for pedido in queryset)
         self.message_user(request, f"{cancelados} pedido(s) cancelado(s) e itens devolvidos ao estoque.")
 
     def save_model(self, request, obj, form, change):
         if change and "status" in form.changed_data and obj.status == Pedido.Status.CANCELADO:
             obj.status = form.initial["status"]
             super().save_model(request, obj, form, change)
-            obj.cancelar()  # cancelar pelo formulário também devolve o estoque
+            obj.cancelar(request.user)  # cancelar pelo formulário também devolve o estoque
             return
         super().save_model(request, obj, form, change)
 

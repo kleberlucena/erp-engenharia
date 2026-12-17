@@ -1,0 +1,36 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho %}
+{% block title %}Produtos e estoque{% endblock %}
+{% block header %}<div class="d-flex flex-wrap justify-content-between align-items-center"><h1 class="m-0">Produtos e estoque</h1><a href="{% url 'miauzinho:g_produto_novo' %}" class="btn miau-btn"><i class="fas fa-plus mr-1"></i> Novo produto</a></div>{% endblock %}
+{% block content %}
+<form method="get" class="card card-body py-2 mb-3"><div class="form-row align-items-center">
+  <div class="col-md-4 my-1"><input type="search" name="q" value="{{ termo }}" class="form-control" placeholder="Buscar por nome, descrição ou fornecedor"></div>
+  <div class="col-md-3 my-1"><select name="departamento" class="custom-select" onchange="this.form.submit()"><option value="">Todos os departamentos</option>{% for d in departamentos %}<option value="{{ d.pk }}" {% if depto == d.pk|stringformat:'s' %}selected{% endif %}>{{ d.nome }}</option>{% endfor %}</select></div>
+  <div class="col-md-3 my-1"><select name="situacao" class="custom-select" onchange="this.form.submit()">
+    <option value="">Todas as situações</option>
+    {% for v, l in "venda:À venda,pausados:Pausados,esgotados:Esgotados,baixo:Estoque baixo,fornecedor:Do fornecedor (dropshipping)"|miau_opcoes %}<option value="{{ v }}" {% if situacao == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div class="col-md-2 my-1"><button class="btn btn-outline-secondary btn-block"><i class="fas fa-search"></i> Filtrar</button></div>
+</div></form>
+<div class="card"><div class="card-body table-responsive p-0">
+<table class="table table-hover table-sm mb-0 align-middle miau-tabela">
+  <thead><tr><th></th><th>Produto</th><th>Departamento</th><th style="width:9rem">Preço (R$)</th><th style="width:7rem">Estoque</th><th>À venda</th><th class="text-right">Vendidos</th><th></th></tr></thead>
+  <tbody>{% for p in pagina %}
+  <tr class="{% if not p.ativo %}text-muted{% endif %}">
+    <td>{% if p.foto %}<img src="{{ p.foto.url }}" alt="" class="product-thumbnail">{% else %}<span class="badge badge-light">sem foto</span>{% endif %}</td>
+    <td><a href="{% url 'miauzinho:g_produto' p.pk %}" class="font-weight-bold">{{ p.nome }}</a><div class="small text-muted">{{ p.get_condicao_display }}{% if p.origem == 'fornecedor' %} · <i class="fas fa-truck"></i> fornecedor{% endif %}</div></td>
+    <td>{{ p.departamento }}</td>
+    <td colspan="3">
+      <form method="post" action="{% url 'miauzinho:g_produto_rapido' p.pk %}" class="form-inline flex-nowrap">{% csrf_token %}
+        <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+        <input name="preco" value="{{ p.preco|centavos_reais }}" class="form-control form-control-sm mr-2" style="width:8rem" inputmode="decimal" aria-label="Preço de {{ p.nome }}">
+        <input name="estoque" type="number" min="0" value="{{ p.estoque }}" class="form-control form-control-sm mr-2 {% if p.estoque <= estoque_baixo %}is-invalid{% endif %}" style="width:6rem" aria-label="Estoque de {{ p.nome }}">
+        <div class="custom-control custom-switch mr-2"><input type="checkbox" name="ativo" class="custom-control-input" id="ativo{{ p.pk }}" {% if p.ativo %}checked{% endif %}><label class="custom-control-label" for="ativo{{ p.pk }}"></label></div>
+        <button class="btn btn-sm btn-outline-success" title="Salvar"><i class="fas fa-check"></i></button>
+      </form>
+    </td>
+    <td class="text-right">{{ p.vendidos }}</td>
+    <td class="text-right"><a href="{% url 'miauzinho:g_produto' p.pk %}" class="btn btn-sm btn-default" title="Editar"><i class="fas fa-pen"></i></a></td>
+  </tr>{% empty %}<tr><td colspan="8" class="text-muted p-3">Nenhum produto encontrado.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include 'miauzinho/gestao/_paginacao.html' %}
+{% endblock %}

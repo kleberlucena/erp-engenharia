@@ -1,0 +1,33 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}Vendas{% endblock %}
+{% block header %}<div class="d-flex flex-wrap justify-content-between align-items-end"><h1 class="m-0">Vendas</h1><div class="d-flex align-items-center">{% include 'miauzinho/gestao/_periodo.html' %}<a href="?formato=csv&dias={{ r.dias }}" class="btn btn-sm btn-success ml-2 mb-2"><i class="fas fa-file-excel mr-1"></i> Baixar planilha</a></div></div>{% endblock %}
+{% block content %}
+<p class="text-muted small">Conta todos os pedidos que não foram cancelados, de {{ r.inicio|date:"d/m/Y" }} a {{ r.fim|date:"d/m/Y" }}, no horário da loja.</p>
+<div class="ag-grid ag-grid-4 mb-3">
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-laranja"><i class="fas fa-dollar-sign"></i></span><div class="info-box-content"><span class="info-box-text">Faturamento</span><span class="info-box-number">{{ r.faturamento|reais }}</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-azul"><i class="fas fa-receipt"></i></span><div class="info-box-content"><span class="info-box-text">Pedidos</span><span class="info-box-number">{{ r.pedidos }}</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-amarelo"><i class="fas fa-tag"></i></span><div class="info-box-content"><span class="info-box-text">Ticket médio</span><span class="info-box-number">{{ r.ticket|reais }}</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-marrom"><i class="fas fa-box"></i></span><div class="info-box-content"><span class="info-box-text">Unidades vendidas</span><span class="info-box-number">{{ r.unidades }}</span></div></div>
+</div>
+<div class="mb-3">{% for rotulo, n, s in r.status %}<span class="mr-3">{% include 'miauzinho/gestao/_status.html' with s=s rotulo=rotulo %} {{ n }}</span>{% endfor %}</div>
+<div class="ag-grid ag-grid-3 mb-3">
+  {% include 'miauzinho/gestao/_grafico.html' with title="Faturamento por dia" rows=r.diario money=True only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Por departamento" rows=r.departamentos money=True only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Produtos que mais faturaram" rows=r.maior_valor money=True only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Mais vendidos (unidades)" rows=r.mais_vendidos only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Como o cliente recebe (pedidos)" rows=r.entrega only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Estoque próprio × fornecedor" rows=r.origem money=True only %}
+</div>
+<div class="card"><div class="card-header"><h3 class="card-title">O que foi vendido</h3></div>
+<div class="card-body table-responsive p-0"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Data</th><th>Hora</th><th>Pedido</th><th>Cliente</th><th>Produto</th><th class="text-center">Qtd.</th><th class="text-right">Valor</th><th>Entrega</th><th>Status</th></tr></thead>
+  <tbody>{% for i in pagina %}{% with p=i.pedido %}<tr>
+    <td class="text-nowrap">{{ p.criado|timezone:"America/Fortaleza"|date:"d/m/Y" }}</td><td>{{ p.criado|timezone:"America/Fortaleza"|date:"H:i" }}</td>
+    <td><a href="{% url 'miauzinho:g_pedido' p.pk %}">#{{ p.numero }}</a></td><td>{{ p.cliente.first_name|default:p.cliente.email }}</td>
+    <td>{{ i.nome }}{% if i.origem == 'fornecedor' %} <i class="fas fa-truck text-info" title="Fornecedor"></i>{% endif %}</td>
+    <td class="text-center">{{ i.quantidade }}</td><td class="text-right text-nowrap">{{ i.total|reais }}</td>
+    <td>{{ p.get_entrega_display }}</td><td>{% include 'miauzinho/gestao/_status.html' with s=p.status rotulo=p.get_status_display %}</td>
+  </tr>{% endwith %}{% empty %}<tr><td colspan="9" class="text-muted p-3">Nenhuma venda no período.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include 'miauzinho/gestao/_paginacao.html' %}
+{% endblock %}
