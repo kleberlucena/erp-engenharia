@@ -126,3 +126,19 @@ class Pagamento(models.Model):
     @property
     def status_pt(self):
         return self.STATUS_PT.get(self.status, self.status)
+
+
+class UsoAmostra(models.Model):
+    """Questões respondidas na amostra grátis, por pessoa e por dia (o limite diário é conferido aqui)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prf_amostra")
+    dia = models.DateField()
+    itens = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        unique_together = [("user", "dia")]
+        verbose_name = "uso da amostra grátis"
+        verbose_name_plural = "uso da amostra grátis"
+
+    def __str__(self):
+        return f"{self.user} {self.dia}: {len(self.itens or [])}"

@@ -16,6 +16,9 @@ Configuração (variáveis de ambiente; também podem ser definidas no settings.
     PRF_PLANO_DIAS          Dias de acesso por pagamento, padrão 30.
     PRF_PLANO_NOME          Nome que aparece no Mercado Pago.
     PRF_CADASTRO_ABERTO     "1" deixa qualquer pessoa criar a própria conta em /prf/cadastro/.
+    PRF_AMOSTRA_QUESTOES    Questões por dia na amostra grátis de quem está logado sem plano. Padrão 10.
+                            "0" desliga a amostra: quem não tem plano vai direto para a tela Planos.
+    PRF_AMOSTRA_MATERIA     Matéria da amostra (número na lista do app). Padrão 7 = Legislação de Trânsito.
 """
 import datetime
 import hashlib
@@ -81,6 +84,20 @@ def configurada():
     return bool(conf("PRF_MP_ACCESS_TOKEN"))
 
 
+def amostra_limite():
+    try:
+        return max(0, int(conf("PRF_AMOSTRA_QUESTOES", "10")))
+    except ValueError:
+        return 10
+
+
+def amostra_materia():
+    try:
+        return max(0, int(conf("PRF_AMOSTRA_MATERIA", "7")))
+    except ValueError:
+        return 7
+
+
 # --------------------------------------------------------------------------- acesso
 def validade(user):
     """Data/hora até quando a pessoa tem acesso pago (ou None)."""
@@ -97,6 +114,41 @@ def tem_acesso(user):
         return True
     v = validade(user)
     return bool(v and v > timezone.now())
+
+
+def em_amostra(user):
+    """Logado, cobrança ligada, sem plano ativo e com a amostra grátis ligada."""
+    return bool(user.is_authenticated and ativa() and amostra_limite() > 0 and not tem_acesso(user))
+
+
+def pode_usar_app(user):
+    return tem_acesso(user) or em_amostra(user)
+
+
+def amostra_usadas(user):
+    from .models import UsoAmostra
+
+    u = UsoAmostra.objects.filter(user=user, dia=timezone.localdate()).first()
+    return len(u.itens) if u else 0
+
+
+def amostra_registrar(user, qid):
+    """Conta uma questão respondida hoje na amostra. A mesma questão no mesmo dia conta uma vez só.
+    Devolve (aceita, usadas_hoje)."""
+    from .models import UsoAmostra
+
+    qid = str(qid)[:40]
+    with transaction.atomic():
+        u, _ = UsoAmostra.objects.select_for_update().get_or_create(user=user, dia=timezone.localdate())
+        itens = list(u.itens or [])
+        if qid in itens:
+            return True, len(itens)
+        if len(itens) >= amostra_limite():
+            return False, len(itens)
+        itens.append(qid)
+        u.itens = itens
+        u.save(update_fields=["itens"])
+        return True, len(itens)
 
 
 def dias_restantes(user):

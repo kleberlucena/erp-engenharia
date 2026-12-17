@@ -53,22 +53,73 @@ AVISO_RENOVAR = (
 )
 
 
+AMOSTRA_ARQ = Path(__file__).resolve().parent / "amostra" / "questoes.json"
+
+
+def _amostra_cfg(user):
+    """Configuração da amostra grátis que vai junto com o app (window.PRF_AMOSTRA)."""
+    try:
+        lote = json.loads(AMOSTRA_ARQ.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        lote = None
+    preco = f"{cobranca.preco():.2f}".replace(".", ",")
+    return {"limite": cobranca.amostra_limite(), "usadas": cobranca.amostra_usadas(user),
+            "materia": cobranca.amostra_materia(), "preco": preco, "dias": cobranca.dias_plano(),
+            "planos": reverse("prf:planos"), "lote": lote}
+
+
+def _html_app(extra_head="", extra_body=""):
+    html = (APP_DIR / "index.html").read_text(encoding="utf-8")
+    if extra_head:
+        html = html.replace("<head>", "<head>" + extra_head, 1)
+    if extra_body:
+        html = html.replace("</body>", extra_body + "</body>", 1)
+    resp = HttpResponse(html, content_type="text/html; charset=utf-8")
+    resp["Cache-Control"] = "no-cache"
+    return resp
+
+
 @ensure_csrf_cookie
-@login_required(login_url=LOGIN_URL)
 def app(request):
-    if not cobranca.tem_acesso(request.user):
-        return redirect("prf:planos")
     u = request.user
+    if not u.is_authenticated:
+        if cobranca.ativa():  # visitante: página pública de apresentação
+            return render(request, "prf/inicio.html", {
+                "preco": cobranca.preco(), "dias": cobranca.dias_plano(), "cadastro_aberto": cobranca.cadastro_aberto(),
+                "amostra": cobranca.amostra_limite(), "inicio": True})
+        return redirect(f"{reverse('prf:entrar')}?next={request.path}")
+    if not cobranca.tem_acesso(u):
+        if cobranca.em_amostra(u):  # logado sem plano: app em modo amostra grátis
+            cfg = json.dumps(_amostra_cfg(u), ensure_ascii=False).replace("<", "\\u003c")
+            return _html_app(extra_head=f"<script>window.PRF_AMOSTRA={cfg};</script>")
+        return redirect("prf:planos")
     if cobranca.ativa() and not (u.is_staff or u.is_superuser):
         dias = cobranca.dias_restantes(u)
         if dias <= 5:  # aviso discreto para renovar
-            html = (APP_DIR / "index.html").read_text(encoding="utf-8")
             texto = "Seu acesso vence hoje." if dias <= 1 else f"Seu acesso vence em {dias} dias."
-            aviso = AVISO_RENOVAR.format(texto=texto, url=reverse("prf:planos"))
-            resp = HttpResponse(html.replace("</body>", aviso + "</body>", 1), content_type="text/html; charset=utf-8")
-            resp["Cache-Control"] = "no-cache"
-            return resp
+            return _html_app(extra_body=AVISO_RENOVAR.format(texto=texto, url=reverse("prf:planos")))
     return _arquivo("index.html", "text/html; charset=utf-8")
+
+
+@require_http_methods(["POST"])
+def amostra(request):
+    """O app avisa cada questão respondida na amostra grátis. O limite do dia é conferido aqui no servidor."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if cobranca.tem_acesso(request.user):
+        return JsonResponse({"ok": True, "ilimitado": True})
+    if not cobranca.em_amostra(request.user):
+        return _sem_plano()
+    d = _json(request) or {}
+    qid = str(d.get("id") or "").strip()
+    if not qid:
+        return JsonResponse({"erro": "id"}, status=400)
+    ok, usadas = cobranca.amostra_registrar(request.user, qid)
+    limite = cobranca.amostra_limite()
+    if not ok:
+        return JsonResponse({"erro": "limite", "usadas": usadas, "limite": limite,
+                             "planos": reverse("prf:planos")}, status=429)
+    return JsonResponse({"ok": True, "usadas": usadas, "limite": limite})
 
 
 def arquivo(request, nome):
@@ -97,19 +148,20 @@ class Entrar(LoginView):
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         ctx["cadastro_aberto"] = cobranca.cadastro_aberto()
+        ctx["inicio"] = cobranca.ativa()
         return ctx
 
 
 def sair(request):
     logout(request)
-    return redirect("prf:entrar")
+    return redirect("prf:app" if cobranca.ativa() else "prf:entrar")
 
 
 @require_http_methods(["GET", "PUT"])
 def estado(request):
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
-    if not cobranca.tem_acesso(request.user):
+    if not cobranca.pode_usar_app(request.user):  # amostra grátis também guarda o progresso
         return _sem_plano()
     obj, _ = Estado.objects.get_or_create(user=request.user)
     if request.method == "PUT":
@@ -128,6 +180,8 @@ def estado(request):
         "nome": u.first_name or u.get_username(),
         "staff": u.is_staff,
         "acesso_ate": (cobranca.validade(u).isoformat() if cobranca.ativa() and cobranca.validade(u) else None),
+        "amostra": ({"limite": cobranca.amostra_limite(), "usadas": cobranca.amostra_usadas(u)}
+                    if cobranca.em_amostra(u) else None),
         "dados": obj.dados or None,
         "atualizado": obj.atualizado.isoformat(),
     })
@@ -441,6 +495,8 @@ def planos(request):
         "admin": u.is_staff or u.is_superuser, "valido_ate": cobranca.validade(u),
         "dias_restantes": cobranca.dias_restantes(u), "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
         "nome_plano": cobranca.nome_plano(), "historico": hist,
+        "amostra": cobranca.em_amostra(u), "amostra_limite": cobranca.amostra_limite(),
+        "amostra_usadas": cobranca.amostra_usadas(u) if cobranca.em_amostra(u) else 0,
         "pendente": Pagamento.objects.filter(user=u, origem=Pagamento.MERCADOPAGO, creditado=False,
                                              criado__gte=timezone.now() - datetime.timedelta(days=3)).exists(),
     })
@@ -540,14 +596,15 @@ def pagamento_webhook(request):
 
 
 def cadastro(request):
-    """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois vai direto para Planos."""
+    """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois cai na amostra grátis
+    (ou em Planos, se a amostra estiver desligada)."""
     from django.contrib.auth import login
     from django.contrib.auth.models import Group
 
     if not cobranca.cadastro_aberto():
         raise Http404
     if request.user.is_authenticated:
-        return redirect("prf:planos")
+        return redirect("prf:app")
     erros, dados = [], {}
     if request.method == "POST":
         dados = {k: request.POST.get(k, "").strip() for k in ("nome", "usuario", "email")}
@@ -575,7 +632,7 @@ def cadastro(request):
             grupo, _ = Group.objects.get_or_create(name="PRF assinantes")
             novo.groups.add(grupo)
             login(request, novo, backend="django.contrib.auth.backends.ModelBackend")
-            return redirect("prf:planos")
+            return redirect("prf:app" if cobranca.em_amostra(novo) else "prf:planos")
     return render(request, "prf/cadastro.html", {"erros": erros, "d": dados})
 
 

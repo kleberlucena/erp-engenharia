@@ -292,6 +292,13 @@ label.block select{display:block;margin-top:4px}
 .fcres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fcres button{padding:14px 10px;font-size:16px}
 .fcres small{display:block;font-weight:500;font-size:12px;opacity:.9;color:inherit}
+.ambar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#0b2a5c;color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.ambar a{background:#ffc72c;color:#0b2a5c;font-weight:700;border-radius:9px;padding:6px 12px;text-decoration:none;white-space:nowrap}
+.amlock{position:relative;opacity:.72}button.amlock{padding-right:24px}.hero2+.ambar{margin-top:14px}.amlock::after{content:"🔒";position:absolute;top:4px;right:6px;font-size:13px;opacity:1}
+.ammask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px}
+.ambox{background:var(--surface);color:var(--ink);border-radius:18px;padding:22px;max-width:400px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.35);text-align:center}
+.ambox h2{margin:6px 0 8px}.ambox ul{text-align:left;padding-left:20px;margin:8px 0 14px}.ambox li{margin:3px 0}
+.ambox .btn{display:block;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:700;border-radius:12px;padding:13px}
 </style>
 </head>
 <body>
@@ -435,7 +442,8 @@ function save(){
 }
 async function push(){
   try{const r=await fetch('api/estado/',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify(S)});
-    if(r.status===402){location.href='planos/';return}if(r.status===401||r.status===403){location.href='entrar/';return}
+    if(r.status===401||r.status===403){location.href='entrar/';return}
+    if(r.status===402){location.href='planos/';return}
     if(!r.ok)throw 0;setSync('✓ salvo')}catch(e){setSync('⚠ sem conexão, salvo só aqui')}
 }
 function setSync(s){SYNC=s;const el=$('sync');if(el)el.textContent=s}
@@ -443,9 +451,10 @@ async function boot(){
   if(MODE==='server'){
     try{
       const r=await fetch('api/estado/',{credentials:'same-origin',headers:{Accept:'application/json'}});
-      if(r.status===402){location.href='planos/';return}if(r.status===401||r.status===403){location.href='entrar/';return}
+      if(r.status===401||r.status===403){location.href='entrar/';return}
+      if(r.status===402){location.href='planos/';return}
       if(!r.ok)throw 0;
-      const j=await r.json();USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;
+      const j=await r.json();if(AM&&j.amostra)AM.usadas=j.amostra.usadas;USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;
       try{localStorage.setItem('prf-ultimo-usuario',JSON.stringify({u:USER,n:NOME,s:STAFF}))}catch(e){}
       const srv=j.dados&&Object.keys(j.dados).length?j.dados:null,loc=readLocal(LKEY);
       if(srv&&(!loc||(srv._ts||0)>=(loc._ts||0)))S=Object.assign(blank(),srv);
@@ -459,6 +468,7 @@ async function boot(){
       const loc=readLocal(LKEY);if(loc)S=Object.assign(blank(),loc);setSync('⚠ offline');
     }
   }else{const x=readLocal(KEY);if(x)S=Object.assign(blank(),x);else migrate()}
+  if(AM&&MODE==='server')amSemeia();
   if(!PAGES[page])page='inicio';
   render();
 }
@@ -729,9 +739,9 @@ function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTM
   box.innerHTML=`<div class="umask" onclick="toggleMenu(false)"></div><nav class="umenu" role="menu">
   <div class="uh"><span class="av">${USER?esc((NOME||USER).charAt(0).toUpperCase()):'★'}</span><div><b>${USER?esc(NOME||USER):'PRF 2027'}</b><small>${USER?'@'+esc(USER)+(SYNC?' · '+esc(SYNC):''):'Dados só neste navegador'}</small></div></div>
   ${MENU.map(([g,its])=>`<div class="ug">${g}</div>`+its.map(([id,ic,n])=>`<button role="menuitem" class="ui${page===id?' active':''}${id==='flashcards'?' hl':''}" onclick="menuGo('${id}')">${ico(ic)}<span>${n}${id==='flashcards'&&fcTxt?`<small>${esc(fcTxt)}</small>`:''}</span>${c[id]?`<span class="n">${c[id]}</span>`:''}</button>`).join('')).join('')}
+  ${MODE==='server'&&!AM?`<a class="ui" href="planos/"><span style="width:21px;text-align:center">★</span><span>Meu plano</span></a>`:''}
   ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Gerenciar usuários</span></a>`:''}
   <div class="sep"></div><button class="ui" onclick="trocaTema();toggleMenu(true)"><span style="width:21px;text-align:center">${TEMAI[TEMA]}</span><span>${TEMAN[TEMA]} <small class="muted">(toque para trocar)</small></span></button>
-  ${MODE==='server'?`<a class="ui" href="planos/"><span style="width:21px;text-align:center">★</span><span>Meu plano</span></a>`:''}
   ${MODE==='server'?`<a class="ui" href="sair/"><span style="width:21px;text-align:center">⎋</span><span>Sair</span></a>`:''}</nav>`}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu(false)});
 function go(p,o){tmFlush();page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
@@ -1689,6 +1699,60 @@ function tempoCard(){
   <div style="display:flex;gap:5px;align-items:flex-end;height:140px">${m.map((v,k)=>`<div style="flex:1;text-align:center" title="${fmtD(dias[k])}: ${fmtMin(v)}"><small style="font-size:10px">${v>=1?Math.round(v):''}</small><div style="height:110px;background:var(--track);border-radius:4px;display:flex;align-items:flex-end;position:relative"><div style="position:absolute;left:0;right:0;bottom:${100*md/mx}%;border-top:2px dashed var(--line2)"></div><div style="width:100%;height:${100*v/mx}%;background:${v>=md?'var(--ok)':'var(--gold)'};border-radius:4px"></div></div><small style="font-size:10px">${dias[k].slice(8)}</small></div>`).join('')}</div><small class="muted">Linha tracejada: meta diária de ${fmtMin(md)} (mude em Ajustes). Inclui registros manuais, blocos do quadro e o tempo contado sozinho.</small></div>`;
 }
 
+/* ===================== v19: amostra grátis (logado sem plano) =====================
+   O servidor manda window.PRF_AMOSTRA só para quem está logado sem plano ativo.
+   Liberado: Início e Questões (Resolver) de uma matéria, até AM.limite questões por dia (o servidor confere cada uma).
+   O resto do app aparece com cadeado e convida para assinar. Sem PRF_AMOSTRA nada disto muda o app. */
+const AM=window.PRF_AMOSTRA||null;
+const amRestam=()=>AM?Math.max(0,AM.limite-(AM.usadas||0)):Infinity;
+function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
+function amSemeia(){const L=AM&&AM.lote;if(!L||!L.itens||S.lotes.some(x=>x.am))return;
+  const ja=new Set(allQ().map(q=>norm(q.q))),id=Date.now();let n=0;
+  L.itens.forEach((it,k)=>{if(ja.has(norm(it.q)))return;S.myq.push({id:'AM-'+k,i:L.materia,j:L.assunto,q:it.q,g:it.g,why:it.why||'',tipo:it.tipo||'',fonte:L.fonte||'',lote:id,ass:'',origem:it.origem||'autoral',fi:it.fi||''});n++});
+  S.lotes.push({id,nome:L.nome||'Amostra grátis',i:L.materia,j:L.assunto,fonte:L.fonte||'',d:today(),n,origem:'autoral',am:1});save()}
+const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno, desempenho e lotes'};
+function amBloqueio(motivo){const lim=motivo==='limite';
+  const box=document.createElement('div');box.className='ammask';box.onclick=e=>{if(e.target===box)box.remove()};
+  box.innerHTML=`<div class="ambox" role="dialog" aria-modal="true"><div style="font-size:34px">${lim?'⏳':'🔒'}</div>
+  <h2>${lim?`Você usou as ${AM.limite} questões grátis de hoje`:AMNOME[motivo]?esc(AMNOME[motivo])+' faz parte do plano completo':'Plano completo'}</h2>
+  <p class="muted">${lim?'Amanhã a amostra libera mais '+AM.limite+' questões. Ou libere tudo agora:':'Na amostra grátis você resolve '+AM.limite+' questões por dia de '+esc(D[AM.materia].n)+'. Com o plano completo você tem:'}</p>
+  <ul><li>Questões de todas as matérias, sem limite por dia</li><li>Estudar agora, quadro da semana e revisões</li><li>Flashcards, simulados e estatísticas completas</li><li>Blog com novidades e dicas</li></ul>
+  <a class="btn" href="${esc(AM.planos)}">Assinar por R$ ${esc(AM.preco)} (${AM.dias} dias)</a>
+  <button class="ghost" style="width:100%;margin-top:6px" onclick="this.closest('.ammask').remove()">Agora não</button></div>`;
+  document.body.appendChild(box)}
+function amBarra(){const r=amRestam();
+  return `<div class="ambar"><span>🎁 <b>Amostra grátis</b> · ${r?`${r} de ${AM.limite} questões restantes hoje`:`questões de hoje esgotadas`}</span><a href="${esc(AM.planos)}">Assinar R$ ${esc(AM.preco)}</a></div>`}
+function amMarca(raiz){if(!raiz)return;raiz.querySelectorAll('[onclick]').forEach(el=>{const a=el.getAttribute('onclick')||'';
+  const m=a.match(/(?:^|[^\w.])(?:go|menuGo)\('(\w+)'(?:,\{v:'(\w+)')?/);if(m&&!amPode(m[1],{v:m[2]}))el.classList.add('amlock')})}
+function amIniciar(){const f=String(AM.materia),r=amRestam();if(!r)return amBloqueio('limite');
+  const pool=filtra(f,''),k=contagem(pool);montaBateria(f,'',k.nov||k.rev?'misto':'todas',r,false)}
+if(AM){
+  const _go=go,_render=render,_qMenu=qMenu,_batResp=batResp,_drawMenu=drawMenu;
+  go=function(p,o){if(!amPode(p,o)){toggleMenu(false);amBloqueio(p==='questoes'?'questoes':p);return}_go(p,o)};
+  render=function(){if(!amPode(page,ui)){page='inicio';ui={}}_render();
+    const m=$('main'),h2=page==='inicio'&&m.querySelector('.hero2');if(h2)h2.insertAdjacentHTML('afterend',amBarra());else if(page==='questoes'&&ui.v!=='bat')m.insertAdjacentHTML('afterbegin',amBarra());amMarca(m)};
+  drawMenu=function(){_drawMenu();const box=$('umenu');if(!box||!UMOPEN)return;amMarca(box);
+    const h=box.querySelector('.uh');if(h)h.insertAdjacentHTML('afterend',`<a class="ui hl" href="${esc(AM.planos)}"><span style="width:21px;text-align:center">⭐</span><span>Assinar o plano completo<small>R$ ${esc(AM.preco)} por ${AM.dias} dias · amostra: ${amRestam()} de ${AM.limite} hoje</small></span></a>`)};
+  qMenu=function(){const f=String(AM.materia),k=contagem(filtra(f,'')),r=amRestam();
+    return `<div class="card"><h2>Amostra grátis · ${esc(D[AM.materia].n)}</h2>
+    <p>Na amostra você resolve <b>${AM.limite} questões por dia</b> desta matéria, com gabarito comentado e a pegadinha explicada.</p>
+    <p style="margin-bottom:4px">Hoje: <b>${AM.usadas||0}</b> de ${AM.limite} usadas</p><progress value="${AM.usadas||0}" max="${AM.limite}"></progress>
+    <p class="muted">Banco da amostra: ${k.n} itens · ${k.nov} inéditos · <span class="good">${k.c} certos</span> · <span class="poor">${k.e} errados</span> · líquido <b>${k.net}</b></p>
+    <div class="row">${r?`<button onclick="amIniciar()">Resolver ${r} quest${r>1?'ões':'ão'} →</button>`:`<div class="note">Você já usou as questões de hoje. Amanhã tem mais ${AM.limite}.</div>`}
+    <button class="alt" onclick="amBloqueio('plano')">Ver o plano completo</button></div></div>`};
+  batResp=async function(r){if(!BAT||BAT.shown||BAT._busy)return;const id=BAT.ids[BAT.k];
+    if(!amRestam())return amBloqueio('limite');BAT._busy=true;let j={},x;
+    try{x=await fetch('api/amostra/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify({id})});
+      try{j=await x.json()}catch(e){}}catch(e){BAT._busy=false;return alert('Sem conexão. Tente responder de novo.')}
+    BAT._busy=false;
+    if(x.status===401){location.href='entrar/';return}
+    if(j.ilimitado){location.reload();return} // o plano foi liberado enquanto a página estava aberta
+    if(x.status===429){AM.usadas=j.usadas??AM.limite;if(Object.keys(BAT.res).length)batFim();else go('questoes');return amBloqueio('limite')}
+    if(!x.ok)return alert('Não foi possível registrar agora ('+(j.erro||x.status)+'). Tente de novo.');
+    if(j.usadas!=null)AM.usadas=j.usadas;_batResp(r)};
+  fcBtn=function(){return ''};
+  blogCard=function(){return ''};
+}
 boot();
 document.addEventListener('keydown',fcTecla);
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}

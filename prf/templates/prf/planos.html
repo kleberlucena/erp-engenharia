@@ -5,7 +5,7 @@
 .selo.ok{background:#e1ebd6;color:#3f6330}.selo.no{background:#f6dcd6;color:#8c3328}
 ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:17px;margin-top:10px}
 </style></head><body>
-<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
+<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Voltar à amostra grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
 <main>
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
 
@@ -15,6 +15,9 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
     {% elif tem_acesso %}<span class="selo ok">Ativo</span><span>Acesso até <b>{{ valido_ate|date:"d/m/Y \à\s H:i" }}</b> ({{ dias_restantes }} dia{{ dias_restantes|pluralize }}).</span>
     {% else %}<span class="selo no">Sem acesso</span><span>{% if valido_ate %}Seu acesso venceu em {{ valido_ate|date:"d/m/Y" }}. Seus dados de estudo continuam guardados.{% else %}Olá, {{ request.user.first_name|default:request.user.username }}! Escolha o plano para começar.{% endif %}</span>{% endif %}
   </div></div>
+
+  {% if amostra %}<div class="card" style="border-left:4px solid var(--accent)"><b>Amostra grátis:</b> você usou {{ amostra_usadas }} de {{ amostra_limite }} questões hoje{% if amostra_usadas >= amostra_limite %}. Volte amanhã para mais {{ amostra_limite }}, ou libere tudo agora{% endif %}.
+    <a href="{% url 'prf:app' %}" style="color:var(--accent);font-weight:600">Abrir a amostra ›</a></div>{% endif %}
 
   <div class="card">
     <h2>{{ nome_plano }}</h2>

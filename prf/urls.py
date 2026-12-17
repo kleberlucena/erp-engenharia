@@ -17,6 +17,7 @@ urlpatterns = [
     path("planos/verificar/", views.pagamento_verificar, name="pagamento_verificar"),
     path("pagamento/webhook/", views.pagamento_webhook, name="pagamento_webhook"),
     path("api/estado/", views.estado, name="estado"),
+    path("api/amostra/", views.amostra, name="amostra"),
     path("api/blog/", views.blog, name="blog"),
     path("api/blog/<int:pk>/", views.blog_post, name="blog_post"),
     path("api/midia/", views.midia_enviar, name="midia_enviar"),

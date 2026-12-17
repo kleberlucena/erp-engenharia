@@ -1,0 +1,69 @@
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>PRF 2027 | Central de estudos para a Polícia Rodoviária Federal</title>
+<meta name="description" content="Organize o estudo para a PRF: o que estudar agora, questões Certo/Errado no padrão Cebraspe, flashcards, simulados e estatísticas por matéria.">
+<style>
+.hd{background:#0b2a5c;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px}
+.hd .marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}.hd svg{width:34px;height:38px}
+.hd b{font:800 20px system-ui,sans-serif;letter-spacing:.3px}.hd b span{color:#ffc72c}.hd small{display:block;color:#c9d6ee;font-size:12px;margin-top:-3px}
+.hd nav{margin-left:auto;display:flex;gap:8px}
+.bt{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:11px 18px}
+.bt.am{background:#ffc72c;color:#0b2a5c}.bt.cl{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.bt.az{background:#0b2a5c;color:#fff}.bt.lg{font-size:17px;padding:14px 22px}
+.hero{background:linear-gradient(180deg,#0b2a5c 0%,#14408a 100%);color:#fff;padding:42px 18px 56px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:18px;height:6px;background:repeating-linear-gradient(90deg,#ffc72c 0 38px,transparent 38px 64px)}
+.hero .in{max-width:860px;margin:0 auto}
+.hero h1{font:800 clamp(30px,6vw,50px)/1.08 system-ui,sans-serif;margin:0 0 14px;letter-spacing:-.5px}.hero h1 span{color:#ffc72c}
+.hero p{font-size:clamp(16px,2.6vw,19px);color:#dbe5f6;max-width:640px;margin:0 0 22px}
+.hero .row{gap:10px}.hero .nota{font-size:14px;color:#c9d6ee;margin-top:14px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rec .ic{font-size:26px}.rec h3{margin:6px 0 4px;font:700 17px system-ui,sans-serif}.rec p{margin:0;color:var(--muted);font-size:15px}
+.precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.plano{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.plano.dest{border:2px solid #0b2a5c;box-shadow:0 10px 26px rgba(11,42,92,.15)}
+.plano .v{font:800 38px system-ui,sans-serif;color:#0b2a5c;margin:4px 0}.plano .v small{font:400 16px system-ui;color:var(--muted)}
+@media(prefers-color-scheme:dark){.plano .v{color:#ffc72c}.plano.dest{border-color:#ffc72c}.bt.az{background:#ffc72c;color:#0b2a5c}}
+.plano ul{padding-left:20px;margin:10px 0 16px}.plano li{margin:4px 0}
+h2.t{font:800 24px system-ui,sans-serif;margin:30px 0 12px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px 36px}footer a{color:var(--accent)}
+</style></head><body>
+<header class="hd">
+  <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 L60 12 V34 C60 52 47 64 32 70 C17 64 4 52 4 34 V12Z" fill="#0b2a5c" stroke="#ffc72c" stroke-width="4" stroke-linejoin="round"/><path d="M32 9 L54 17 V34 C54 48 44 58 32 63 C20 58 10 48 10 34 V17Z" fill="#14408a"/><path d="M32 13l2.9 6 6.6.9-4.8 4.6 1.2 6.5L32 27.9 26.1 31l1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc72c"/><path d="M32 38 V43 M32 47 V52 M32 56 V61" stroke="#ffc72c" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span><b>PRF <span>2027</span></b><small>Central de estudos</small></span></a>
+  <nav><a class="bt cl" href="{% url 'prf:entrar' %}">Entrar</a></nav>
+</header>
+
+<section class="hero"><div class="in">
+  <h1>Estude para a <span>PRF</span> sabendo exatamente o que fazer hoje.</h1>
+  <p>Um painel que diz o que estudar, guarda o que você já estudou, treina com questões Certo/Errado no padrão Cebraspe e mostra, matéria por matéria, onde você está perdendo ponto.</p>
+  <div class="row">
+    {% if cadastro_aberto %}<a class="bt am lg" href="{% url 'prf:cadastro' %}">Criar conta grátis</a>{% endif %}
+    <a class="bt cl lg" href="{% url 'prf:entrar' %}">Já tenho conta, entrar</a>
+  </div>
+  {% if cadastro_aberto and amostra %}<p class="nota">Conta grátis com amostra: {{ amostra }} questões por dia, sem cartão.</p>{% endif %}
+</div></section>
+
+<main>
+  <h2 class="t">O que você encontra lá dentro</h2>
+  <div class="grade">
+    <div class="rec"><div class="ic">🎯</div><h3>Estudar agora</h3><p>Matérias e assuntos ordenados pelo que mais cai na prova, com quadro da semana e "onde parei".</p></div>
+    <div class="rec"><div class="ic">✅</div><h3>Questões Cebraspe</h3><p>Itens Certo/Errado com gabarito comentado, a pegadinha explicada e revisão automática dos erros.</p></div>
+    <div class="rec"><div class="ic">🃏</div><h3>Flashcards</h3><p>Transforme o que errou em cartões e revise no intervalo certo para não esquecer.</p></div>
+    <div class="rec"><div class="ic">⏱️</div><h3>Simulados e tempo</h3><p>Registre simulados por matéria e acompanhe quanto tempo estuda por dia.</p></div>
+    <div class="rec"><div class="ic">📊</div><h3>Estatísticas</h3><p>Nota líquida, aproveitamento por matéria e assunto, e as pegadinhas que você mais erra.</p></div>
+    <div class="rec"><div class="ic">📰</div><h3>Blog</h3><p>Novidades do concurso e dicas de estudo, com fotos, vídeos e PDFs.</p></div>
+  </div>
+
+  <h2 class="t">Planos</h2>
+  <div class="precos">
+    {% if cadastro_aberto and amostra %}<div class="plano"><h3 style="margin:0">Amostra grátis</h3>
+      <div class="v">R$ 0</div>
+      <ul><li>{{ amostra }} questões por dia de Legislação de Trânsito</li><li>Gabarito comentado e pegadinha explicada</li><li>Sem cartão e sem prazo</li></ul>
+      <a class="bt cl" style="background:var(--soft);color:var(--accent);border:0" href="{% url 'prf:cadastro' %}">Criar conta grátis</a></div>{% endif %}
+    <div class="plano dest"><h3 style="margin:0">Acesso completo</h3>
+      <div class="v">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>
+      <ul><li>Todas as matérias, questões, flashcards, simulados, estatísticas e Blog</li><li>Pix ou cartão pelo Mercado Pago</li><li>Não é assinatura: nada é cobrado sozinho</li></ul>
+      <a class="bt az" href="{% if cadastro_aberto %}{% url 'prf:cadastro' %}{% else %}{% url 'prf:entrar' %}{% endif %}">{% if cadastro_aberto %}Criar conta e assinar{% else %}Entrar para assinar{% endif %}</a></div>
+  </div>
+</main>
+<footer>PRF 2027 · Central de estudos independente, sem ligação oficial com a Polícia Rodoviária Federal. · <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></footer>
+</body></html>

@@ -42,11 +42,100 @@ class CobrancaTestes(TestCase):
         return Pagamento.objects.create(user=user or self.u, referencia="ref123", valor=Decimal("29.90"), dias=30)
 
     # ---- bloqueio
-    def test_sem_plano_app_vai_para_planos_e_api_responde_402(self):
+    @override_settings(PRF_AMOSTRA_QUESTOES="0")
+    def test_sem_plano_e_sem_amostra_app_vai_para_planos_e_api_responde_402(self):
         self.assertRedirects(self.client.get(reverse("prf:app")), reverse("prf:planos"))
         self.assertEqual(self.client.get(reverse("prf:estado")).status_code, 402)
         self.assertEqual(self.client.get(reverse("prf:blog")).status_code, 402)
         self.assertEqual(self.client.get(reverse("prf:planos")).status_code, 200)
+        self.assertEqual(self.client.post(reverse("prf:amostra"), '{"id": "b1"}',
+                                          content_type="application/json").status_code, 402)
+
+    # ---- visitante e amostra grátis (v19)
+    def test_visitante_ve_pagina_inicial_publica(self):
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "R$ 29,90")
+        self.assertContains(r, reverse("prf:entrar"))
+        self.assertContains(r, "Criar conta grátis")
+        self.assertNotContains(r, "PRF_AMOSTRA")
+        self.assertEqual(self.client.get(reverse("prf:estado")).status_code, 401)
+        self.assertEqual(self.client.get(reverse("prf:blog")).status_code, 401)
+
+    @override_settings(PRF_CADASTRO_ABERTO="0")
+    def test_pagina_inicial_sem_cadastro_aberto_so_tem_entrar(self):
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertNotContains(r, "Criar conta grátis")
+        self.assertContains(r, "Entrar")
+
+    @override_settings(PRF_COBRANCA_ATIVA="0")
+    def test_cobranca_desligada_visitante_vai_para_o_login_como_antes(self):
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertRedirects(r, reverse("prf:entrar") + "?next=" + reverse("prf:app"), fetch_redirect_response=False)
+
+    def test_logado_sem_plano_entra_na_amostra(self):
+        r = self.client.get(reverse("prf:app"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "window.PRF_AMOSTRA=")
+        self.assertContains(r, '"limite": 10')
+        self.assertContains(r, "Amostra grátis: crimes de trânsito")
+        j = self.client.get(reverse("prf:estado")).json()  # o progresso da amostra fica salvo
+        self.assertEqual(j["amostra"], {"limite": 10, "usadas": 0})
+        r = self.client.put(reverse("prf:estado"), '{"qa": {}}', content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.client.get(reverse("prf:blog")).status_code, 402)  # blog é do plano completo
+        self.assertContains(self.client.get(reverse("prf:planos")), "você usou 0 de 10 questões hoje")
+
+    def test_amostra_conta_no_servidor_e_bloqueia_no_limite(self):
+        url = reverse("prf:amostra")
+        for n in range(10):
+            r = self.client.post(url, f'{{"id": "b{n}"}}', content_type="application/json")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["usadas"], n + 1)
+        r = self.client.post(url, '{"id": "b0"}', content_type="application/json")  # repetir a mesma no dia não conta
+        self.assertEqual(r.status_code, 200)
+        r = self.client.post(url, '{"id": "b99"}', content_type="application/json")
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(r.json()["erro"], "limite")
+        self.assertEqual(cobranca.amostra_usadas(self.u), 10)
+
+    def test_amostra_zera_no_dia_seguinte(self):
+        from .models import UsoAmostra
+
+        ontem = timezone.localdate() - datetime.timedelta(days=1)
+        UsoAmostra.objects.create(user=self.u, dia=ontem, itens=[f"b{n}" for n in range(10)])
+        self.assertEqual(cobranca.amostra_usadas(self.u), 0)
+        r = self.client.post(reverse("prf:amostra"), '{"id": "b1"}', content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+
+    @override_settings(PRF_AMOSTRA_QUESTOES="3")
+    def test_limite_da_amostra_configuravel(self):
+        for n in range(3):
+            self.client.post(reverse("prf:amostra"), f'{{"id": "b{n}"}}', content_type="application/json")
+        r = self.client.post(reverse("prf:amostra"), '{"id": "b9"}', content_type="application/json")
+        self.assertEqual(r.status_code, 429)
+
+    def test_com_plano_nao_tem_limite_nem_amostra(self):
+        Assinatura.objects.create(user=self.u, valido_ate=timezone.now() + datetime.timedelta(days=20))
+        self.assertNotContains(self.client.get(reverse("prf:app")), "window.PRF_AMOSTRA=")
+        r = self.client.post(reverse("prf:amostra"), '{"id": "b1"}', content_type="application/json")
+        self.assertTrue(r.json()["ilimitado"])
+        self.assertIsNone(self.client.get(reverse("prf:estado")).json()["amostra"])
+
+    def test_admin_nao_ve_amostra(self):
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(reverse("prf:app")), "window.PRF_AMOSTRA=")
+
+    @override_settings(PRF_COBRANCA_ATIVA="0")
+    def test_cobranca_desligada_nao_tem_amostra(self):
+        self.assertNotContains(self.client.get(reverse("prf:app")), "window.PRF_AMOSTRA=")
+        self.assertIsNone(self.client.get(reverse("prf:estado")).json()["amostra"])
+
+    def test_sair_volta_para_pagina_inicial(self):
+        self.assertRedirects(self.client.get(reverse("prf:sair")), reverse("prf:app"))
 
     def test_admin_tem_acesso_livre(self):
         self.client.force_login(self.admin)
@@ -67,7 +156,13 @@ class CobrancaTestes(TestCase):
         r = self.client.get(reverse("prf:app"))
         self.assertContains(r, "Seu acesso vence em 3 dias")
 
-    def test_plano_vencido_bloqueia(self):
+    def test_plano_vencido_volta_para_a_amostra(self):
+        Assinatura.objects.create(user=self.u, valido_ate=timezone.now() - datetime.timedelta(minutes=1))
+        self.assertContains(self.client.get(reverse("prf:app")), "window.PRF_AMOSTRA=")
+        self.assertEqual(self.client.get(reverse("prf:blog")).status_code, 402)
+
+    @override_settings(PRF_AMOSTRA_QUESTOES="0")
+    def test_plano_vencido_bloqueia_sem_amostra(self):
         Assinatura.objects.create(user=self.u, valido_ate=timezone.now() - datetime.timedelta(minutes=1))
         self.assertEqual(self.client.get(reverse("prf:estado")).status_code, 402)
 
@@ -208,7 +303,7 @@ class CobrancaTestes(TestCase):
         self.client.logout()
         r = self.client.post(reverse("prf:cadastro"), {"nome": "Caio", "usuario": "caio", "email": "caio@exemplo.test",
                                                          "senha": "Senha-forte-123", "termos": "1"})
-        self.assertRedirects(r, reverse("prf:planos"))
+        self.assertRedirects(r, reverse("prf:app"))  # cai direto na amostra grátis
         caio = User.objects.get(username="caio")
         self.assertFalse(caio.is_staff)
         self.assertTrue(caio.groups.filter(name="PRF assinantes").exists())

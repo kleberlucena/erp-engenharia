@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Assinatura, Estado, Midia, Pagamento, Post
+from .models import Assinatura, Estado, Midia, Pagamento, Post, UsoAmostra
 
 
 @admin.register(Estado)
@@ -39,3 +39,14 @@ class PagamentoAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False  # para liberar alguém na mão, use /prf/usuarios/ (fica registrado)
+
+
+@admin.register(UsoAmostra)
+class UsoAmostraAdmin(admin.ModelAdmin):
+    list_display = ("dia", "user", "qtd")
+    list_filter = ("dia",)
+    search_fields = ("user__username",)
+
+    @admin.display(description="questões")
+    def qtd(self, obj):
+        return len(obj.itens or [])
