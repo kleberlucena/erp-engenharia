@@ -1,7 +1,9 @@
 """Cria os departamentos iniciais do Miauzinho. Use --demo para incluir produtos de exemplo."""
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.utils.text import slugify
 
+from miauzinho.admin import GRUPO_GESTAO
 from miauzinho.models import Departamento, Produto
 
 DEPARTAMENTOS = [
@@ -33,6 +35,8 @@ class Command(BaseCommand):
         for ordem, (nome, slug, icone) in enumerate(DEPARTAMENTOS):
             Departamento.objects.get_or_create(slug=slug, defaults={"nome": nome, "icone": icone, "ordem": ordem})
         self.stdout.write(self.style.SUCCESS(f"{len(DEPARTAMENTOS)} departamentos prontos."))
+        Group.objects.get_or_create(name=GRUPO_GESTAO)
+        self.stdout.write(self.style.SUCCESS(f"Grupo '{GRUPO_GESTAO}' pronto."))
         if demo:
             for depto, nome, preco, condicao, estoque in DEMO:
                 slug = f"demo-{slugify(nome)}"[:140]

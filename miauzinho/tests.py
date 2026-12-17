@@ -181,3 +181,46 @@ def test_seed_demo_gera_vitrine_valida(client):
     call_command("seed_miauzinho", "--demo", verbosity=0)
     assert Departamento.objects.count() == 6 and Produto.objects.count() == 6
     assert client.get(reverse("miauzinho:inicio")).status_code == 200
+
+
+def test_painel_da_loja_fica_em_miauzinho_admin_e_nao_no_admin_do_erp(client, depto):
+    from django.contrib import admin as admin_erp
+    assert Produto not in admin_erp.site._registry and Pedido not in admin_erp.site._registry
+    assert reverse("miauzinho_admin:index") == "/miauzinho/admin/"
+
+
+def test_painel_da_loja_pede_login_da_loja(client):
+    resposta = client.get("/miauzinho/admin/miauzinho/produto/", follow=True)
+    final, _ = resposta.redirect_chain[-1]
+    assert final.startswith(reverse("miauzinho:entrar")) and "next=%2Fmiauzinho%2Fadmin%2Fmiauzinho%2Fproduto%2F" in final
+
+
+def test_so_gestor_da_loja_entra_no_painel(client, depto, carrinho_controle):
+    from django.core.management import call_command
+    comum = User.objects.create_user("c@c.com", "c@c.com", "senha-forte-123")
+    staff_erp = User.objects.create_user("s@s.com", "s@s.com", "senha-forte-123", is_staff=True)
+    gestor = User.objects.create_user("g@g.com", "g@g.com", "senha-forte-123")
+    call_command("miauzinho_gestor", "g@g.com", verbosity=0)
+    url = "/miauzinho/admin/miauzinho/produto/"
+    for user in (comum, staff_erp):  # ser staff do ERP não dá acesso à loja
+        client.force_login(user)
+        assert client.get(url, follow=True).status_code == 403
+    client.force_login(gestor)
+    assert client.get(url).status_code == 200
+    assert client.get(f"/miauzinho/admin/miauzinho/produto/{carrinho_controle.pk}/change/").status_code == 200
+    assert b"/miauzinho/admin/" in client.get(reverse("miauzinho:inicio")).content
+    assert client.get("/admin/").status_code == 302  # o /admin/ do ERP continua fechado para o gestor da loja
+    call_command("miauzinho_gestor", "g@g.com", "--remover", verbosity=0)
+    assert client.get(url, follow=True).status_code == 403
+
+
+def test_gestor_cancela_pedido_pelo_painel(client, cliente, carrinho_controle):
+    adicionar(client, carrinho_controle, 2)
+    finalizar(client)
+    pedido = Pedido.objects.get()
+    gestor = User.objects.create_superuser("root", "root@x.com", "senha-forte-123")
+    client.force_login(gestor)
+    resposta = client.post("/miauzinho/admin/miauzinho/pedido/", {"action": "cancelar_pedidos", "_selected_action": [pedido.pk]})
+    assert resposta.status_code == 302
+    carrinho_controle.refresh_from_db()
+    assert carrinho_controle.estoque == 2

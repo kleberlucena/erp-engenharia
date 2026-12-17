@@ -9,7 +9,7 @@ Com o ambiente virtual ativo, ao lado do `manage.py`:
 ```bash
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_miauzinho          # cria os 6 departamentos
+python manage.py seed_miauzinho          # cria os 6 departamentos e o grupo Gestão Miauzinho
 python manage.py seed_miauzinho --demo   # opcional: 6 produtos de exemplo
 python manage.py collectstatic           # em produção
 ```
@@ -27,9 +27,18 @@ Reinicie o servidor e abra `/miauzinho/`.
   volta ao carrinho com um aviso. Clique duplo no botão não duplica o pedido.
 - **Meus pedidos** mostra o histórico e o status de cada pedido.
 
-## Gestão (por enquanto no /admin/)
+## Gestão da loja (/miauzinho/admin/)
 
-Entre com uma conta de equipe (`is_staff`) em `/admin/` > **Miauzinho (loja)**:
+O painel da loja fica em **`/miauzinho/admin/`**, separado do `/admin/` do ERP-Engenharia. Entra quem
+for superusuário do ERP ou estiver no grupo **Gestão Miauzinho** (ser staff do ERP não basta). O login é
+o da própria loja. Para dar ou tirar o acesso de uma conta já cadastrada:
+
+```bash
+python manage.py miauzinho_gestor email@exemplo.com
+python manage.py miauzinho_gestor email@exemplo.com --remover
+```
+
+No painel:
 
 - **Departamentos**: nome, ícone (Font Awesome 5, ex. `fas fa-baby`), ordem e ativo.
 - **Produtos**: foto (JPG/PNG/WebP até 8 MB, convertida para JPEG de 1200 px), preço em centavos

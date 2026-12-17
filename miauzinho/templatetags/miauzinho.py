@@ -18,3 +18,10 @@ def miau_departamentos():
 def miau_carrinho_qtd(context):
     request = context.get("request")
     return Carrinho(request).quantidade if request is not None else 0
+
+
+@register.simple_tag(takes_context=True)
+def miau_pode_gerir(context):
+    from ..admin import pode_gerir
+    request = context.get("request")
+    return request is not None and pode_gerir(request.user)
