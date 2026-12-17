@@ -1,0 +1,38 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}{% if produto %}{{ produto.nome }}{% else %}Novo produto{% endif %}{% endblock %}
+{% block header %}<a href="{% url 'miauzinho:g_produtos' %}" class="small"><i class="fas fa-arrow-left"></i> Produtos</a><h1 class="m-0">{% if produto %}{{ produto.nome }}{% else %}Novo produto{% endif %}</h1>{% endblock %}
+{% block content %}
+<div class="row">
+<div class="col-lg-7">
+  <form method="post" enctype="multipart/form-data" class="card card-outline card-warning">{% csrf_token %}
+    <div class="card-body">{{ form.non_field_errors }}
+      {% if produto.foto %}<img src="{{ produto.foto.url }}" alt="" class="mb-3 rounded" style="max-height:160px">{% endif %}
+      <div class="form-row">{% for field in form %}
+        <div class="form-group {% if field.name in 'descricao foto' %}col-12{% elif field.name in 'ativo destaque' %}col-6{% else %}col-md-6{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }}{{ field.label_tag }}</div>{% else %}{{ field.label_tag }}{{ field }}{% endif %}
+          {{ field.errors }}{% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}
+        </div>{% endfor %}</div>
+    </div>
+    <div class="card-footer d-flex justify-content-between"><button class="btn miau-btn"><i class="fas fa-save mr-1"></i> Salvar</button>{% if produto %}<a href="{{ produto.get_absolute_url }}" target="_blank" class="btn btn-link">Ver na loja</a>{% endif %}</div>
+  </form>
+</div>
+{% if produto %}
+<div class="col-lg-5">
+  <div class="info-box"><span class="info-box-icon miau-box-marrom"><i class="fas fa-boxes"></i></span><div class="info-box-content"><span class="info-box-text">Em estoque</span><span class="info-box-number" style="font-size:1.6rem">{{ produto.estoque }}</span></div></div>
+  <div class="info-box"><span class="info-box-icon miau-box-laranja"><i class="fas fa-shopping-bag"></i></span><div class="info-box-content"><span class="info-box-text">Vendidos</span><span class="info-box-number">{{ vendas.unidades|default:0 }} unidade{{ vendas.unidades|pluralize }} em {{ vendas.pedidos|default:0 }} pedido{{ vendas.pedidos|pluralize }}</span></div></div>
+  <form method="post" action="{% url 'miauzinho:g_produto_estoque' produto.pk %}" class="card card-outline card-info">{% csrf_token %}
+    <div class="card-header"><h3 class="card-title">Mexer no estoque</h3></div>
+    <div class="card-body">{% for field in ajuste %}<div class="form-group">{{ field.label_tag }}{{ field }}</div>{% endfor %}<button class="btn btn-info btn-block">Registrar</button></div>
+  </form>
+  <div class="card"><div class="card-header"><h3 class="card-title">Histórico do estoque</h3></div>
+    <div class="card-body table-responsive p-0"><table class="table table-sm mb-0">
+      <thead><tr><th>Quando</th><th>O quê</th><th class="text-right">Qtd.</th><th class="text-right">Saldo</th></tr></thead>
+      <tbody>{% for m in movimentos %}<tr><td class="text-nowrap small">{{ m.criado|timezone:"America/Fortaleza"|date:"d/m/y H:i" }}</td>
+        <td class="small">{{ m.get_tipo_display }}{% if m.pedido %} · <a href="{% url 'miauzinho:g_pedido' m.pedido.pk %}">#{{ m.pedido.numero }}</a>{% elif m.motivo %} · {{ m.motivo }}{% endif %}{% if m.usuario and not m.pedido %}<br><span class="text-muted">{{ m.usuario.first_name|default:m.usuario.get_username }}</span>{% endif %}</td>
+        <td class="text-right {% if m.quantidade < 0 %}text-danger{% else %}text-success{% endif %}">{% if m.quantidade > 0 %}+{% endif %}{{ m.quantidade }}</td><td class="text-right">{{ m.saldo }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted small">Sem movimentos ainda.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+</div>
+{% endif %}
+</div>
+{% endblock %}

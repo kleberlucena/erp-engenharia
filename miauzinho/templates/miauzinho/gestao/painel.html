@@ -1,0 +1,32 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}Visão geral{% endblock %}
+{% block header %}<div class="d-flex flex-wrap justify-content-between align-items-end"><div><p class="text-muted mb-0">Miauzinho</p><h1 class="m-0">Gestão da loja</h1></div>{% include 'miauzinho/gestao/_periodo.html' %}</div>{% endblock %}
+{% block content %}
+<div class="ag-grid ag-grid-4 mb-3">
+  <div class="small-box miau-box-laranja mb-0"><div class="inner"><h3>{{ hoje.faturamento|reais }}</h3><p>Vendido hoje · {{ hoje.pedidos }} pedido{{ hoje.pedidos|pluralize }}</p></div><div class="icon"><i class="fas fa-dollar-sign"></i></div></div>
+  <div class="small-box miau-box-azul mb-0"><div class="inner"><h3>{{ r.faturamento|reais }}</h3><p>{{ r.pedidos }} pedido{{ r.pedidos|pluralize }} · ticket médio {{ r.ticket|reais }}</p></div><div class="icon"><i class="fas fa-chart-line"></i></div></div>
+  <a href="{% url 'miauzinho:g_pedidos' %}?status=aguardando" class="small-box miau-box-amarelo mb-0"><div class="inner"><h3>{{ aguardando }}</h3><p>Aguardando pagamento{% if a_enviar %} · {{ a_enviar }} para separar/enviar{% endif %}</p></div><div class="icon"><i class="fas fa-hourglass-half"></i></div></a>
+  <a href="{% url 'miauzinho:g_produtos' %}?situacao=venda" class="small-box miau-box-marrom mb-0"><div class="inner"><h3>{{ a_venda }}</h3><p>Produtos à venda · {{ clientes }} cliente{{ clientes|pluralize }}</p></div><div class="icon"><i class="fas fa-box-open"></i></div></a>
+</div>
+<div class="ag-grid ag-grid-3 mb-3">
+  <a class="ag-tile" href="{% url 'miauzinho:g_produto_novo' %}"><i class="fas fa-plus-circle"></i><div><strong>Novo produto</strong><span>Cadastre com foto, preço e estoque.</span></div></a>
+  <a class="ag-tile" href="{% url 'miauzinho:g_cliente_novo' %}"><i class="fas fa-user-plus"></i><div><strong>Novo cliente</strong><span>Para vendas no balcão ou WhatsApp.</span></div></a>
+  <a class="ag-tile ag-tile-accent" href="{% url 'miauzinho:g_vendas' %}?formato=csv&dias={{ r.dias }}"><i class="fas fa-file-excel"></i><div><strong>Baixar planilha</strong><span>Itens vendidos no período, com data e hora.</span></div></a>
+</div>
+<div class="ag-grid ag-grid-2 mb-3">
+  <div class="card card-outline card-warning mb-0"><div class="card-header"><h3 class="card-title">Pedidos recentes</h3><div class="card-tools"><a href="{% url 'miauzinho:g_pedidos' %}" class="btn btn-tool">Ver todos</a></div></div>
+    <div class="card-body table-responsive p-0"><table class="table table-sm table-hover mb-0">
+      <thead><tr><th>Nº</th><th>Quando</th><th>Cliente</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+      <tbody>{% for p in recentes %}<tr><td><a href="{% url 'miauzinho:g_pedido' p.pk %}">#{{ p.numero }}</a></td><td class="text-nowrap">{{ p.criado|timezone:"America/Fortaleza"|date:"d/m H:i" }}</td><td>{{ p.cliente.first_name|default:p.cliente.email }}</td><td>{% include 'miauzinho/gestao/_status.html' with s=p.status rotulo=p.get_status_display %}</td><td class="text-right text-nowrap">{{ p.total|reais }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">Ainda sem pedidos.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  <div class="card card-outline card-danger mb-0"><div class="card-header"><h3 class="card-title">Estoque baixo</h3><div class="card-tools"><a href="{% url 'miauzinho:g_produtos' %}?situacao=baixo" class="btn btn-tool">Ver todos</a></div></div>
+    <div class="card-body table-responsive p-0"><table class="table table-sm mb-0"><tbody>
+      {% for p in estoque_baixo %}<tr><td><a href="{% url 'miauzinho:g_produto' p.pk %}">{{ p.nome }}</a></td><td class="text-right">{% if p.estoque %}<span class="badge badge-warning">{{ p.estoque }} em estoque</span>{% else %}<span class="badge badge-danger">Esgotado</span>{% endif %}</td></tr>{% empty %}<tr><td class="text-muted">Tudo em dia.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+<div class="ag-grid ag-grid-3">
+  {% include 'miauzinho/gestao/_grafico.html' with title="Vendas por dia" rows=r.diario money=True only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Mais vendidos (unidades)" rows=r.mais_vendidos only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Pedidos por hora" rows=r.por_hora only %}
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+/* Gestão do Miauzinho: AdminLTE com as cores do logo */
+:root{--miau-marrom:#6b3a1f;--miau-laranja:#f08a24;--miau-azul:#4a9fe0;--miau-amarelo:#f7c233}
+.miau-sidebar{background:var(--miau-marrom)}
+.miau-sidebar .brand-link{border-bottom-color:rgba(255,255,255,.15);color:#fff}
+.miau-sidebar .nav-link{color:#f5e6d8}
+.miau-sidebar .nav-link:hover{color:#fff;background:rgba(255,255,255,.08)}
+.miau-sidebar .nav-pills .nav-link.active{background:var(--miau-laranja);color:#fff}
+.miau-sidebar .nav-header{color:var(--miau-amarelo)!important;font-size:.75rem}
+.miau-btn{background:var(--miau-laranja);border-color:var(--miau-laranja);color:#fff;font-weight:700}
+.miau-btn:hover,.miau-btn:focus{background:#d9741a;border-color:#d9741a;color:#fff}
+.miau-box-laranja{background:var(--miau-laranja)!important;color:#fff!important}
+.miau-box-azul{background:var(--miau-azul)!important;color:#fff!important}
+.miau-box-amarelo{background:var(--miau-amarelo)!important;color:var(--miau-marrom)!important}
+.miau-box-marrom{background:var(--miau-marrom)!important;color:#fff!important}
+a.small-box{display:block}
+.miau-bar{background:var(--miau-laranja)}
+.miau-linha-link{cursor:pointer}
+.miau-tabela td{vertical-align:middle}
+.product-thumbnail{width:48px;height:48px;object-fit:cover;border-radius:.4rem}
+.sales-chart{max-height:18rem;overflow-y:auto}
+.sales-chart .progress{height:.4rem}
+.miau-status-aguardando{background:var(--miau-amarelo);color:var(--miau-marrom)}
+.miau-status-pago,.miau-status-separando{background:var(--miau-azul);color:#fff}
+.miau-status-enviado{background:var(--miau-laranja);color:#fff}
+.miau-status-entregue{background:#28a745;color:#fff}
+.miau-status-cancelado{background:#6c757d;color:#fff}
+.errorlist{list-style:none;padding:0;margin:.25rem 0 0;color:#dc3545;font-size:.875rem}

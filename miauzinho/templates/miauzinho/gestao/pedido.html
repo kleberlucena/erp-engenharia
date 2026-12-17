@@ -1,0 +1,29 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}Pedido #{{ pedido.numero }}{% endblock %}
+{% block header %}<a href="{% url 'miauzinho:g_pedidos' %}" class="small"><i class="fas fa-arrow-left"></i> Pedidos</a>
+<h1 class="m-0">Pedido #{{ pedido.numero }} {% include 'miauzinho/gestao/_status.html' with s=pedido.status rotulo=pedido.get_status_display %}</h1>
+<p class="text-muted mb-0">Feito em {{ pedido.criado|timezone:"America/Fortaleza"|date:"d/m/Y \à\s H:i" }} · atualizado em {{ pedido.atualizado|timezone:"America/Fortaleza"|date:"d/m H:i" }}</p>{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-8">
+  <div class="card"><div class="card-body table-responsive p-0"><table class="table mb-0">
+    <thead><tr><th>Produto</th><th>Origem</th><th class="text-center">Qtd.</th><th class="text-right">Preço</th><th class="text-right">Total</th></tr></thead>
+    <tbody>{% for i in pedido.itens.all %}<tr><td>{% if i.produto %}<a href="{% url 'miauzinho:g_produto' i.produto.pk %}">{{ i.nome }}</a>{% else %}{{ i.nome }}{% endif %}</td><td>{% if i.origem == 'fornecedor' %}<span class="badge badge-info"><i class="fas fa-truck"></i> Fornecedor</span>{% else %}Estoque{% endif %}</td><td class="text-center">{{ i.quantidade }}</td><td class="text-right">{{ i.preco|reais }}</td><td class="text-right">{{ i.total|reais }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="4" class="text-right">Subtotal</td><td class="text-right">{{ pedido.subtotal|reais }}</td></tr><tr><td colspan="4" class="text-right">Frete</td><td class="text-right">{{ pedido.frete|reais }}</td></tr><tr><th colspan="4" class="text-right">Total</th><th class="text-right">{{ pedido.total|reais }}</th></tr></tfoot>
+  </table></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title">Cliente e entrega</h3></div><div class="card-body">
+    <p class="mb-1"><b>{{ pedido.cliente.first_name|default:"(sem nome)" }}</b> · {{ pedido.cliente.email }}{% if cliente %} · <a href="{% url 'miauzinho:g_cliente' cliente.pk %}">ver cadastro</a>{% endif %}</p>
+    <p class="mb-1"><b>{{ pedido.get_entrega_display }}</b>{% if pedido.endereco %}: {{ pedido.endereco }}{% endif %}</p>
+    {% if pedido.observacao %}<p class="mb-1"><b>Observação do cliente:</b> {{ pedido.observacao }}</p>{% endif %}
+    {% if whatsapp %}<a class="btn btn-success btn-sm mt-2" target="_blank" rel="noopener" href="https://wa.me/{{ whatsapp }}?text={{ 'Olá! Aqui é da Miauzinho, sobre o seu pedido #'|urlencode }}{{ pedido.numero }}"><i class="fab fa-whatsapp"></i> Chamar no WhatsApp</a>{% endif %}
+  </div></div>
+</div><div class="col-lg-4">
+  {% if pedido.status != 'cancelado' %}
+  <form method="post" class="card card-outline card-warning">{% csrf_token %}
+    <div class="card-header"><h3 class="card-title">Atualizar pedido</h3></div>
+    <div class="card-body">{% include "angelus/form_fields.html" %}</div>
+    <div class="card-footer"><button class="btn miau-btn btn-block">Salvar</button></div>
+  </form>
+  <form method="post" onsubmit="return confirm('Cancelar o pedido #{{ pedido.numero }} e devolver os itens ao estoque?')">{% csrf_token %}<input type="hidden" name="acao" value="cancelar"><button class="btn btn-outline-danger btn-block"><i class="fas fa-ban mr-1"></i> Cancelar pedido</button></form>
+  {% else %}<div class="callout callout-secondary">Pedido cancelado. Os itens voltaram para o estoque.</div>{% if pedido.nota_interna %}<p><b>Anotação:</b> {{ pedido.nota_interna }}</p>{% endif %}{% endif %}
+</div></div>
+{% endblock %}

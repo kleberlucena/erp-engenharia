@@ -1,0 +1,27 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho %}
+{% block title %}Horários de venda{% endblock %}
+{% block header %}<div class="d-flex flex-wrap justify-content-between align-items-end"><h1 class="m-0">Horários de venda</h1>{% include 'miauzinho/gestao/_periodo.html' %}</div>{% endblock %}
+{% block content %}
+<p class="text-muted small">Quando seus clientes mais compram, no horário da loja. Conta pedidos não cancelados.</p>
+{% if r.pedidos %}
+<div class="ag-grid ag-grid-3 mb-3">
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-amarelo"><i class="far fa-clock"></i></span><div class="info-box-content"><span class="info-box-text">Hora de pico</span><span class="info-box-number">{{ r.pico_hora|stringformat:"02d" }}h</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-azul"><i class="far fa-calendar-alt"></i></span><div class="info-box-content"><span class="info-box-text">Dia mais forte</span><span class="info-box-number">{{ r.pico_dia }}</span></div></div>
+  <div class="info-box mb-0"><span class="info-box-icon miau-box-laranja"><i class="fas fa-sun"></i></span><div class="info-box-content"><span class="info-box-text">Faixa mais movimentada</span><span class="info-box-number">{{ r.faixa_forte }}</span></div></div>
+</div>
+<div class="card card-outline card-warning"><div class="card-header"><h3 class="card-title">Mapa de calor · dia da semana × hora</h3></div>
+  <div class="card-body table-responsive"><table class="heatmap" aria-label="Pedidos por dia da semana e hora">
+    <thead><tr><th></th>{% for h in r.horas_rotulo %}<th scope="col">{{ h }}</th>{% endfor %}<th class="text-right">Total</th></tr></thead>
+    <tbody>{% for row in r.mapa %}<tr><th scope="row">{{ row.label|slice:":3" }}</th>{% for c in row.cells %}<td class="heat-{{ c.level }}" title="{{ row.label }} às {{ c.hour|stringformat:'02d' }}h: {{ c.value }} pedido{{ c.value|pluralize }}">{% if c.value %}{{ c.value }}{% endif %}</td>{% endfor %}<td class="text-right font-weight-bold">{{ row.total }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="heat-legend small text-muted mt-2"><span>Menos</span><i class="heat-1"></i><i class="heat-2"></i><i class="heat-3"></i><i class="heat-4"></i><span>Mais pedidos</span></div></div></div>
+<div class="card"><div class="card-header"><h3 class="card-title">Faixas do dia</h3></div><div class="card-body"><div class="ag-grid ag-grid-5">
+  {% for f in r.faixas %}<div class="daypart"><div class="small text-muted">{{ f.range }}</div><strong>{{ f.name }}</strong><div class="daypart-value">{{ f.orders }}<small> pedido{{ f.orders|pluralize }}</small></div><div class="progress"><div class="progress-bar miau-bar" style="width: {{ f.share }}%"></div></div><div class="small text-muted mt-1">{{ f.share }}% do total</div></div>{% endfor %}
+</div></div></div>
+<div class="ag-grid ag-grid-3">
+  {% include 'miauzinho/gestao/_grafico.html' with title="Pedidos por hora" rows=r.por_hora only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Valor vendido por hora" rows=r.valor_hora money=True only %}
+  {% include 'miauzinho/gestao/_grafico.html' with title="Pedidos por dia da semana" rows=r.semana only %}
+</div>
+{% else %}<div class="callout callout-info">Nenhuma venda no período. Assim que houver pedidos, o mapa de calor aparece aqui.</div>{% endif %}
+{% endblock %}

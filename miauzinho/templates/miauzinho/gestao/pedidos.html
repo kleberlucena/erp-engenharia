@@ -1,0 +1,24 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}Pedidos{% endblock %}
+{% block header %}<h1 class="m-0">Pedidos</h1>{% endblock %}
+{% block content %}
+<div class="mb-2">{% for v, l in status_lista %}<a href="?status={{ v }}" class="btn btn-sm mb-1 {% if status == v %}miau-btn{% else %}btn-default{% endif %}">{{ l }} <span class="badge badge-light">{{ contagem|get_item:v|default:0 }}</span></a> {% endfor %}{% if status %}<a href="?" class="btn btn-sm btn-link mb-1">Todos</a>{% endif %}</div>
+<form method="get" class="card card-body py-2 mb-3"><div class="form-row align-items-center">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="col-md-5 my-1"><input type="search" name="q" value="{{ termo }}" class="form-control" placeholder="Nº do pedido, nome, e-mail ou telefone"></div>
+  <div class="col-md-4 my-1"><select name="dias" class="custom-select" onchange="this.form.submit()"><option value="">Qualquer data</option>{% for d, l in periodos %}<option value="{{ d }}" {% if dias == d|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-3 my-1"><button class="btn btn-outline-secondary btn-block"><i class="fas fa-search"></i> Buscar</button></div>
+</div></form>
+<div class="card"><div class="card-body table-responsive p-0"><table class="table table-hover mb-0">
+  <thead><tr><th>Nº</th><th>Data e hora</th><th>Cliente</th><th>Entrega</th><th class="text-right">Itens</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+  <tbody>{% for p in pagina %}<tr class="miau-linha-link" onclick="location='{% url 'miauzinho:g_pedido' p.pk %}'">
+    <td><a href="{% url 'miauzinho:g_pedido' p.pk %}" class="font-weight-bold">#{{ p.numero }}</a></td>
+    <td class="text-nowrap">{{ p.criado|timezone:"America/Fortaleza"|date:"d/m/Y H:i" }}</td>
+    <td>{{ p.cliente.first_name|default:p.cliente.email }}{% if p.telefone %}<div class="small text-muted">{{ p.telefone }}</div>{% endif %}</td>
+    <td>{{ p.get_entrega_display }}</td><td class="text-right">{{ p.itens_qtd|default:0 }}</td>
+    <td>{% include 'miauzinho/gestao/_status.html' with s=p.status rotulo=p.get_status_display %}</td>
+    <td class="text-right text-nowrap">{{ p.total|reais }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted p-3">Nenhum pedido encontrado.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include 'miauzinho/gestao/_paginacao.html' %}
+{% endblock %}

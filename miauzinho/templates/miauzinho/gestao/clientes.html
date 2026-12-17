@@ -1,0 +1,20 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}Clientes{% endblock %}
+{% block header %}<div class="d-flex flex-wrap justify-content-between align-items-center"><h1 class="m-0">Clientes</h1><a href="{% url 'miauzinho:g_cliente_novo' %}" class="btn miau-btn"><i class="fas fa-user-plus mr-1"></i> Novo cliente</a></div>{% endblock %}
+{% block content %}
+<form method="get" class="card card-body py-2 mb-3"><div class="form-row align-items-center">
+  <div class="col-md-6 my-1"><input type="search" name="q" value="{{ termo }}" class="form-control" placeholder="Nome, e-mail, telefone, bairro ou cidade"></div>
+  <div class="col-md-3 my-1"><select name="ordem" class="custom-select" onchange="this.form.submit()"><option value="">Ordem alfabética</option><option value="gasto" {% if ordem == 'gasto' %}selected{% endif %}>Quem mais comprou</option><option value="recentes" {% if ordem == 'recentes' %}selected{% endif %}>Cadastro mais recente</option></select></div>
+  <div class="col-md-3 my-1"><button class="btn btn-outline-secondary btn-block"><i class="fas fa-search"></i> Buscar</button></div>
+</div></form>
+<div class="card"><div class="card-body table-responsive p-0"><table class="table table-hover mb-0">
+  <thead><tr><th>Cliente</th><th>WhatsApp</th><th>Cidade</th><th>Cliente desde</th><th class="text-right">Pedidos</th><th class="text-right">Total comprado</th></tr></thead>
+  <tbody>{% for c in pagina %}<tr class="miau-linha-link" onclick="location='{% url 'miauzinho:g_cliente' c.pk %}'">
+    <td><a href="{% url 'miauzinho:g_cliente' c.pk %}" class="font-weight-bold">{{ c.usuario.first_name|default:"(sem nome)" }}</a><div class="small text-muted">{{ c.usuario.email }}</div></td>
+    <td>{{ c.telefone }}</td><td>{{ c.cidade }}{% if c.uf %}/{{ c.uf }}{% endif %}</td>
+    <td>{{ c.usuario.date_joined|timezone:"America/Fortaleza"|date:"d/m/Y" }}</td>
+    <td class="text-right">{{ c.pedidos }}</td><td class="text-right text-nowrap">{{ c.gasto|default:0|reais }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted p-3">Nenhum cliente encontrado.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% include 'miauzinho/gestao/_paginacao.html' %}
+{% endblock %}

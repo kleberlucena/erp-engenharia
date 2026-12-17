@@ -1,0 +1,9 @@
+{% load miauzinho %}<div class="card card-outline card-warning mb-0">
+  <div class="card-header"><h3 class="card-title">{{ title }}</h3></div>
+  <div class="card-body sales-chart">
+    <ul class="list-unstyled mb-0">{% for row in rows %}
+      <li class="mb-2"><div class="d-flex justify-content-between small"><span class="mr-2">{{ row.label }}</span><strong class="text-nowrap">{% if money %}{{ row.value|reais }}{% else %}{{ row.value }}{% endif %}</strong></div>
+      <div class="progress" aria-hidden="true"><div class="progress-bar miau-bar" style="width: {{ row.percent }}%"></div></div></li>
+    {% empty %}<li class="text-muted small">Sem vendas no período.</li>{% endfor %}</ul>
+  </div>
+</div>

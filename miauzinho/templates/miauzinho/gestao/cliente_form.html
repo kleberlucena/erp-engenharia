@@ -1,0 +1,17 @@
+{% extends 'miauzinho/gestao/base.html' %}{% load miauzinho tz %}
+{% block title %}{% if cliente %}{{ cliente }}{% else %}Novo cliente{% endif %}{% endblock %}
+{% block header %}<a href="{% url 'miauzinho:g_clientes' %}" class="small"><i class="fas fa-arrow-left"></i> Clientes</a><h1 class="m-0">{% if cliente %}{{ cliente }}{% else %}Novo cliente{% endif %}</h1>{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-7"><form method="post" class="card card-outline card-warning">{% csrf_token %}
+  <div class="card-body">{{ form.non_field_errors }}<div class="form-row">{% for field in form %}
+    <div class="form-group {% if field.name == 'endereco' %}col-md-8{% elif field.name == 'uf' or field.name == 'numero' %}col-md-2 col-6{% elif field.name == 'nome' or field.name == 'email' %}col-md-6{% else %}col-md-4{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small class="text-muted">{{ field.help_text }}</small>{% endif %}</div>
+  {% endfor %}</div></div>
+  <div class="card-footer"><button class="btn miau-btn"><i class="fas fa-save mr-1"></i> Salvar</button></div>
+</form></div>
+{% if cliente %}<div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title">Compras</h3></div>
+  <div class="card-body table-responsive p-0"><table class="table table-sm mb-0"><tbody>
+    {% for p in historico %}<tr><td><a href="{% url 'miauzinho:g_pedido' p.pk %}">#{{ p.numero }}</a></td><td class="small">{{ p.criado|timezone:"America/Fortaleza"|date:"d/m/Y H:i" }}</td><td>{% include 'miauzinho/gestao/_status.html' with s=p.status rotulo=p.get_status_display %}</td><td class="text-right">{{ p.total|reais }}</td></tr>{% empty %}<tr><td class="text-muted">Ainda não comprou.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+  <p class="small text-muted">Cliente desde {{ cliente.usuario.date_joined|timezone:"America/Fortaleza"|date:"d/m/Y" }}.{% if not cliente.usuario.has_usable_password %} Cadastrado pela loja: ainda não tem senha para entrar no site.{% endif %}</p>
+</div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% load static miauzinho %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Gestão{% endblock %} · Miauzinho</title>
+  <link rel="icon" href="{% static 'miauzinho/logo-96.jpg' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/css/adminlte.min.css">
+  <link rel="stylesheet" href="{% static 'angelus/manage.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'miauzinho/gestao.css' %}?v=1">
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div class="wrapper">
+{% with page=request.resolver_match.url_name %}
+<nav class="main-header navbar navbar-expand navbar-white navbar-light">
+  <ul class="navbar-nav">
+    <li class="nav-item"><a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Menu"><i class="fas fa-bars"></i></a></li>
+    <li class="nav-item d-none d-sm-inline-block"><a href="{% url 'miauzinho:inicio' %}" class="nav-link" target="_blank"><i class="fas fa-external-link-alt mr-1"></i> Ver a loja</a></li>
+  </ul>
+  <ul class="navbar-nav ml-auto">
+    <li class="nav-item"><span class="nav-link text-muted"><i class="far fa-user-circle mr-1"></i>{{ user.first_name|default:user.get_username }}</span></li>
+    <li class="nav-item"><form action="{% url 'miauzinho:sair' %}" method="post">{% csrf_token %}<button class="btn btn-link nav-link">Sair</button></form></li>
+  </ul>
+</nav>
+<aside class="main-sidebar elevation-4 miau-sidebar">
+  <a href="{% url 'miauzinho:g_painel' %}" class="brand-link">
+    <img src="{% static 'miauzinho/logo-96.jpg' %}" alt="" class="brand-image img-circle elevation-2">
+    <span class="brand-text font-weight-bold">Miauzinho</span>
+  </a>
+  <div class="sidebar"><nav class="mt-2">
+    <ul class="nav nav-pills nav-sidebar flex-column" role="menu">
+      <li class="nav-item"><a href="{% url 'miauzinho:g_painel' %}" class="nav-link {% if page == 'g_painel' %}active{% endif %}"><i class="nav-icon fas fa-tachometer-alt"></i><p>Visão geral</p></a></li>
+      <li class="nav-header">LOJA</li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_produtos' %}" class="nav-link {% if page == 'g_produtos' or page == 'g_produto' or page == 'g_produto_novo' %}active{% endif %}"><i class="nav-icon fas fa-box-open"></i><p>Produtos e estoque</p></a></li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_departamentos' %}" class="nav-link {% if page == 'g_departamentos' %}active{% endif %}"><i class="nav-icon fas fa-th-large"></i><p>Departamentos</p></a></li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_pedidos' %}" class="nav-link {% if page == 'g_pedidos' or page == 'g_pedido' %}active{% endif %}"><i class="nav-icon fas fa-receipt"></i><p>Pedidos</p></a></li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_clientes' %}" class="nav-link {% if page == 'g_clientes' or page == 'g_cliente' or page == 'g_cliente_novo' %}active{% endif %}"><i class="nav-icon fas fa-users"></i><p>Clientes</p></a></li>
+      <li class="nav-header">ACOMPANHAMENTO</li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_vendas' %}" class="nav-link {% if page == 'g_vendas' %}active{% endif %}"><i class="nav-icon fas fa-chart-line"></i><p>Vendas</p></a></li>
+      <li class="nav-item"><a href="{% url 'miauzinho:g_horarios' %}" class="nav-link {% if page == 'g_horarios' %}active{% endif %}"><i class="nav-icon far fa-clock"></i><p>Horários de venda</p></a></li>
+      <li class="nav-header">AVANÇADO</li>
+      <li class="nav-item"><a href="{% url 'miauzinho_admin:index' %}" class="nav-link"><i class="nav-icon fas fa-cogs"></i><p>Cadastros completos</p></a></li>
+    </ul>
+  </nav></div>
+</aside>
+<div class="content-wrapper">
+  <section class="content-header"><div class="container-fluid">{% block header %}{% endblock %}</div></section>
+  <section class="content"><div class="container-fluid">
+    {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="close" data-dismiss="alert">&times;</button></div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div></section>
+</div>
+<footer class="main-footer small">Miauzinho · gestão da loja · ERP-Engenharia</footer>
+{% endwith %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2.0/dist/js/adminlte.min.js"></script>
+</body>
+</html>

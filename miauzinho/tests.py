@@ -208,7 +208,7 @@ def test_so_gestor_da_loja_entra_no_painel(client, depto, carrinho_controle):
     client.force_login(gestor)
     assert client.get(url).status_code == 200
     assert client.get(f"/miauzinho/admin/miauzinho/produto/{carrinho_controle.pk}/change/").status_code == 200
-    assert b"/miauzinho/admin/" in client.get(reverse("miauzinho:inicio")).content
+    assert b"/miauzinho/gestao/" in client.get(reverse("miauzinho:inicio")).content
     assert client.get("/admin/").status_code == 302  # o /admin/ do ERP continua fechado para o gestor da loja
     call_command("miauzinho_gestor", "g@g.com", "--remover", verbosity=0)
     assert client.get(url, follow=True).status_code == 403

@@ -33,7 +33,7 @@
         <div class="dropdown-menu dropdown-menu-right">
           <a class="dropdown-item" href="{% url 'miauzinho:pedidos' %}"><i class="fas fa-box fa-fw mr-2"></i>Meus pedidos</a>
           <a class="dropdown-item" href="{% url 'miauzinho:minha_conta' %}"><i class="fas fa-id-card fa-fw mr-2"></i>Minha conta</a>
-          {% if pode_gerir %}<a class="dropdown-item" href="{% url 'miauzinho_admin:index' %}"><i class="fas fa-cog fa-fw mr-2"></i>Gestão da loja</a>{% endif %}
+          {% if pode_gerir %}<a class="dropdown-item" href="{% url 'miauzinho:g_painel' %}"><i class="fas fa-cog fa-fw mr-2"></i>Gestão da loja</a>{% endif %}
           <div class="dropdown-divider"></div>
           <form action="{% url 'miauzinho:sair' %}" method="post">{% csrf_token %}<button class="dropdown-item"><i class="fas fa-sign-out-alt fa-fw mr-2"></i>Sair</button></form>
         </div>

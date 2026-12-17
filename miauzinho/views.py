@@ -16,7 +16,7 @@ from prf.views import EntrarForm
 
 from .carrinho import Carrinho
 from .forms import CadastroForm, CheckoutForm, ClienteForm
-from .models import Cliente, Departamento, ItemPedido, Pedido, Produto
+from .models import Cliente, Departamento, ItemPedido, MovimentoEstoque, Pedido, Produto, registrar_movimento
 
 POR_PAGINA = 24
 
@@ -181,6 +181,8 @@ def criar_pedido(user, cliente, linhas, dados):
                         raise SemEstoque(item.nome)
                     ItemPedido.objects.create(pedido=pedido, produto=item, nome=item.nome, preco=item.preco,
                                               quantidade=qtd, origem=item.origem)
+                    registrar_movimento(item.pk, MovimentoEstoque.Tipo.VENDA, -qtd, usuario=user, pedido=pedido,
+                                        motivo=f"Pedido #{pedido.numero}")
                 return pedido
         except IntegrityError:
             existente = Pedido.objects.filter(checkout_key=dados["checkout_key"], cliente=user).first()
