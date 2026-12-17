@@ -1,0 +1,28 @@
+{% extends 'miauzinho/base.html' %}{% load miauzinho %}
+{% block title %}Carrinho · Miauzinho{% endblock %}
+{% block content %}
+<h1 class="miau-titulo h2 mb-3">Seu carrinho</h1>
+{% if linhas %}
+<div class="row"><div class="col-lg-8">
+  <div class="card"><ul class="list-group list-group-flush">{% for l in linhas %}
+    <li class="list-group-item d-flex align-items-center">
+      <a href="{{ l.produto.get_absolute_url }}" class="mr-3">{% if l.produto.foto %}<img src="{{ l.produto.foto.url }}" alt="" class="miau-mini">{% else %}<span class="miau-mini d-inline-block bg-light"></span>{% endif %}</a>
+      <div class="flex-grow-1"><a href="{{ l.produto.get_absolute_url }}" class="text-dark font-weight-bold">{{ l.produto.nome }}</a><div class="small text-muted">{{ l.produto.preco|reais }} cada{% if l.ajustado %} · <span class="text-danger">quantidade ajustada ao estoque</span>{% endif %}</div></div>
+      <form method="post" action="{% url 'miauzinho:carrinho_atualizar' l.produto.pk %}" class="form-inline mx-2">{% csrf_token %}
+        <input type="number" name="quantidade" value="{{ l.quantidade }}" min="0" max="{{ l.produto.estoque }}" class="form-control form-control-sm" style="width:4.5rem" aria-label="Quantidade" onchange="this.form.submit()">
+      </form>
+      <b class="mx-2 text-nowrap">{{ l.total|reais }}</b>
+      <form method="post" action="{% url 'miauzinho:carrinho_atualizar' l.produto.pk %}">{% csrf_token %}<input type="hidden" name="quantidade" value="0"><button class="btn btn-link text-danger" aria-label="Remover"><i class="fas fa-trash"></i></button></form>
+    </li>{% endfor %}</ul></div>
+</div><div class="col-lg-4">
+  <div class="card card-body">
+    <div class="d-flex justify-content-between"><span>Subtotal</span><b>{{ subtotal|reais }}</b></div>
+    <div class="d-flex justify-content-between small text-muted"><span>Frete</span><span>calculado na próxima etapa</span></div>
+    <a href="{% url 'miauzinho:checkout' %}" class="btn miau-btn btn-block btn-lg mt-3">Finalizar compra</a>
+    <a href="{% url 'miauzinho:inicio' %}" class="btn btn-link btn-block">Continuar comprando</a>
+  </div>
+</div></div>
+{% else %}
+<div class="text-center py-5"><i class="fas fa-shopping-basket fa-3x text-muted mb-3"></i><p>Seu carrinho está vazio.</p><a href="{% url 'miauzinho:inicio' %}" class="btn miau-btn">Ver produtos</a></div>
+{% endif %}
+{% endblock %}

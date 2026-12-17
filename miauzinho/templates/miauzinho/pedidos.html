@@ -1,0 +1,11 @@
+{% extends 'miauzinho/base.html' %}{% load miauzinho %}
+{% block title %}Meus pedidos · Miauzinho{% endblock %}
+{% block content %}
+<h1 class="miau-titulo h2 mb-3">Meus pedidos</h1>
+<div class="card"><div class="list-group list-group-flush">{% for p in pedidos %}
+  <a href="{{ p.get_absolute_url }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+    <span><b>#{{ p.numero }}</b> · {{ p.criado|date:"d/m/Y H:i" }}<br><small class="text-muted">{{ p.itens.all|length }} item(ns)</small></span>
+    <span class="text-right"><span class="badge miau-status-{{ p.status }}">{{ p.get_status_display }}</span><br><b>{{ p.total|reais }}</b></span>
+  </a>{% empty %}<div class="list-group-item text-muted">Você ainda não fez pedidos.</div>{% endfor %}
+</div></div>
+{% endblock %}

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'obras',
     'angelus',
     'prf',
+    'miauzinho',
 ]
 
 MIDDLEWARE = [

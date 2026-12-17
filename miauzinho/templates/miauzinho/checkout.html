@@ -1,0 +1,28 @@
+{% extends 'miauzinho/base.html' %}{% load miauzinho %}
+{% block title %}Finalizar compra · Miauzinho{% endblock %}
+{% block content %}
+<h1 class="miau-titulo h2 mb-3">Finalizar compra</h1>
+<form method="post">{% csrf_token %}{{ form.checkout_key }}
+<div class="row"><div class="col-lg-7">
+  {{ form.non_field_errors }}
+  <div class="card card-body mb-3">
+    <h2 class="h5">{{ form.entrega.label }}</h2>
+    {% for r in form.entrega %}<div class="custom-control custom-radio">{{ r.tag }}<label class="custom-control-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
+    {{ form.entrega.errors }}
+    <div class="mt-3 small">
+      <b>Endereço:</b> {{ cliente.endereco_completo|default:"não cadastrado" }}
+      · <a href="{% url 'miauzinho:minha_conta' %}?next={% url 'miauzinho:checkout' %}">{% if cliente.endereco %}alterar{% else %}cadastrar endereço{% endif %}</a>
+    </div>
+  </div>
+  <div class="card card-body mb-3"><div class="form-group mb-0">{{ form.observacao.label_tag }}{{ form.observacao }}{{ form.observacao.errors }}</div></div>
+  <div class="alert alert-info"><i class="fas fa-info-circle mr-1"></i> Versão beta: o pedido fica <b>aguardando pagamento</b>. O pagamento pelo Mercado Pago (Pix, cartão e boleto) chega na próxima atualização.</div>
+</div><div class="col-lg-5">
+  <div class="card card-body">
+    <h2 class="h5">Resumo</h2>
+    {% for l in linhas %}<div class="d-flex justify-content-between small"><span>{{ l.quantidade }}× {{ l.produto.nome }}</span><span>{{ l.total|reais }}</span></div>{% endfor %}
+    <hr><div class="d-flex justify-content-between"><b>Total</b><b class="miau-preco">{{ subtotal|reais }}</b></div>
+    <button class="btn miau-btn btn-block btn-lg mt-3">Confirmar pedido</button>
+  </div>
+</div></div>
+</form>
+{% endblock %}

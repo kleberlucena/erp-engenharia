@@ -1,0 +1,20 @@
+{% extends 'miauzinho/base.html' %}{% load static %}
+{% block content %}
+<div class="miau-hero mb-4">
+  <img src="{% static 'miauzinho/logo.jpg' %}" alt="Miauzinho" class="miau-hero-logo">
+  <div>
+    <h1 class="miau-titulo">Achadinhos para toda a família</h1>
+    <p class="lead mb-3">Brinquedos usados com carinho, roupinhas de bebê, perfumaria e muito mais.</p>
+    <a href="#novidades" class="btn miau-btn btn-lg"><i class="fas fa-paw mr-1"></i> Ver novidades</a>
+  </div>
+</div>
+{% if departamentos %}
+<div class="row mb-3">{% for d in departamentos %}
+  <div class="col-6 col-md-3 mb-3"><a href="{{ d.get_absolute_url }}" class="miau-depto-card"><i class="{{ d.icone }} fa-2x"></i><span>{{ d.nome }}</span></a></div>
+{% endfor %}</div>
+{% endif %}
+{% if destaques %}<h2 class="miau-secao">Destaques</h2>
+<div class="row">{% for p in destaques %}{% include 'miauzinho/_card.html' %}{% endfor %}</div>{% endif %}
+<h2 class="miau-secao" id="novidades">Novidades</h2>
+<div class="row">{% for p in novidades %}{% include 'miauzinho/_card.html' %}{% empty %}<p class="col text-muted">Em breve, produtos fofinhos por aqui. 🐾</p>{% endfor %}</div>
+{% endblock %}

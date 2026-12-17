@@ -1,0 +1,15 @@
+{% extends 'miauzinho/base.html' %}
+{% block title %}Minha conta · Miauzinho{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card card-body">
+  <h1 class="miau-titulo h3">Minha conta</h1>
+  <p class="text-muted">{{ user.first_name }} · {{ user.email|default:user.get_username }}</p>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="form-row">{% for field in form %}
+      <div class="form-group {% if field.name == 'endereco' %}col-md-8{% elif field.name == 'uf' or field.name == 'numero' %}col-md-2 col-6{% else %}col-md-4{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}</div>
+    <button class="btn miau-btn">Salvar</button>
+  </form>
+</div></div></div>
+{% endblock %}

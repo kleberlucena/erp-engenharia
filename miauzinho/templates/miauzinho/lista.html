@@ -1,0 +1,24 @@
+{% extends 'miauzinho/base.html' %}
+{% block title %}{{ titulo }} · Miauzinho{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+  <h1 class="miau-titulo h2 mb-2">{% if departamento %}<i class="{{ departamento.icone }}"></i> {% endif %}{{ titulo }}</h1>
+  <form class="form-inline" method="get">
+    {% if termo %}<input type="hidden" name="q" value="{{ termo }}">{% endif %}
+    <select name="condicao" class="form-control form-control-sm mr-2" onchange="this.form.submit()" aria-label="Condição">
+      <option value="">Novos e usados</option>{% for v, l in condicoes %}<option value="{{ v }}" {% if v == condicao %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <select name="ordem" class="form-control form-control-sm" onchange="this.form.submit()" aria-label="Ordem">
+      <option value="">Mais recentes</option>
+      <option value="menor" {% if ordem == 'menor' %}selected{% endif %}>Menor preço</option>
+      <option value="maior" {% if ordem == 'maior' %}selected{% endif %}>Maior preço</option>
+    </select>
+  </form>
+</div>
+<div class="row">{% for p in pagina %}{% include 'miauzinho/_card.html' %}{% empty %}<p class="col text-muted">Nenhum produto encontrado.</p>{% endfor %}</div>
+{% if pagina.has_other_pages %}<nav><ul class="pagination justify-content-center">
+  {% if pagina.has_previous %}<li class="page-item"><a class="page-link" href="?{% if termo %}q={{ termo|urlencode }}&{% endif %}ordem={{ ordem }}&condicao={{ condicao }}&pagina={{ pagina.previous_page_number }}">Anterior</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">{{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+  {% if pagina.has_next %}<li class="page-item"><a class="page-link" href="?{% if termo %}q={{ termo|urlencode }}&{% endif %}ordem={{ ordem }}&condicao={{ condicao }}&pagina={{ pagina.next_page_number }}">Próxima</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}
