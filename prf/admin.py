@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Assinatura, Estado, Midia, Pagamento, Post, UsoAmostra
+from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao, UsoAmostra
 
 
 @admin.register(Estado)
@@ -50,3 +50,22 @@ class UsoAmostraAdmin(admin.ModelAdmin):
     @admin.display(description="questões")
     def qtd(self, obj):
         return len(obj.itens or [])
+
+
+@admin.register(Lote)
+class LoteAdmin(admin.ModelAdmin):
+    list_display = ("nome", "origem", "fonte", "criado", "por")
+    search_fields = ("nome", "fonte")
+
+
+@admin.register(Questao)
+class QuestaoAdmin(admin.ModelAdmin):
+    list_display = ("q", "g", "lote", "origem")
+    list_filter = ("g", "origem")
+    list_select_related = ("lote",)
+    search_fields = ("q", "why", "fi", "lote__nome")
+    readonly_fields = ("chave", "marca", "q")  # o enunciado define o id: para trocar, apague e importe de novo
+    raw_id_fields = ("lote",)
+
+    def has_add_permission(self, request):
+        return False  # questões entram pelo app: Questões > Importar lote

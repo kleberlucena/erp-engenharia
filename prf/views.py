@@ -1,7 +1,12 @@
 import datetime
+import gzip
 import json
+import os
 import re
+import time
+import zlib
 from pathlib import Path
+from urllib.parse import unquote
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
@@ -9,6 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
+from django.db import transaction
 from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
@@ -19,8 +25,8 @@ from django.views.decorators.http import require_http_methods
 
 from django.utils import timezone
 
-from . import cobranca
-from .models import Assinatura, Estado, Midia, Pagamento, Post
+from . import banco, cobranca
+from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao
 
 APP_DIR = Path(__file__).resolve().parent / "app"
 LOGIN_URL = reverse_lazy("prf:entrar")
@@ -60,7 +66,9 @@ def _amostra_cfg(user):
     """Configuração da amostra grátis que vai junto com o app (window.PRF_AMOSTRA)."""
     try:
         lote = json.loads(AMOSTRA_ARQ.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        for it in lote["itens"]:  # mesmo id do banco: o progresso da amostra continua valendo depois de assinar
+            it["id"] = banco.chave(it["q"])
+    except (OSError, ValueError, KeyError):
         lote = None
     preco = f"{cobranca.preco():.2f}".replace(".", ",")
     return {"limite": cobranca.amostra_limite(), "usadas": cobranca.amostra_usadas(user),
@@ -157,23 +165,105 @@ def sair(request):
     return redirect("prf:app" if cobranca.ativa() else "prf:entrar")
 
 
+# Os dados de estudo passam fácil de 2,5 MB (limite padrão do Django para request.body) quando há muitos lotes de
+# questões. Por isso o corpo é lido direto do envio, com limite próprio, e o app manda comprimido e em partes.
+ESTADO_MAX = 80 * 1024 * 1024  # tamanho máximo dos dados, já descomprimidos
+ESTADO_PROGRESSO = ("topics", "logs", "sims", "qa", "rev", "myq", "red", "plan", "lotes", "sess", "qn", "fc", "bq")
+
+
+def _estado_vazio(d):
+    """Sem nenhum progresso de estudo (só configurações ou nada)."""
+    return not any((d or {}).get(k) for k in ESTADO_PROGRESSO)
+
+
+def _descomprime(b):
+    if b[:2] != b"\x1f\x8b":  # navegador antigo, sem compressão
+        return b
+    z = zlib.decompressobj(31)
+    r = z.decompress(b, ESTADO_MAX + 1)
+    if not z.eof and len(r) <= ESTADO_MAX:
+        raise ValueError("incompleto")
+    return r
+
+
+def _estado_corpo(request):
+    """Devolve (bytes, None) com o envio completo, ou (None, resposta) se faltam partes ou houve erro."""
+    try:
+        tam = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        tam = 0
+    if tam > ESTADO_MAX:
+        return None, JsonResponse({"erro": "tamanho"}, status=413)
+    corpo = request.read(tam)
+    if len(corpo) != tam:
+        return None, JsonResponse({"erro": "envio incompleto"}, status=400)
+    if "total" not in request.GET:
+        return corpo, None
+    try:
+        total, inicio = int(request.GET["total"]), int(request.GET.get("inicio", 0))
+    except ValueError:
+        return None, JsonResponse({"erro": "pedido inválido"}, status=400)
+    up = request.GET.get("up", "")
+    if not re.fullmatch(r"[0-9a-f]{32}", up) or not 0 < total <= ESTADO_MAX or inicio < 0:
+        return None, JsonResponse({"erro": "pedido inválido"}, status=400)
+    pasta = Path(Midia._meta.get_field("arquivo").storage.path("prf_estado_tmp"))
+    pasta.mkdir(parents=True, exist_ok=True)
+    parte = pasta / f"{request.user.pk}_{up}.part"
+    if inicio == 0:  # começo de um envio: limpa restos de envios abandonados desta pessoa
+        for velho in pasta.glob(f"{request.user.pk}_*.part"):
+            if velho == parte or time.time() - velho.stat().st_mtime > 3600:
+                velho.unlink(missing_ok=True)
+    atual = parte.stat().st_size if parte.exists() else 0
+    if inicio != atual or atual + len(corpo) > total:
+        return None, JsonResponse({"erro": "fora de ordem"}, status=400)
+    with open(parte, "ab") as fh:
+        fh.write(corpo)
+    if atual + len(corpo) < total:
+        return None, JsonResponse({"ok": True, "recebido": atual + len(corpo)}, status=202)
+    corpo = parte.read_bytes()
+    parte.unlink(missing_ok=True)
+    return corpo, None
+
+
 @require_http_methods(["GET", "PUT"])
 def estado(request):
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
     if not cobranca.pode_usar_app(request.user):  # amostra grátis também guarda o progresso
         return _sem_plano()
-    obj, _ = Estado.objects.get_or_create(user=request.user)
     if request.method == "PUT":
+        dono = request.headers.get("X-PRF-Usuario")
+        if dono and unquote(dono) != request.user.get_username():  # entraram com outra conta em outra aba
+            return JsonResponse({"erro": "outra conta"}, status=401)
+        corpo, resp = _estado_corpo(request)
+        if resp:
+            return resp
         try:
-            dados = json.loads(request.body or b"{}")
-        except ValueError:
+            corpo = _descomprime(corpo)
+            if len(corpo) > ESTADO_MAX:
+                return JsonResponse({"erro": "tamanho"}, status=413)
+            dados = json.loads(corpo or b"{}")
+        except (ValueError, zlib.error):
             return JsonResponse({"erro": "json inválido"}, status=400)
         if not isinstance(dados, dict):
             return JsonResponse({"erro": "formato inválido"}, status=400)
-        obj.dados = dados
-        obj.save()
+        Estado.objects.get_or_create(user=request.user)
+        with transaction.atomic():
+            obj = Estado.objects.select_for_update().get(user=request.user)
+            if not _estado_vazio(obj.dados):
+                # "base" é a versão do servidor que o app conhecia. Se outro aparelho salvou depois, o app recebe
+                # os dados atuais, junta com os dele e manda de novo: um aparelho não apaga o que o outro fez.
+                base = request.headers.get("X-PRF-Base")
+                if base is not None and base != obj.atualizado.isoformat():
+                    return JsonResponse({"erro": "conflito", "dados": obj.dados,
+                                         "atualizado": obj.atualizado.isoformat()}, status=409)
+                if _estado_vazio(dados) and request.headers.get("X-PRF-Zerar") != "1":
+                    return JsonResponse({"erro": "vazio", "dados": obj.dados,
+                                         "atualizado": obj.atualizado.isoformat()}, status=409)
+            obj.dados = dados
+            obj.save()
         return JsonResponse({"ok": True, "atualizado": obj.atualizado.isoformat()})
+    obj, _ = Estado.objects.get_or_create(user=request.user)
     u = request.user
     return JsonResponse({
         "usuario": u.get_username(),
@@ -244,6 +334,71 @@ def usuarios(request):
     lista = User.objects.order_by("username").select_related("prf_estado", "prf_assinatura")
     return render(request, "prf/usuarios.html", {"lista": lista, "cobranca": cobranca.ativa(),
                                                   "agora": timezone.now(), "dias_plano": cobranca.dias_plano()})
+
+
+# ===================== Banco de questões (v21) =====================
+# Um banco só, igual para todas as pessoas logadas com acesso. Só administradores (staff) incluem ou apagam.
+def _so_staff(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"erro": "só administradores mexem no banco de questões"}, status=403)
+    return None
+
+
+@require_http_methods(["GET", "POST"])
+def questoes(request):
+    if request.method == "POST":
+        nao = _so_staff(request)
+        if nao:
+            return nao
+        d = _json(request)
+        if d is None or not isinstance(d.get("itens"), list) or not d["itens"]:
+            return JsonResponse({"erro": "lote sem itens"}, status=400)
+        if not str(d.get("nome") or "").strip():
+            d["nome"] = banco.AVULSAS
+        return JsonResponse({"ok": True, **banco.incluir(Questao, Lote, d, request.user)})
+    if not request.user.is_authenticated:
+        return JsonResponse({"erro": "login"}, status=401)
+    if not cobranca.tem_acesso(request.user):
+        return _sem_plano()
+    if request.GET.get("v") and request.GET["v"] == banco.versao():
+        return JsonResponse({"igual": True})
+    gz = banco.pacote()
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        resp = HttpResponse(gz, content_type="application/json")
+        resp["Content-Encoding"] = "gzip"
+    else:
+        resp = HttpResponse(gzip.decompress(gz), content_type="application/json")
+    resp["Vary"] = "Accept-Encoding, Cookie"
+    resp["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@require_http_methods(["DELETE"])
+def questao(request, chave):
+    nao = _so_staff(request)
+    if nao:
+        return nao
+    get_object_or_404(Questao, chave=chave).delete()
+    return JsonResponse({"ok": True})
+
+
+@require_http_methods(["PUT", "DELETE"])
+def lote(request, pk):
+    nao = _so_staff(request)
+    if nao:
+        return nao
+    x = get_object_or_404(Lote, pk=pk)
+    if request.method == "DELETE":
+        x.delete()
+        return JsonResponse({"ok": True})
+    d = _json(request)
+    if d is None or d.get("origem", "") not in banco.ORIGENS | {""}:
+        return JsonResponse({"erro": "pedido inválido"}, status=400)
+    x.origem = d.get("origem", "")
+    x.save()
+    return JsonResponse({"ok": True})
 
 
 # ===================== Blog (v16) =====================
@@ -388,9 +543,6 @@ def _checa_formato(nome, tamanho):
 def _midia_partes(request, pedaco):
     """Envio em partes: o app manda o arquivo em pedaços pequenos (padrão 8 MB, menor se o servidor recusar),
     para passar por limites de proxy/nginx (erro 413). Os pedaços se juntam numa pasta temporária."""
-    import os
-    import time
-
     from django.core.files import File
 
     nome = re.sub(r"[^\w.\- ]+", "_", Path(request.POST.get("nome", "")).name).strip()

@@ -1,19 +1,24 @@
-"""Testes da cobrança. Nenhum teste fala com o Mercado Pago de verdade: a API é simulada.
+"""Testes da cobrança e do salvamento. Nenhum teste fala com o Mercado Pago de verdade: a API é simulada.
 Rodar: python manage.py test prf
 """
 import datetime
+import gzip
 import hashlib
 import hmac
+import json
+import os
+import tempfile
 from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.files.storage import FileSystemStorage
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from . import cobranca
-from .models import Assinatura, Pagamento
+from . import banco, cobranca
+from .models import Assinatura, Estado, Lote, Midia, Pagamento, Questao
 
 User = get_user_model()
 SEGREDO = "segredo-de-teste"
@@ -324,3 +329,153 @@ class CobrancaTestes(TestCase):
         self.client.logout()
         self.assertContains(self.client.get(reverse("prf:entrar")), "Criar conta")
         self.assertContains(self.client.get(reverse("prf:cadastro")), "termos de uso")
+
+
+class EstadoTestes(TestCase):
+    """Salvamento dos dados de estudo (v20)."""
+
+    def setUp(self):
+        self.u = User.objects.create_user("ana", "ana@exemplo.test", "Senha-forte-123")
+        self.client.force_login(self.u)
+        self.url = reverse("prf:estado")
+
+    def put(self, dados, comprimir=True, url=None, **h):
+        corpo = json.dumps(dados).encode()
+        return self.client.put(url or self.url, gzip.compress(corpo) if comprimir else corpo,
+                               content_type="application/octet-stream", headers=h)
+
+    def salvo(self):
+        return Estado.objects.get(user=self.u).dados
+
+    def test_dados_maiores_que_o_limite_padrao_do_django(self):
+        grande = {"myq": [{"id": str(n), "q": os.urandom(500).hex()} for n in range(6000)]}
+        for comprimir in (True, False):  # comprimido e do jeito antigo
+            Estado.objects.all().delete()
+            self.assertEqual(self.put(grande, comprimir).status_code, 200)
+            self.assertEqual(len(self.salvo()["myq"]), 6000)
+
+    def test_envio_em_partes(self):
+        corpo = gzip.compress(json.dumps({"logs": [{"id": 1}]}).encode())
+        up, meio = "a" * 32, len(corpo) // 2
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(
+                Midia._meta.get_field("arquivo"), "storage", FileSystemStorage(location=pasta)):
+            url = f"{self.url}?up={up}&total={len(corpo)}&inicio="
+            tipo = "application/octet-stream"
+            self.assertEqual(self.client.put(url + "0", corpo[:meio], content_type=tipo).status_code, 202)
+            self.assertEqual(self.client.put(url + "0", corpo[:meio], content_type=tipo).status_code, 202)  # recomeça
+            self.assertEqual(self.client.put(url + "3", corpo[meio:], content_type=tipo).status_code, 400)
+            self.assertEqual(self.client.put(url + str(meio), corpo[meio:], content_type=tipo).status_code, 200)
+        self.assertEqual(self.salvo(), {"logs": [{"id": 1}]})
+
+    def test_estado_vazio_nao_apaga_o_que_existe(self):
+        self.put({"logs": [{"id": 1}]})
+        r = self.put({"cfg": {"metaH": 15}, "logs": [], "qa": {}})
+        self.assertEqual((r.status_code, r.json()["dados"]), (409, {"logs": [{"id": 1}]}))
+        self.assertEqual(self.put({"logs": []}, **{"X-PRF-Zerar": "1"}).status_code, 200)  # Zerar progresso
+        self.assertEqual(self.salvo(), {"logs": []})
+
+    def test_outro_aparelho_salvou_antes(self):
+        base = self.put({"logs": [{"id": 1}]}).json()["atualizado"]
+        self.assertEqual(self.client.get(self.url).json()["atualizado"], base)
+        self.assertEqual(self.put({"logs": [{"id": 1}, {"id": 2}]}, **{"X-PRF-Base": base}).status_code, 200)
+        r = self.put({"logs": [{"id": 3}]}, **{"X-PRF-Base": base})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(len(self.salvo()["logs"]), 2)
+
+    def test_outra_conta_na_mesma_sessao_e_corpo_estragado(self):
+        self.assertEqual(self.put({"logs": [{"id": 1}]}, **{"X-PRF-Usuario": "bia"}).status_code, 401)
+        self.assertEqual(self.put({"logs": [{"id": 1}]}, **{"X-PRF-Usuario": "ana"}).status_code, 200)
+        ruim = gzip.compress(b'{"logs":[]}')[:-9]
+        self.assertEqual(self.client.put(self.url, ruim, content_type="application/octet-stream").status_code, 400)
+        self.assertEqual(self.salvo(), {"logs": [{"id": 1}]})
+
+
+class BancoTestes(TestCase):
+    """Banco de questões único (v21): todos veem, só administradores escrevem."""
+
+    def setUp(self):
+        self.u = User.objects.create_user("ana", "ana@exemplo.test", "Senha-forte-123")
+        self.admin = User.objects.create_user("chefe", "c@exemplo.test", "Senha-forte-123", is_staff=True)
+        self.url = reverse("prf:questoes")
+
+    def post(self, **d):
+        return self.client.post(self.url, json.dumps(d), content_type="application/json")
+
+    def test_migracao_deixou_tudo_no_banco_sem_repetir(self):
+        n = Questao.objects.count()
+        self.assertGreater(n, 6600)
+        self.assertEqual(len({banco.norm(q) for q in Questao.objects.values_list("q", flat=True)}), n)
+        self.assertTrue(Questao.objects.filter(chave="b0").exists())  # ids antigos das questões fixas
+        amostra = json.loads((banco.INICIAL.parent.parent / "amostra" / "questoes.json").read_text(encoding="utf-8"))
+        for it in amostra["itens"]:
+            self.assertTrue(Questao.objects.filter(chave=banco.chave(it["q"])).exists())
+
+    def test_todos_veem_o_mesmo_banco(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        vistos = []
+        for quem in (self.u, self.admin):
+            self.client.force_login(quem)
+            d = self.client.get(self.url).json()
+            vistos.append((d["v"], len(d["itens"])))
+            self.assertEqual(self.client.get(self.url, {"v": d["v"]}).json(), {"igual": True})
+        self.assertEqual(vistos[0], vistos[1])
+        self.assertEqual(vistos[0][1], Questao.objects.count())
+        r = self.client.get(self.url, headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(len(json.loads(gzip.decompress(r.content))["itens"]), vistos[0][1])
+
+    @override_settings(**CONF)
+    def test_sem_plano_nao_baixa_o_banco(self):
+        self.client.force_login(self.u)
+        self.assertEqual(self.client.get(self.url).status_code, 402)
+
+    def test_so_administrador_escreve(self):
+        x = Lote.objects.first()
+        n = Questao.objects.count()
+        urls = [reverse("prf:lote", args=[x.pk]), reverse("prf:questao", args=["b0"])]
+        for entrar, cod in ((False, 401), (True, 403)):
+            if entrar:
+                self.client.force_login(self.u)
+            self.assertEqual(self.post(nome="X", itens=[{"q": "Nova", "g": "C"}]).status_code, cod)
+            for url in urls:
+                self.assertEqual(self.client.delete(url).status_code, cod)
+            self.assertEqual(self.client.put(urls[0], "{}", content_type="application/json").status_code, cod)
+        self.assertEqual(Questao.objects.count(), n)
+
+    def test_importar_atualiza_sem_duplicar_e_mantem_o_id(self):
+        self.client.force_login(self.admin)
+        antes = self.client.get(self.url).json()["v"]
+        r = self.post(nome="Lote T", i=7, j=1, origem="prova", itens=[
+            {"q": "Questão de teste número um.", "g": "C", "why": "a"}, {"q": "questao de TESTE numero um", "g": "C"},
+            {"q": "Questão de teste número dois.", "g": "E", "i": 8, "j": 2}, {"q": "", "g": "C"}, {"q": "Sem gabarito"}])
+        j = r.json()
+        self.assertEqual((j["novos"], j["repetidos"], j["invalidos"]), (2, 1, 2))
+        q = Questao.objects.get(marca=banco.marca("Questão de teste número um."))
+        r = self.post(nome="lote t", itens=[{"q": "Questão de teste número um.", "g": "E", "why": ""}]).json()
+        self.assertEqual((r["novos"], r["atualizados"], r["lote"]), (0, 1, j["lote"]))
+        novo = Questao.objects.get(pk=q.pk)
+        self.assertEqual((novo.chave, novo.g, novo.why, novo.origem), (q.chave, "E", "a", "prova"))
+        self.assertNotEqual(self.client.get(self.url).json()["v"], antes)
+        url = reverse("prf:lote", args=[j["lote"]])
+        self.assertEqual(self.client.put(url, '{"origem": "professor"}', content_type="application/json").status_code, 200)
+        self.assertEqual(self.client.put(url, '{"origem": "x"}', content_type="application/json").status_code, 400)
+        self.assertEqual(self.client.delete(url).status_code, 200)
+        self.assertFalse(Questao.objects.filter(pk=q.pk).exists())
+        self.post(nome="Lote T", itens=[{"q": "Questão de teste número um.", "g": "C"}])
+        self.assertTrue(Questao.objects.filter(chave=q.chave).exists())  # importou de novo: mesmo id, progresso volta
+        for ruim in ({}, {"itens": []}, {"itens": "x"}):
+            self.assertEqual(self.post(**ruim).status_code, 400)
+
+    def test_junta_o_que_o_administrador_tinha_so_na_conta(self):
+        n = Questao.objects.count()
+        ja = Questao.objects.get(chave="b0")
+        dados = {"lotes": [{"id": 5, "nome": "Meu lote", "i": 3, "j": 0, "fonte": "PDF", "origem": "prova"}],
+                 "myq": [{"id": "L5-0", "lote": 5, "i": 3, "j": 0, "q": "Item só da conta do chefe.", "g": "C"},
+                         {"id": "L5-1", "lote": 5, "i": 3, "j": 0, "q": ja.q, "g": "E" if ja.g == "C" else "C"},
+                         {"id": "u99", "i": 2, "j": 1, "q": "Item escrito à mão pelo chefe.", "g": "E"}]}
+        self.assertEqual(banco.juntar_de_estado(Questao, Lote, dados, self.admin), 2)
+        self.assertEqual(Questao.objects.count(), n + 2)
+        ja.refresh_from_db()
+        self.assertNotEqual(ja.g, dados["myq"][1]["g"])  # o que já está no banco não é trocado
+        x = Questao.objects.get(q="Item escrito à mão pelo chefe.")
+        self.assertEqual((x.origem, x.lote.nome, x.chave), ("equipe", banco.AVULSAS, banco.chave(x.q)))
+        self.assertEqual(banco.juntar_de_estado(Questao, Lote, None), 0)

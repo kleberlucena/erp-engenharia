@@ -142,3 +142,52 @@ class UsoAmostra(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.dia}: {len(self.itens or [])}"
+
+
+class Lote(models.Model):
+    """Lote de questões do banco compartilhado (um arquivo importado)."""
+
+    nome = models.CharField(max_length=200)
+    i = models.PositiveSmallIntegerField("matéria", default=0)  # posição da matéria e do assunto no edital do app
+    j = models.PositiveSmallIntegerField("assunto", default=0)
+    fonte = models.CharField(max_length=500, blank=True)
+    origem = models.CharField(max_length=12, blank=True)
+    por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    criado = models.DateTimeField(auto_now_add=True)
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "lote de questões"
+        verbose_name_plural = "lotes de questões"
+
+    def __str__(self):
+        return self.nome
+
+
+class Questao(models.Model):
+    """Questão certo/errado do banco compartilhado. Todos veem; só administradores escrevem. Ver banco.py."""
+
+    chave = models.CharField(max_length=40, unique=True)  # id usado no progresso de cada pessoa; nunca muda
+    marca = models.CharField(max_length=40, unique=True)  # impressão do enunciado, para não repetir questão
+    lote = models.ForeignKey(Lote, null=True, blank=True, on_delete=models.CASCADE, related_name="questoes")
+    i = models.PositiveSmallIntegerField("matéria", default=0)
+    j = models.PositiveSmallIntegerField("assunto", default=0)
+    q = models.TextField("enunciado")
+    g = models.CharField("gabarito", max_length=1, choices=[("C", "Certo"), ("E", "Errado")])
+    why = models.TextField("explicação", blank=True)
+    tipo = models.CharField("pegadinha", max_length=80, blank=True)
+    ass = models.CharField("tema específico", max_length=300, blank=True)
+    origem = models.CharField(max_length=12, blank=True)  # prova | professor | autoral | equipe
+    fi = models.CharField("fonte do item", max_length=500, blank=True)
+    fonte = models.CharField("fonte do lote", max_length=500, blank=True)
+    criado = models.DateTimeField(auto_now_add=True)
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "questão"
+        verbose_name_plural = "questões"
+
+    def __str__(self):
+        return self.q[:80]

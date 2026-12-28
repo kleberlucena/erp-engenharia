@@ -90,6 +90,9 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-
 .topbar .who{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
 .topbar .who small{color:var(--muted)}.topbar .who a{color:var(--accent);text-decoration:none;font-weight:600}
 .topbar .tema{background:var(--surface2);color:var(--ink);width:34px;height:34px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+#avs{display:none;position:sticky;top:0;z-index:6;background:#7a2e12;color:#fff;padding:10px 14px;font-size:14px;line-height:1.4}
+#avs.on{display:block}#avs.grave{background:#9b1c1c}#avs .row{margin-top:8px}#avs button{background:#fff;color:#5b210c;border:0}#avs button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+#sync{cursor:pointer}
 @media(max-width:600px){.topbar .who small{display:none}.topbar .sub{display:none}}
 /* v16: blog */
 .bpost,.bhome{cursor:pointer;transition:transform .08s,box-shadow .15s}.bpost:hover,.bhome:hover{box-shadow:0 6px 22px rgba(40,25,15,.12)}
@@ -435,44 +438,168 @@ function migrate(){ // aproveita o progresso da página antiga (prf90-v1), se ex
 let MODE=/^https?:/.test(location.protocol)?'server':'local',USER=null,NOME='',STAFF=false,LKEY=KEY,SYNC='',pushT=null;
 const readLocal=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const cookie=n=>(document.cookie.split('; ').find(c=>c.startsWith(n+'='))||'').split('=')[1]||'';
+/* Cópia no navegador. O localStorage só cabe uns 5 MB; com muitos lotes de questões passa disso e a gravação falha.
+   Por isso a cópia vai também para o IndexedDB, que é muito maior. O que já está no localStorage nunca é apagado. */
+let DBP=null,LOCALOK=true,LOCALN=0;
+function idb(){return DBP||(DBP=new Promise((ok,no)=>{const r=indexedDB.open('prf-central',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('bloqueado'))}))}
+async function idbGet(k){try{const d=await idb();return await new Promise((ok,no)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result??null);r.onerror=()=>no(r.error)})}catch(e){return null}}
+async function idbSet(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>no(t.error)})}
+async function lerLocal(k){ // a mais nova das duas cópias do navegador
+  const a=readLocal(k);let b=null;try{b=JSON.parse(await idbGet(k)||'null')}catch(e){}
+  return a&&b?((b._ts||0)>=(a._ts||0)?b:a):a||b}
+function gravaLocal(){
+  const txt=JSON.stringify(S),n=++LOCALN;let ls=false;
+  try{localStorage.setItem(LKEY,txt);ls=true}catch(e){}
+  if(MODE==='local'&&ls){LOCALOK=true;return}
+  idbSet(LKEY,txt).then(()=>true,()=>ls).then(ok=>{if(n!==LOCALN)return;const era=LOCALOK;LOCALOK=ok;if(era!==ok)avisoSync()})}
+
+/* Envio ao servidor. BASE = versão do servidor que este navegador conhece; ENV = _ts do último estado confirmado lá. */
+let BASE=null,ENV=0,ENVIANDO=false,DENOVO=false,ZERAR=false,FALHAS=0,ERR=null,AVSOFF='';
+const vazio=o=>!o||!['topics','logs','sims','qa','rev','myq','red','plan','lotes','sess','qn','fc','bq'].some(k=>o[k]&&Object.keys(o[k]).length);
+const resumoEstado=o=>`${(o.logs||[]).length} registros, ${(o.sims||[]).length} simulados, ${Object.keys(o.qa||{}).length} questões respondidas, ${(o.myq||[]).length} questões fora do banco de todos`;
 function save(){
-  S._ts=Date.now();
-  try{localStorage.setItem(LKEY,JSON.stringify(S))}catch(e){}
-  if(MODE==='server'){clearTimeout(pushT);pushT=setTimeout(push,700);setSync('salvando…')}
+  S._ts=Math.max(Date.now(),(S._ts||0)+1);gravaLocal();
+  if(MODE==='server'){agenda(700);if(!ERR)setSync('salvando…')}
+}
+function agenda(ms){clearTimeout(pushT);pushT=setTimeout(MODE==='offline'?reconecta:push,ms)}
+class ErroSync extends Error{constructor(cod,http){super(cod);this.cod=cod;this.http=http||0}}
+async function pede(url,op){
+  let r;try{r=await fetch(url,Object.assign({credentials:'same-origin'},op))}catch(e){throw new ErroSync('rede')}
+  const s=r.status;if(r.ok||s===409)return r;
+  if(s===502||s===503||s===504)throw new ErroSync('rede',s);
+  throw new ErroSync({401:'login',402:'plano',403:'csrf',413:'tamanho'}[s]||'servidor',s)}
+async function comprime(txt){const b=new Blob([txt]);if(!window.CompressionStream)return b;
+  return new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob()}
+let PARTE=512*1024; // abaixo do limite padrão de 1 MB do nginx; cai pela metade se o servidor recusar
+async function envia(corpo,extra){
+  const H=()=>Object.assign({'Content-Type':'application/octet-stream','X-CSRFToken':decodeURIComponent(cookie('csrftoken')),'X-PRF-Usuario':encodeURIComponent(USER||'')},extra);
+  for(;;){try{
+    if(corpo.size<=PARTE)return await pede('api/estado/',{method:'PUT',headers:H(),body:corpo});
+    const up=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');let r;
+    for(let p=0;p<corpo.size;p+=PARTE)r=await pede(`api/estado/?up=${up}&total=${corpo.size}&inicio=${p}`,{method:'PUT',headers:H(),body:corpo.slice(p,p+PARTE)});
+    return r;
+  }catch(e){if(e.cod==='tamanho'&&PARTE>32*1024){PARTE/=2;continue}throw e}}
 }
 async function push(){
-  try{const r=await fetch('api/estado/',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify(S)});
-    if(r.status===401||r.status===403){location.href='entrar/';return}
-    if(r.status===402){location.href='planos/';return}
-    if(!r.ok)throw 0;setSync('✓ salvo')}catch(e){setSync('⚠ sem conexão, salvo só aqui')}
+  if(MODE!=='server')return;
+  if(ENVIANDO){DENOVO=true;return}
+  ENVIANDO=true;clearTimeout(pushT);
+  try{let csrf=false;
+    for(let n=0;;n++){
+      const ts=S._ts||0,h={};if(BASE)h['X-PRF-Base']=BASE;if(ZERAR)h['X-PRF-Zerar']='1';
+      let r;try{r=await envia(await comprime(JSON.stringify(S)),h)}
+      catch(e){if(e.cod==='csrf'&&!csrf){csrf=true;await pede('./',{cache:'no-store'});continue}throw e} // pega um token novo e tenta mais uma vez
+      const j=await r.json();
+      if(r.status===409){ // outro aparelho (ou outra aba) salvou antes: junta os dois e manda de novo
+        if(n>4)throw new ErroSync('servidor',409);
+        BASE=j.atualizado;if(ZERAR)continue;
+        if(vazio(S)){S=Object.assign(blank(),j.dados);bancoLiga()}else junta(j.dados);
+        S._ts=Math.max(Date.now(),(S._ts||0)+1);gravaLocal();if(page==='inicio')render();continue}
+      if(!j.ok)throw new ErroSync('servidor',r.status);
+      if((S._ts||0)===ts)ZERAR=false;confirmado(j.atualizado,ts);break}
+    if((S._ts||0)!==ENV)DENOVO=true;
+    FALHAS=0;ERR=null;setSync(DENOVO?'salvando…':'✓ salvo');avisoSync();
+  }catch(e){falhou(e)}
+  ENVIANDO=false;if(DENOVO){DENOVO=false;if(!ERR)agenda(300)}
 }
+function confirmado(at,ts){BASE=at;ENV=ts;idbSet('env:'+LKEY,JSON.stringify({ts,at})).catch(()=>{})}
+function falhou(e){
+  ERR=e instanceof ErroSync?e:new ErroSync('servidor');if(!(e instanceof ErroSync))console.error(e);
+  setSync('⚠ '+({rede:'sem contato com o servidor',login:'entre de novo',csrf:'entre de novo',plano:'plano vencido',tamanho:'dados grandes demais'}[ERR.cod]||'erro no servidor')+(LOCALOK?', salvo neste aparelho':''));
+  avisoSync();agenda(Math.min(60000,5000*2**FALHAS++));
+}
+/* Junta outro estado (servidor ou backup) ao atual, sem perder nada de nenhum dos dois.
+   Os ids daqui valem; no mesmo item vale a versão mais nova (ou a com mais respostas). */
+function junta(o){
+  const A=S,B=Object.assign(blank(),JSON.parse(JSON.stringify(o))),bNovo=(B._ts||0)>(A._ts||0),de={};
+  const ids=new Set(A.myq.map(q=>q.id)),porQ={};A.myq.forEach(q=>porQ[norm(q.q)]=q.id);
+  B.myq.forEach(q=>{const x=porQ[norm(q.q)];if(x&&!ids.has(q.id))de[q.id]=x}); // mesma questão importada nos dois aparelhos
+  const m=id=>de[id]||id;
+  const lista=(a,b,pega)=>{const r=(a||[]).slice(),ix=new Map(r.map((x,n)=>[x.id,n]));(b||[]).forEach(x=>{const n=ix.get(x.id);if(n==null){ix.set(x.id,r.length);r.push(x)}else r[n]=pega?pega(r[n],x):bNovo?x:r[n]});return r};
+  const mapa=(a,b,pega)=>{const r=Object.assign({},a);Object.entries(b||{}).forEach(([k,x])=>{k=m(k);r[k]=k in r?pega(r[k],x):x});return r};
+  const R=Object.assign(blank(),bNovo?A:B,bNovo?B:A);
+  R.myq=lista(A.myq,B.myq.filter(q=>!de[q.id]));
+  const usados=new Set(R.myq.map(q=>q.lote));R.lotes=lista(A.lotes,B.lotes.filter(l=>usados.has(l.id)||!B.myq.some(q=>q.lote===l.id)));
+  R.sims=lista(A.sims,B.sims);R.sess=lista(A.sess,B.sess);
+  R.fc=lista(A.fc,(B.fc||[]).map(c=>c.qid?Object.assign(c,{qid:m(c.qid)}):c),(a,b)=>{const x=(a.c||0)+(a.e||0),y=(b.c||0)+(b.e||0);return x===y?(bNovo?b:a):y>x?b:a});
+  R.qa=mapa(A.qa,B.qa,(a,b)=>(a.t||0)===(b.t||0)?((b.d||'')>(a.d||'')?b:a):(b.t||0)>(a.t||0)?b:a);
+  R.qn=mapa(A.qn,B.qn,(a,b)=>a.t===b.t?a:(b.d||'')===(a.d||'')?(bNovo?b:a):(b.d||'')>(a.d||'')?b:a);
+  R.qt=mapa(A.qt,B.qt,(a,b)=>[Math.max(a[0],b[0]),Math.max(a[1],b[1])]);
+  R.rev=Object.assign({},A.rev,B.rev);
+  const cR=x=>[x.d,x.t,x.n].join('|'),jaR=new Set(A.red.map(cR));R.red=A.red.concat(B.red.filter(x=>!jaR.has(cR(x))));
+  if(A.blog||B.blog)R.blog=lista(A.blog,B.blog);
+  const auto=(a,b)=>a.auto&&b.auto?((b.sec||0)>(a.sec||0)?b:a):bNovo?b:a;
+  R.logs=lista(A.logs,B.logs,auto);
+  R.plan=Object.assign({},A.plan); // quadro: bloco a bloco; onde os dois têm, vale o já estudado, senão o mais novo
+  Object.entries(B.plan||{}).forEach(([d,bs])=>{const as=(R.plan[d]||[]).slice();(bs||[]).forEach((y,k)=>{if(!y)return;const x=as[k];as[k]=!x?y:x.log&&!y.log?x:y.log&&!x.log?y:bNovo?y:x});for(let k=0;k<as.length;k++)as[k]=as[k]||null;R.plan[d]=as});
+  // assuntos: parte da versão mais nova e soma os registros que só a outra tinha
+  const N=bNovo?B:A,V=bNovo?A:B,tem=new Set(N.logs.map(l=>l.id)),T0=N.topics||{};
+  R.topics=Object.assign({},V.topics,T0);R._ts=Math.max(A._ts||0,B._ts||0);
+  S=R;V.logs.filter(l=>!tem.has(l.id)).forEach(l=>applyTopic(Object.assign({},l,{tp:(l.tp||[]).filter(j=>(l.i+'-'+j) in T0)}),1));
+  bancoLiga();
+}
+/* Compara o que está aqui com o servidor. Só troca o local pelo do servidor se tudo daqui já tinha subido. */
+async function concilia(loc){
+  const r=await pede('api/estado/',{cache:'no-store',headers:{Accept:'application/json'}});
+  const j=await r.json();if(AM&&j.amostra)AM.usadas=j.amostra.usadas;
+  if(USER&&USER!==j.usuario&&loc!==undefined){location.reload();return} // entrou outra pessoa: não mistura os dados
+  USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;MODE='server';
+  try{localStorage.setItem('prf-ultimo-usuario',JSON.stringify({u:USER,n:NOME,s:STAFF}))}catch(e){}
+  if(loc===undefined)loc=await lerLocal(LKEY);
+  let env=null;try{env=JSON.parse(await idbGet('env:'+LKEY)||'null')}catch(e){}
+  const srv=vazio(j.dados)?null:j.dados;BASE=j.atualizado;let sobe=false;
+  if(srv&&(vazio(loc)||(loc._ts||0)===(srv._ts||0)||(env&&(loc._ts||0)<=env.ts)))S=Object.assign(blank(),srv);
+  else if(srv){S=Object.assign(blank(),loc);junta(srv);S._ts=Math.max(Date.now(),S._ts+1);sobe=true}
+  else if(!vazio(loc)){S=Object.assign(blank(),loc);S._ts=S._ts||Date.now();sobe=true}
+  else{ // primeira vez desta pessoa: o administrador herda o que já estava neste navegador
+    const old=STAFF?await lerLocal(KEY):null;S=Object.assign(blank(),old||loc||j.dados||{});if(!old&&STAFF)migrate();S._ts=Date.now();sobe=true}
+  if(bancoLiga()){S._ts=Math.max(Date.now(),(S._ts||0)+1);sobe=true}
+  gravaLocal();
+  if(sobe){setSync('salvando…');await push()}
+  else{confirmado(BASE,S._ts||0);ERR=null;FALHAS=0;setSync('✓ salvo');avisoSync()}
+}
+async function reconecta(){ // o app abriu sem servidor: tenta de novo sozinho e sobe o que foi feito enquanto isso
+  if(MODE!=='offline'||ENVIANDO)return;ENVIANDO=true;
+  try{const r=await pede('api/estado/',{cache:'no-store',headers:{Accept:'application/json'}});await r.body?.cancel();ENVIANDO=false}
+  catch(e){ENVIANDO=false;return falhou(e)}
+  try{await concilia(USER?S:undefined);if(!AM)bancoBusca();if(page==='inicio')render()}catch(e){falhou(e)}}
 function setSync(s){SYNC=s;const el=$('sync');if(el)el.textContent=s}
+function avisoSync(abre){ // faixa no topo dizendo o motivo e o que fazer
+  let el=$('avs');if(!el){el=document.createElement('div');el.id='avs';el.setAttribute('role','status');document.body.prepend(el)}
+  const grave=!LOCALOK,cod=ERR?ERR.cod:'';if(abre)AVSOFF='';
+  if((!ERR&&!grave)||AVSOFF===cod+grave){el.className='';el.innerHTML='';if(!ERR&&!grave)AVSOFF='';return}
+  const casa=/^(127\.0\.0\.1|localhost)$/.test(location.hostname),n=ERR&&ERR.http?` (erro ${ERR.http})`:'';
+  const txt={rede:navigator.onLine===false&&!casa?'Este aparelho está sem internet.':casa?'O servidor do app está desligado neste computador. No terminal, dentro de ~/django-site, rode: python manage.py runserver '+location.host+' .':'A internet pode estar boa, mas o servidor do app não respondeu'+n+'.',
+    login:'Sua sessão expirou. Entre de novo para enviar o que você fez.',csrf:'O servidor recusou o envio por segurança'+n+'. Entre de novo para liberar.',
+    plano:'Seu plano venceu, por isso o servidor não está guardando. Renove para enviar o que você fez.',
+    tamanho:'O servidor recusou o envio por causa do tamanho dos dados'+n+'.',servidor:'O servidor respondeu com erro'+n+'. Não é a sua internet. Veja a mensagem no terminal do Django.'}[cod]||'';
+  const onde=grave?'<b>Atenção: este navegador também não conseguiu guardar uma cópia. Não feche esta aba antes de exportar o backup.</b>':ERR?'O que você fez está guardado neste aparelho e sobe sozinho quando voltar. Não limpe os dados do navegador.':'';
+  el.className='on'+(grave?' grave':'');
+  el.innerHTML=(txt?`<b>Ainda não salvou no servidor.</b> ${esc(txt)} `:'')+onde+`<div class="row">${cod==='login'||cod==='csrf'?`<button onclick="irEntrar()">Entrar de novo</button>`:cod==='plano'?`<button onclick="location.href='planos/'">Ver planos</button>`:ERR?`<button onclick="agenda(0)">Tentar agora</button>`:''}<button onclick="backup()">Exportar backup</button><button class="ghost" onclick="AVSOFF='${cod+grave}';avisoSync()">Fechar aviso</button></div>`;
+}
+const irEntrar=()=>{location.href=ERR&&ERR.cod==='csrf'?'sair/':'entrar/'};
 async function boot(){
   if(MODE==='server'){
-    try{
-      const r=await fetch('api/estado/',{credentials:'same-origin',headers:{Accept:'application/json'}});
-      if(r.status===401||r.status===403){location.href='entrar/';return}
-      if(r.status===402){location.href='planos/';return}
-      if(!r.ok)throw 0;
-      const j=await r.json();if(AM&&j.amostra)AM.usadas=j.amostra.usadas;USER=j.usuario;NOME=j.nome||j.usuario;STAFF=!!j.staff;LKEY=KEY+':'+USER;
-      try{localStorage.setItem('prf-ultimo-usuario',JSON.stringify({u:USER,n:NOME,s:STAFF}))}catch(e){}
-      const srv=j.dados&&Object.keys(j.dados).length?j.dados:null,loc=readLocal(LKEY);
-      if(srv&&(!loc||(srv._ts||0)>=(loc._ts||0)))S=Object.assign(blank(),srv);
-      else if(loc){S=Object.assign(blank(),loc);push()} // alterações feitas sem internet sobem agora
-      else{ // primeira vez desta pessoa: o administrador herda o que já estava neste navegador
-        const old=STAFF?readLocal(KEY):null;if(old)S=Object.assign(blank(),old);else if(STAFF)migrate();push()}
-      setSync('✓ salvo');
-    }catch(e){ // sem internet: usa a cópia local da última pessoa que entrou
+    const temBanco=AM?true:await bancoGuardado();
+    try{await concilia()}
+    catch(e){
+      if(e.cod==='login'||e.cod==='csrf'){location.href='entrar/';return}
+      if(e.cod==='plano'){location.href='planos/';return}
+      // sem servidor: usa a cópia local da última pessoa que entrou e continua tentando
       const u=readLocal('prf-ultimo-usuario');MODE='offline';
       if(u){USER=u.u;NOME=u.n;STAFF=u.s;LKEY=KEY+':'+USER}
-      const loc=readLocal(LKEY);if(loc)S=Object.assign(blank(),loc);setSync('⚠ offline');
+      const loc=await lerLocal(LKEY);if(loc)S=Object.assign(blank(),loc);bancoLiga();falhou(e);
     }
-  }else{const x=readLocal(KEY);if(x)S=Object.assign(blank(),x);else migrate()}
+    if(!AM&&MODE==='server'){const b=bancoBusca();if(!temBanco)await Promise.race([b,new Promise(ok=>setTimeout(ok,8000))])} // com cópia guardada, abre na hora e confere em segundo plano
+  }else{const x=await lerLocal(KEY);if(x)S=Object.assign(blank(),x);else migrate()}
   if(AM&&MODE==='server')amSemeia();
   if(!PAGES[page])page='inicio';
   render();
 }
-window.addEventListener('online',()=>{if(MODE==='offline')location.reload()});
+window.addEventListener('online',()=>{if(ERR)agenda(0)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ERR)agenda(0)});
+window.addEventListener('beforeunload',e=>{if(!LOCALOK&&(S._ts||0)!==ENV){e.preventDefault();e.returnValue=''}});
 
 /* ===================== UTILITÁRIOS ===================== */
 const $=id=>document.getElementById(id);
@@ -490,7 +617,58 @@ const TORD=i=>D[i].t.map((_,j)=>j).sort((a,b)=>INCW[incOf(i,b)]-INCW[incOf(i,a)]
 const TM=k=>S.topics[k]||(S.topics[k]={st:0,ok:0,bad:0});
 const accCls=a=>a==null?'':a>=.8?'good':a>=.65?'mid':'poor';
 const accTxt=a=>a==null?'—':Math.round(a*100)+'%';
-const allQ=()=>QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]})).concat(S.myq);
+/* ===== v21: banco de questões único, no servidor (api/questoes/), igual para todas as pessoas =====
+   BANCO = questões do servidor; BLOT = lotes do servidor (ids 'S1', 'S2'...). Cópia no IndexedDB para abrir sem internet.
+   S.myq/S.lotes guardam só o que ainda não está no banco. O progresso (S.qa, S.qn, S.qt, flashcards) aponta para o id da
+   questão, que no banco é fixo. Sem o banco (arquivo aberto direto, ou primeira vez sem servidor) valem as questões QB. */
+let BANCO=null,BLOT=[],BV='',BPOR=null,BERR='',_AQ=null;
+const podeImp=()=>MODE==='local'||STAFF;
+const lotes=()=>BLOT.concat(S.lotes),loteDe=id=>id?lotes().find(x=>x.id===id):undefined;
+const allQ=()=>{if(_AQ&&_AQ.b===BANCO&&_AQ.m===S.myq&&_AQ.n===S.myq.length)return _AQ.a;
+  const a=(BANCO||QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]}))).concat(S.myq);_AQ={b:BANCO,m:S.myq,n:S.myq.length,a};return a};
+function bancoUsa(j){BLOT=j.lotes.filter(L=>D[L.i]);const F={};BLOT.forEach(L=>F[L.id]=L.fonte);
+  BANCO=j.itens.filter(q=>D[q.i]).map(q=>Object.assign({why:'',tipo:'',ass:'',origem:'',fi:'',fonte:F[q.lote]||''},q,{j:D[q.i].t[q.j]!=null?q.j:0}));BV=j.v;BPOR=null}
+async function bancoGuardado(){try{const j=JSON.parse(await idbGet('banco')||'null');if(!j)return false;bancoUsa(j);return true}catch(e){return false}}
+async function bancoBusca(){
+  try{const r=await pede('api/questoes/'+(BANCO?'?v='+BV:''),{cache:'no-store',headers:{Accept:'application/json'}}),txt=await r.text(),j=JSON.parse(txt);BERR='';
+    if(j.igual)return true;bancoUsa(j);idbSet('banco',txt).catch(()=>{});
+    if(bancoLiga())save();
+    if(BAT&&!BAT.fim){const Q=QX(),k=BAT.k;BAT.k-=BAT.ids.slice(0,k).filter(id=>!Q[id]).length;BAT.ids=BAT.ids.filter(id=>Q[id]);if(!BAT.ids.length||BAT.k>=BAT.ids.length&&!Object.keys(BAT.res).length)BAT=null} // questão apagada do banco no meio da bateria
+    if(page==='inicio'||page==='questoes'&&['menu','lotes',undefined].includes(ui.v))render();return true}
+  catch(e){BERR=e.cod||'erro';if(!e.cod)console.error(e);if(page==='questoes'&&(ui.v||'menu')==='menu')render();return false}
+}
+/* Questão que a pessoa tinha importado e agora está no banco: o progresso passa para o id do banco e a cópia sai da conta. */
+function bancoLiga(){
+  if(!BANCO||!S.myq.length)return false;
+  if(!BPOR){BPOR=new Map();BANCO.forEach(q=>BPOR.set(norm(q.q),q.id))}
+  const de=new Map(),foi=new Set(),fica=[];
+  S.myq.forEach(q=>{const x=BPOR.get(norm(q.q));if(!x)return fica.push(q);de.set(q.id,x);if(q.lote)foi.add(q.lote)});
+  if(!de.size)return false;
+  const antes=JSON.stringify(S),kb='antes-v21:'+LKEY;idbGet(kb).then(x=>x||idbSet(kb,antes)).catch(()=>{}); // cópia de segurança, uma vez só
+  const passa=(o,pega)=>{if(!o)return;de.forEach((n,v)=>{if(n===v||!(v in o))return;o[n]=n in o?pega(o[n],o[v]):o[v];delete o[v]})};
+  passa(S.qa,(a,b)=>(b.t||0)>(a.t||0)||(b.t||0)===(a.t||0)&&(b.d||'')>(a.d||'')?b:a);
+  passa(S.qn,(a,b)=>a.t.includes(b.t)?a:b.t.includes(a.t)?b:{t:a.t+'\n'+b.t,d:(b.d||'')>(a.d||'')?b.d:a.d});
+  passa(S.qt,(a,b)=>[Math.max(a[0],b[0]),Math.max(a[1],b[1])]);
+  (S.fc||[]).forEach(c=>{if(de.has(c.qid))c.qid=de.get(c.qid)});
+  if(BAT){BAT.ids=BAT.ids.map(id=>de.get(id)||id);Object.keys(BAT.res).forEach(k=>{const n=de.get(k);if(n&&n!==k){BAT.res[n]=BAT.res[k];delete BAT.res[k]}})}
+  S.myq=fica;const usa=new Set(fica.map(q=>q.lote));S.lotes=S.lotes.filter(L=>!foi.has(L.id)||usa.has(L.id));
+  S.bq={d:today(),n:((S.bq&&S.bq.n)||0)+de.size};return true;
+}
+const bancoPede=(url,method,corpo)=>pede(url,{method,headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:corpo?JSON.stringify(corpo):undefined}).then(r=>r.json());
+const ERRB={rede:'sem contato com o servidor',login:'sua sessão expirou, entre de novo',csrf:'só administradores podem fazer isso (ou a sessão expirou)',tamanho:'o servidor recusou pelo tamanho',plano:'plano vencido'};
+const erroB=e=>ERRB[e.cod]||'erro no servidor'+(e.http?' ('+e.http+')':'');
+async function bancoManda(L){ // um lote, em partes pequenas para caber no limite do servidor
+  const t={novos:0,atualizados:0,repetidos:0};
+  for(let k=0;k<L.itens.length;k+=100){const j=await bancoPede('api/questoes/','POST',{...L,itens:L.itens.slice(k,k+100)});Object.keys(t).forEach(x=>t[x]+=j[x]||0)}
+  return t}
+async function bancoSobeMinhas(el){ // administrador: o que ficou só na conta dele vai para o banco de todos
+  el.disabled=true;el.textContent='Enviando…';const g=new Map();S.myq.forEach(q=>{const L=S.lotes.find(x=>x.id===q.lote)||null;g.set(L,(g.get(L)||[]).concat(q))});
+  let n=0,msg;try{for(const [L,its] of g){const t=await bancoManda({nome:L?L.nome:'Questões avulsas',i:L?L.i:its[0].i,j:L?L.j:its[0].j,fonte:L?L.fonte:'',origem:L?L.origem:'',
+      itens:its.map(q=>{const o=qOrig(q);return {q:q.q,g:q.g,why:q.why,tipo:q.tipo,i:q.i,j:q.j,ass:q.ass,origem:o==='voce'?'equipe':o,fi:q.fi,fonte:q.fonte}})});n+=t.novos}
+    msg=n+' questões enviadas. Agora todos veem.'}catch(e){msg='Não terminou: '+erroB(e)+'. As que faltam continuam na sua conta.'}
+  await bancoBusca();go('questoes',{v:'lotes',msg})}
+async function bancoApaga(url,txt,volta){if(!confirm(txt))return;try{await bancoPede(url,'DELETE')}catch(e){return alert('Não apagou: '+erroB(e)+'.')}
+  await bancoBusca();if(volta)go('questoes',volta);else render()}
 let page=(location.hash.slice(1)||'inicio'),ui={};
 
 /* ===================== CÁLCULOS ===================== */
@@ -747,7 +925,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu
 function go(p,o){tmFlush();page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui={};render()});
 function render(){
-  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync">${esc(SYNC)}</small>`:''}${uBtn()}</span>`;
+  $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync" onclick="avisoSync(true)">${esc(SYNC)}</small>`:''}${uBtn()}</span>`;
   UMOPEN=false;drawMenu();
   const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
   $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash,blog:pBlog}[page])();
@@ -1071,13 +1249,13 @@ function pEdital(){
 function setSt(k,v){const t=TM(k);t.st=v;if(v>0){if(!t.d0)t.d0=today();t.d=today()}save();render()}
 
 /* ===================== QUESTÕES C/E (padrão Cebraspe) =====================
-   Banco = itens fixos (QB) + itens importados em lotes e itens digitados (S.myq).
+   Banco = questões do servidor (BANCO, v21) + o que só existe na conta da pessoa (S.myq). Sem servidor: QB + S.myq.
    S.qa[id] = {r:'C'|'E'|'B', ok, d, t:tentativas, w:erros, bx:caixa, nx:próxima revisão}
    S.lotes = [{id,nome,i,j,fonte,d,n}]  ·  S.sess = [{id,d,i,j,modo,c,e,b,n}] */
 const TIPOS=['Termo absoluto','Troca de detalhe da lei','Prazo ou número trocado','Generalização','Exceção ignorada','Competência trocada','Inversão de conceito','Situação hipotética'];
 const BX=[0,2,5,10,20,40]; // dias até rever um item que você errou, conforme vai acertando
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const QX=()=>{const m={};allQ().forEach(q=>m[q.id]=q);return m};
+let _QX=null;const QX=()=>{const a=allQ();if(_QX&&_QX.a===a)return _QX.m;const m={};a.forEach(q=>m[q.id]=q);_QX={a,m};return m};
 const qaOf=id=>{const a=S.qa[id];if(!a)return null;if(a.w==null){a.w=a.r==='E'||a.r==='C'?(a.ok?0:1):0;a.nx=a.nx||a.d;a.t=a.t||1;a.bx=a.bx||0}return a};
 const precisaRever=a=>a&&(a.w>0&&!(a.ok&&a.bx>=BX.length-1)||a.r==='B');
 const vence=a=>precisaRever(a)&&(a.nx||a.d)<=today();
@@ -1093,7 +1271,7 @@ function histLinha(id,o={}){const h=histOf(id);if(!h)return o.selo===false?'':'<
   const pips=h.log?`<span class="pips" title="Últimas tentativas (a mais recente à direita)">${[...h.log].map(x=>`<i style="background:${x==='o'?'var(--ok)':x==='x'?'var(--bad)':'var(--line2)'}"></i>`).join('')}</span>`:'';
   return `<div class="hist">${o.selo===false?'':selo(id)}<span>${o.agora?'Seu histórico com esta resposta':'Resolvido'}: ${h.t}× · <b class="good">${h.c} ✓</b> · <b class="poor">${h.e} ✗</b>${h.b?` · ${h.b} em branco`:''} · última em ${fmtD(h.d)}</span>${pips}</div>`}
 function ondeEstudar(q){
-  const inc=incOf(q.i,q.j),L=q.lote?S.lotes.find(x=>x.id===q.lote):null,tit=D[q.i].t[q.j]||'—';
+  const inc=incOf(q.i,q.j),L=loteDe(q.lote),tit=D[q.i].t[q.j]||'—';
   return `<div class="onde"><div class="ol">📚 Onde estudar</div>
   <div><b>Matéria:</b> ${D[q.i].n} <small>· Bloco ${BLOCO[q.i]} · cerca de ${W(q.i)} itens na prova</small></div>
   <div><b>Assunto do edital:</b> ${esc(tit)} <span class="tag ${inc}">${INCN[inc]}</span></div>
@@ -1105,14 +1283,14 @@ function ondeEstudar(q){
 /* ---------- v9: origem de cada questão ----------
    q.origem = 'prova' | 'professor' | 'autoral' (criada pelo Claude) ; q.fi = fonte detalhada do item.
    Itens sem origem usam a do lote (S.lotes[].origem). Banco fixo = autoral; escritas à mão = você. */
-const ORIG={prova:['Prova real','op','🏛'],professor:['Questão de professor','of','👨‍🏫'],autoral:['Criada pelo Claude','oa','✦'],voce:['Escrita por você','ov','✍'],'':['Origem não informada','on','?']};
-const ORIGD={prova:'aplicada em concurso de verdade',professor:'tirada do material ou da aula de um professor',autoral:'escrita pelo Claude no padrão Cebraspe, a partir do material ou da lei',voce:'você mesmo cadastrou','':'o lote não disse de onde veio'};
+const ORIG={prova:['Prova real','op','🏛'],professor:['Questão de professor','of','👨‍🏫'],autoral:['Criada pelo Claude','oa','✦'],voce:['Escrita por você','ov','✍'],equipe:['Escrita pela equipe','ov','✍'],'':['Origem não informada','on','?']};
+const ORIGD={prova:'aplicada em concurso de verdade',professor:'tirada do material ou da aula de um professor',autoral:'escrita pelo Claude no padrão Cebraspe, a partir do material ou da lei',voce:'você mesmo cadastrou',equipe:'cadastrada por um administrador','':'o lote não disse de onde veio'};
 function origemDe(x){const s=norm(x);if(!s)return '';if(/prova|concurso|cebraspe|cespe|banca|oficial|real/.test(s))return 'prova';
   if(/prof|curso|apostila|material|estrategia|gran|aula/.test(s))return 'professor';if(s==='ia'||/autor|claude|inedit|gerad|criad|propri/.test(s))return 'autoral';return ''}
-function qOrig(q){if(q.origem)return q.origem;if(/^b\d/.test(q.id))return 'autoral';if(/^u\d/.test(q.id))return 'voce';const L=q.lote?S.lotes.find(x=>x.id===q.lote):null;return (L&&L.origem)||''}
+function qOrig(q){if(q.origem)return q.origem;if(/^b\d/.test(q.id))return 'autoral';if(/^u\d/.test(q.id))return 'voce';const L=loteDe(q.lote);return (L&&L.origem)||''}
 function seloOrig(q){const o=qOrig(q),[n,c,ic]=ORIG[o]||ORIG[''];return `<span class="selo ${c}" title="${esc(n+(q.fi?': '+q.fi:''))}">${ic} ${n}</span>`}
 function origemLinha(q){const o=qOrig(q),[n]=ORIG[o]||ORIG[''];return `<div><b>Origem:</b> ${n} <small>(${ORIGD[o]})</small>${q.fi?`<br><b>Fonte do item:</b> ${esc(q.fi)}`:''}</div>`}
-function loteOrig(id,v){const L=S.lotes.find(x=>x.id===id);if(!L)return;L.origem=v;save();render()}
+async function loteOrig(id,v){const L=loteDe(id);if(!L)return;if(BLOT.includes(L)){try{await bancoPede(`api/lotes/${id.slice(1)}/`,'PUT',{origem:v});await bancoBusca()}catch(e){alert('Não mudou: '+erroB(e)+'.')}}else{L.origem=v;save()}render()}
 const notaOf=id=>(S.qn&&S.qn[id]&&S.qn[id].t)||'';
 let notaT=null;
 function notaSalva(id,v,el){S.qn=S.qn||{};if(v.trim())S.qn[id]={t:v,d:today()};else delete S.qn[id];
@@ -1145,7 +1323,7 @@ function qCaderno(){
   if(!pool.length)return h+'<div class="card"><p class="muted">Nenhuma questão com esse filtro.</p></div>';
   h+=`<div class="card">${pool.slice(0,lim).map(q=>{const n=notaOf(q.id);return `<div class="cq"><div class="qhead"><span class="qwhere"><b>${D[q.i].n}</b> · ${esc(D[q.i].t[q.j]||'')}</span><span class="qbadges">${seloOrig(q)}${selo(q.id)}</span></div>
     <div class="qt">${esc(q.q)}</div>${n?`<div class="ntxt">📝 ${esc(n)}</div>`:''}
-    <details><summary>Gabarito, explicação e anotações</summary><div class="ans blank"><div class="gab">Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(q.id,{selo:false})}${ondeEstudar(q)}${fcBtn(q.id)}</div>${notaBox(q.id)}</details></div>`}).join('')}
+    <details><summary>Gabarito, explicação e anotações</summary><div class="ans blank"><div class="gab">Gabarito: <b class="g">${gabTxt(q.g)}</b>${q.tipo?` <span class="tag B">${esc(q.tipo)}</span>`:''}</div><p class="why">${esc(q.why||'')}</p>${histLinha(q.id,{selo:false})}${ondeEstudar(q)}${fcBtn(q.id)}</div>${notaBox(q.id)}${STAFF&&BANCO&&/^[Qb]/.test(q.id)?`<p><button class="ghost sm" onclick="bancoApaga('api/questoes/${esc(q.id)}/','Apagar esta questão do banco? Ela some para todas as pessoas.')">Apagar do banco (todos)</button></p>`:''}</details></div>`}).join('')}
   ${pool.length>lim?`<p style="text-align:center"><button class="alt" onclick="ui.lim=${lim+30};render()">Mostrar mais (${pool.length-lim} restantes)</button></p>`:''}</div>`;
   return h;
 }
@@ -1183,8 +1361,8 @@ function batFim(){
 }
 
 function pQuestoes(){
-  const v=ui.v||'menu';
-  const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['caderno','Caderno'],['stats','Desempenho'],['importar','Importar lote'],['lotes','Meus lotes']].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
+  const v=ui.v==='importar'&&!podeImp()?'menu':ui.v||'menu';
+  const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['caderno','Caderno'],['stats','Desempenho'],...(podeImp()?[['importar','Importar lote']]:[]),['lotes','Lotes']].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
   const body={menu:qMenu,bat:qBat,fim:qFim,caderno:qCaderno,stats:qStats,importar:qImportar,lotes:qLotes}[v]||qMenu;
   return `<h1>Questões CESPE</h1>`+(v==='bat'?'':nav)+body();
 }
@@ -1193,7 +1371,8 @@ function qMenu(){
   const f=ui.f??(S.qcfg&&S.qcfg.f)??'',j=ui.j??'';const pool=filtra(f,j),k=contagem(pool),tot=contagem(allQ());
   const cfg=S.qcfg||{n:20,prova:false};
   const cont=BAT&&!BAT.fim&&BAT.k<BAT.ids.length?`<div class="card cont"><div><b class="serif" style="font-size:17px">Bateria em andamento</b><br><small>Item ${BAT.k+1} de ${BAT.ids.length}${BAT.f!==''&&BAT.f!=null&&D[+BAT.f]?' · '+D[+BAT.f].n:''}</small></div><button onclick="go('questoes',{v:'bat'})">Continuar →</button></div>`:'';
-  return cont+`<div class="grid">${metric('Itens no banco',tot.n,tot.nov+' nunca resolvidos')}${metric('Nota líquida',tot.net,`${tot.c} certos − ${tot.e} errados`)}${metric('Aproveitamento',tot.c+tot.e?pct(tot.c,tot.c+tot.e)+'%':'—','meta: 80% ou mais')}${metric('Revisar hoje',tot.rev,'erros e brancos vencidos')}</div>
+  const semB=MODE!=='local'&&!AM&&!BANCO?`<div class="note" style="margin-bottom:12px">Não consegui carregar o banco completo de questões (${esc(ERRB[BERR]||'erro no servidor')}). Por enquanto aparecem só as que vêm no app. <button class="alt sm" onclick="this.disabled=true;bancoBusca()">Tentar de novo</button></div>`:'';
+  return semB+cont+`<div class="grid">${metric('Itens no banco',tot.n,tot.nov+' nunca resolvidos')}${metric('Nota líquida',tot.net,`${tot.c} certos − ${tot.e} errados`)}${metric('Aproveitamento',tot.c+tot.e?pct(tot.c,tot.c+tot.e)+'%':'—','meta: 80% ou mais')}${metric('Revisar hoje',tot.rev,'erros e brancos vencidos')}</div>
   <div class="card"><h2>Montar bateria</h2>
   <div class="row"><label>Matéria ${subjSelect('bf',f,true,"go('questoes',{f:this.value})")}</label>
   <label class="block">Assunto <select id="bj" style="width:100%" onchange="go('questoes',{f:'${f}',j:this.value})"><option value="">Todos</option>${f===''?'':TORD(+f).map(t=>{const n=filtra(f,t).length;return `<option value="${t}" ${String(j)===String(t)?'selected':''} ${n?'':'disabled'}>${esc(D[f].t[t])} (${n})</option>`}).join('')}</select></label></div>
@@ -1207,8 +1386,8 @@ function qMenu(){
    <button class="alt" onclick="iniciar('todas')">Todas, aleatório</button></div>
   <p class="muted" style="margin-bottom:0">Cada erro anula um acerto. Item que você erra volta para revisão hoje; ao acertar, ele volta em 2, 5, 10, 20 e 40 dias. Deixar em branco não tira ponto, mas também volta para revisão.</p></div>
   ${prioridades()}
-  <div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto PRF 2027 e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
-  <button class="alt" onclick="copiaPedido()">📋 Copiar pedido de lote${f!==''?(j!==''?' deste assunto':' desta matéria'):''}</button> <small id="cpok" class="good"></small></div>`;
+  ${!podeImp()?'':`<div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto PRF 2027 e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
+  <button class="alt" onclick="copiaPedido()">📋 Copiar pedido de lote${f!==''?(j!==''?' deste assunto':' desta matéria'):''}</button> <small id="cpok" class="good"></small></div>`}`;
 }
 function iniciar(modo){const n=+$('bn').value,prova=$('bp').checked;S.qcfg={n,prova,f:$('bf').value};save();montaBateria($('bf').value,$('bj').value,modo,n,prova)}
 function copiaPedido(){
@@ -1292,14 +1471,14 @@ function gab(g){const s=norm(g);if(g===true||s==='c'||s==='certo'||s==='v'||s===
 function lerLotes(txt,seen){
   let x;try{x=JSON.parse(txt.trim().replace(/^```(json)?/,'').replace(/```$/,''))}catch(e){throw 'Não consegui ler o JSON: '+e.message}
   const arr=Array.isArray(x)?(x.length&&(x[0].itens||x[0].questoes)?x:[{itens:x}]):[x];
-  const ja=seen||new Set(allQ().map(q=>norm(q.q))),ex={};S.myq.forEach(q=>ex[norm(q.q)]=q.id);
+  const ja=seen||new Set(allQ().map(q=>norm(q.q))),ex={};(BANCO||[]).concat(S.myq).forEach(q=>ex[norm(q.q)]=q.id);
   return arr.map((L,n)=>{
     const itens=L.itens||L.questoes||[];if(!Array.isArray(itens)||!itens.length)throw `O lote ${n+1} não tem "itens".`;
     const i=achaMateria(L.materia??L.disciplina),j=achaAssunto(i,L.assunto);
     const its=[],upd=[];let dup=0,inval=0;
     itens.forEach(it=>{const q=String(it.q??it.enunciado??it.item??'').trim(),g=gab(it.g??it.gabarito);
       const fi=String(it.fonte_item??it.fonteItem??it.referencia??'').trim(),ori=origemDe(it.origem??L.origem);
-      if(!q||!g){inval++;return}if(ex[norm(q)]&&!upd.some(u=>u.id===ex[norm(q)])){upd.push({id:ex[norm(q)],g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),origem:ori,fi});return}
+      if(!q||!g){inval++;return}if(ex[norm(q)]&&!upd.some(u=>u.id===ex[norm(q)])){upd.push({id:ex[norm(q)],q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),origem:ori,fi});return}
       if(ja.has(norm(q))){dup++;return}ja.add(norm(q));
       its.push({q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),mi:achaMateria(it.materia),as:it.assunto,origem:origemDe(it.origem??L.origem),fi:String(it.fonte_item??it.fonteItem??it.referencia??'').trim()})});
     return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,upd,dup,inval};
@@ -1322,9 +1501,23 @@ function impSoltar(e){e.preventDefault();e.currentTarget.classList.remove('on');
 function impTira(n){impSync();IMP.splice(n,1);if(!IMP.length)IMP=null;render()}
 function impCancela(){IMP=null;IMPERR=[];render()}
 function impTexto(){impSync();try{const ls=lerLotes($('impt').value,impSeen());ls.forEach(L=>L.arq='Texto colado');IMP=(IMP||[]).concat(ls);ui.erro=''}catch(e){ui.erro=String(e)}render()}
-function loteExistente(L,nome){const nn=norm(nome||L.nome||'');let old=nn?S.lotes.find(x=>norm(x.nome)===nn):null;
-  if(!old&&L.upd.length){const q=S.myq.find(x=>x.id===L.upd[0].id);if(q&&q.lote)old=S.lotes.find(x=>x.id===q.lote)}return old||null}
+function loteExistente(L,nome){const nn=norm(nome||L.nome||'');let old=nn?lotes().find(x=>norm(x.nome)===nn):null;
+  if(!old&&L.upd.length){const q=QX()[L.upd[0].id];if(q)old=loteDe(q.lote)}return old||null}
+async function impServidor(){ // administrador: vai para o banco de todos
+  if(!STAFF||ui.lendo)return;impSync();const res=IMPERR.map(x=>({arq:x.arq,st:'erro',txt:x.erro})),falta=[],fila=IMP;let tot=0,atu=0;
+  for(let n=0;n<fila.length;n++){const L=fila[n],arq=L.arq||'Lote '+(n+1),i=L.i??ORD()[0],j=L.j??0,nome=(L.nome||'').trim()||D[i].t[j],old=loteExistente(L,nome);
+    ui.lendo=`Enviando ${n+1} de ${fila.length}: ${arq}`;render();
+    const its=L.its.map(it=>{let ii=i,jj=j;if(it.mi!=null&&it.mi!==i){ii=it.mi;jj=achaAssunto(ii,it.as)??0}else if(it.as){const a=achaAssunto(i,it.as);if(a!=null)jj=a}
+      return {q:it.q,g:it.g,why:it.why,tipo:it.tipo,i:ii,j:jj,ass:String(it.as||L.ass||''),origem:it.origem||L.origem||'',fi:it.fi}}).concat(L.upd.map(u=>({q:u.q,g:u.g,why:u.why,tipo:u.tipo,i,j,origem:u.origem||L.origem||'',fi:u.fi})));
+    if(!its.length){res.push({arq,st:'nada',txt:'Nada novo: todos os itens já estavam no banco.'});continue}
+    const os=new Set(its.map(x=>x.origem));
+    try{const t=await bancoManda({nome,i,j,fonte:L.fonte,origem:os.size===1?[...os][0]:L.origem,itens:its});tot+=t.novos;atu+=t.atualizados;
+      res.push({arq,lote:nome,st:old?'atualizado':'ok',txt:[t.novos?t.novos+' novos':'',t.atualizados?t.atualizados+' atualizados':'',L.dup?L.dup+' repetidos ignorados':''].filter(Boolean).join(', ')})}
+    catch(e){falta.push(L);res.push({arq,lote:nome,st:'erro',txt:'Não subiu: '+erroB(e)+'. Continua em Importar lote para tentar de novo.'})}}
+  ui.lendo='';IMP=falta.length?falta:null;IMPERR=[];await bancoBusca();
+  go('questoes',{v:'lotes',res,msg:`${tot} questões novas${atu?` e ${atu} atualizadas`:''} no banco. Todos já podem ver.`})}
 function impConfirma(){
+  if(MODE==='server')return impServidor();if(MODE==='offline')return alert('Sem contato com o servidor. Tente de novo quando a conexão voltar.');
   let tot=0,atu=0;const res=IMPERR.map(x=>({arq:x.arq,st:'erro',txt:x.erro}));
   IMP.forEach((L,n)=>{const i=+$('ii'+n).value,j=+$('ij'+n).value;if(!L.its.length&&!L.upd.length){res.push({arq:L.arq||'Lote '+(n+1),st:'nada',txt:'Nada novo: todos os itens já estavam no banco.'});return}
     const atu0=atu;
@@ -1340,7 +1533,7 @@ function impConfirma(){
   IMP=null;IMPERR=[];save();go('questoes',{v:'lotes',res,msg:`${res.filter(r=>r.st!=='erro').length} de ${res.length} arquivo(s) importados: ${tot} itens novos${atu?` e ${atu} atualizados (acertos, erros e anotações mantidos)`:''}. Bons estudos!`});
 }
 function qImportar(){
-  let h=`<div class="card"><h2>Importar lote de questões</h2><p>Escolha um ou vários arquivos <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Os arquivos são lidos um por vez. Itens repetidos são ignorados; reimportar um lote com o mesmo nome atualiza sem perder acertos e anotações.</p>
+  let h=`<div class="card"><h2>Importar lote de questões</h2>${MODE==='local'?'':'<div class="note" style="margin-bottom:10px">O que você importar aqui aparece para <b>todas as pessoas</b>. Só administradores veem esta tela.</div>'}<p>Escolha um ou vários arquivos <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Os arquivos são lidos um por vez. Itens repetidos são ignorados; reimportar um lote com o mesmo nome atualiza sem perder acertos e anotações.</p>
   <div class="drop" onclick="$('impf').click()" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="impSoltar(event)">📂 <b>Solte aqui os arquivos .json</b> ou toque para escolher<br><small class="muted">Pode escolher vários de uma vez${IMP?'; os novos entram junto com os da lista abaixo':''}</small>
   <input id="impf" type="file" accept=".json,application/json,text/plain" multiple onchange="impArquivo(this)" onclick="event.stopPropagation()" style="display:none"></div>
   ${ui.lendo?`<div class="note">${esc(ui.lendo)}</div>`:''}
@@ -1375,20 +1568,27 @@ function qImportar(){
   <textarea id="nqq" placeholder="Enunciado do item"></textarea><textarea id="nqw" placeholder="Justificativa (opcional)" style="min-height:50px;margin-top:6px"></textarea><p><button onclick="addQ()">Salvar questão</button></p></details></div>`;
   return h;
 }
-function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enunciado.');S.myq.push({id:'u'+Date.now(),i:+$('nqi').value,j:+$('nqj').value,q,g:$('nqg').value,why:$('nqw').value.trim(),tipo:$('nqt')?$('nqt').value:''});save();go('questoes',{v:'lotes',msg:'Questão salva.'})}
+async function addQ(){const q=$('nqq').value.trim();if(!q)return alert('Escreva o enunciado.');
+  if(MODE!=='local'){if(allQ().some(x=>norm(x.q)===norm(q)))return alert('Esta questão já está no banco.');
+    try{await bancoManda({nome:'Questões avulsas',i:+$('nqi').value,j:+$('nqj').value,itens:[{q,g:$('nqg').value,why:$('nqw').value.trim(),tipo:$('nqt').value,i:+$('nqi').value,j:+$('nqj').value,origem:'equipe'}]})}catch(e){return alert('Não salvou: '+erroB(e)+'.')}
+    await bancoBusca();return go('questoes',{v:'lotes',msg:'Questão salva no banco. Todos já podem ver.'})}
+  S.myq.push({id:'u'+Date.now(),i:+$('nqi').value,j:+$('nqj').value,q,g:$('nqg').value,why:$('nqw').value.trim(),tipo:$('nqt')?$('nqt').value:''});save();go('questoes',{v:'lotes',msg:'Questão salva.'})}
 
 function qLotes(){
+  const PL={},jid=id=>typeof id==='number'?id:`'${id}'`;allQ().forEach(q=>{if(q.lote)(PL[q.lote]=PL[q.lote]||[]).push(q)});
   const soltas=S.myq.filter(q=>!q.lote);
   const linha=(nome,sub,pool,acts)=>{const k=contagem(pool);return `<tr><td><b>${esc(nome)}</b><br><small>${sub}</small></td><td>${k.n}</td><td>${k.resp}</td><td><b>${k.net}</b></td><td>${k.rev||''}</td><td>${acts}</td></tr>`};
   const RS={ok:['good','✓ importado'],atualizado:['mid','↻ atualizado'],nada:['muted','– sem novidade'],erro:['poor','✗ erro']};
-  return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}${ui.res&&ui.res.length>1||ui.res&&ui.res.some(r=>r.st==='erro')?`<div class="card scroll"><h2>Resumo da importação</h2><table><tr><th>Arquivo</th><th>Situação</th><th>Detalhe</th></tr>${ui.res.map(r=>`<tr><td>${esc(r.arq)}${r.lote?`<br><small class="muted">${esc(r.lote)}</small>`:''}</td><td class="${RS[r.st][0]}">${RS[r.st][1]}</td><td><small>${esc(r.txt)}</small></td></tr>`).join('')}</table></div>`:''}<div class="card scroll"><h2>Lotes importados</h2>${S.lotes.length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
-  ${S.lotes.slice().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,S.myq.filter(q=>q.lote===L.id),`<select onchange="loteOrig(${L.id},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:(S.myq.some(q=>q.lote===L.id&&q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select> <button class="alt" onclick="loteBat(${L.id})">Resolver</button> <button class="ghost" onclick="delLote(${L.id})">excluir</button>`)).join('')}
+  return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}${ui.res&&ui.res.length>1||ui.res&&ui.res.some(r=>r.st==='erro')?`<div class="card scroll"><h2>Resumo da importação</h2><table><tr><th>Arquivo</th><th>Situação</th><th>Detalhe</th></tr>${ui.res.map(r=>`<tr><td>${esc(r.arq)}${r.lote?`<br><small class="muted">${esc(r.lote)}</small>`:''}</td><td class="${RS[r.st][0]}">${RS[r.st][1]}</td><td><small>${esc(r.txt)}</small></td></tr>`).join('')}</table></div>`:''}${BANCO?`<div class="note" style="margin-bottom:12px"><b>${BANCO.length.toLocaleString("pt-BR")} questões no banco</b>, as mesmas para todas as pessoas. ${STAFF?'Você é administrador: o que importar ou excluir aqui vale para todos.':'Só administradores adicionam questões.'} Seus acertos, erros e anotações são só seus.</div>`:''}
+  ${S.myq.length&&BANCO?`<div class="card"><h2>Só na sua conta</h2><p>${S.myq.length} questões que você tinha importado não estão no banco de todos. Só você as vê.</p>${STAFF&&MODE==='server'?'<button onclick="bancoSobeMinhas(this)">Enviar para o banco de todos</button>':''}</div>`:''}<div class="card scroll"><h2>Lotes de questões</h2>${lotes().length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
+  ${lotes().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,PL[L.id]||[],`${BLOT.includes(L)&&!STAFF?'':`<select onchange="loteOrig(${jid(L.id)},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:((PL[L.id]||[]).some(q=>q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select>`} <button class="alt" onclick="loteBat(${jid(L.id)})">Resolver</button>${BLOT.includes(L)&&!STAFF?'':` <button class="ghost" onclick="delLote(${jid(L.id)})">excluir</button>`}`)).join('')}
   ${soltas.length?linha('Questões escritas à mão','várias matérias',soltas,`<details><summary>ver</summary>${soltas.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`):''}
-  </table>`:'<p class="muted">Nenhum lote ainda. Peça um ao Claude e importe em Importar lote.</p>'}</div>
-  <div class="note">Os ${QB.length} itens que já vêm no app ficam sempre disponíveis em Resolver.</div>`;
+  </table>`:'<p class="muted">Nenhum lote ainda.</p>'}</div>
+  ${BANCO?'':`<div class="note">Os ${QB.length} itens que já vêm no app ficam sempre disponíveis em Resolver.</div>`}`;
 }
-function loteBat(id){const ids=embaralha(S.myq.filter(q=>q.lote===id).map(q=>q.id));const L=S.lotes.find(x=>x.id===id);BAT={ids,k:0,res:{},f:String(L.i),j:'',modo:'lote',prova:!!(S.qcfg&&S.qcfg.prova),shown:false};go('questoes',{v:'bat'})}
-function delLote(id){const L=S.lotes.find(x=>x.id===id);if(!confirm(`Excluir o lote "${L.nome}" e as respostas dele?`))return;S.myq.filter(q=>q.lote===id).forEach(q=>delete S.qa[q.id]);S.myq=S.myq.filter(q=>q.lote!==id);S.lotes=S.lotes.filter(x=>x.id!==id);save();render()}
+function loteBat(id){const ids=embaralha(allQ().filter(q=>q.lote===id).map(q=>q.id));if(!ids.length)return;const L=loteDe(id);BAT={ids,k:0,res:{},f:String(L.i),j:'',modo:'lote',prova:!!(S.qcfg&&S.qcfg.prova),shown:false};go('questoes',{v:'bat'})}
+function delLote(id){const B=BLOT.find(x=>x.id===id);if(B)return bancoApaga(`api/lotes/${id.slice(1)}/`,`Excluir o lote "${B.nome}" do banco? As questões somem para TODAS as pessoas. (Se importar de novo depois, os acertos de cada um voltam.)`,{v:'lotes',msg:'Lote excluído do banco.'});
+  const L=S.lotes.find(x=>x.id===id);if(!confirm(`Excluir o lote "${L.nome}" e as respostas dele?`))return;S.myq.filter(q=>q.lote===id).forEach(q=>delete S.qa[q.id]);S.myq=S.myq.filter(q=>q.lote!==id);S.lotes=S.lotes.filter(x=>x.id!==id);save();render()}
 
 function pSimulados(){
   const list=S.sims.slice().reverse();
@@ -1598,11 +1798,14 @@ function pAjustes(){
   return `<h1>Ajustes e backup</h1><div class="card"><h2>Prova</h2><div class="row"><label>Data da prova <input type="date" value="${esc(S.cfg.exam)}" onchange="S.cfg.exam=this.value;save()"></label><label>Meta semanal (horas) <input type="number" min="1" max="80" value="${S.cfg.metaH}" onchange="S.cfg.metaH=Math.max(1,+this.value||15);save()"></label><label>Meta diária (minutos) <input type="number" min="10" max="900" step="10" value="${metaD()}" onchange="S.cfg.metaD=Math.max(10,+this.value||120);save()"></label></div><p class="muted">Deixe a data em branco enquanto o edital não sai. A previsão divulgada em novembro de 2026 é de autorização do concurso em janeiro de 2027.</p></div>
   <div class="card scroll"><h2>Itens por matéria na prova</h2><p class="muted">Usado para priorizar e calcular a perda de pontos. Os valores por matéria são estimativas dentro dos totais da prova de 2021 (Bloco I 55, Bloco II 30, Bloco III 35). Atualize quando sair o edital.</p><table>${D.map((d,i)=>`<tr><td>${d.n}</td><td>Bloco ${BLOCO[i]}</td><td><input type="number" min="0" value="${W(i)}" onchange="S.cfg.w[${i}]=Math.max(0,+this.value||0);save()"></td></tr>`).join('')}</table></div>
   ${STAFF&&MODE==='server'?`<div class="card"><h2>Usuários</h2><p>Cadastre outras pessoas. Cada uma entra com o próprio login e tem os próprios dados.</p><a href="usuarios/"><button>Gerenciar usuários</button></a></div>`:''}
-  <div class="card"><h2>Backup</h2><p>${MODE==='local'?'Aberto como arquivo: os dados ficam só neste navegador. Exporte um backup de vez em quando.':'Seus dados ficam salvos no servidor, na sua conta, e você pode entrar de qualquer aparelho. O backup é uma cópia extra.'}</p><div class="row"><button onclick="backup()">Exportar backup</button><label>Importar backup <input type="file" accept=".json" onchange="restore(this)"></label></div>
-  <p style="margin-top:18px"><button class="danger" onclick="if(confirm('Apagar todo o seu progresso? Isso não tem volta.')){S=blank();save();render()}">Zerar progresso</button></p></div>`;
+  <div class="card"><h2>Backup</h2><p>${MODE==='local'?'Aberto como arquivo: os dados ficam só neste navegador. Exporte um backup de vez em quando.':'Seus dados ficam salvos no servidor, na sua conta, e você pode entrar de qualquer aparelho. O backup é uma cópia extra.'}</p><div class="row"><button onclick="backup()">Exportar backup</button><label>Juntar um backup ao que já está aqui <input type="file" accept=".json" onchange="restore(this,true)"></label></div>
+  <details style="margin-top:8px"><summary class="muted">Substituir tudo por um backup</summary><p class="muted">Troca o progresso atual pelo do arquivo. Para recuperar registros sem perder nada, use "Juntar".</p><input type="file" accept=".json" onchange="restore(this)"></details>
+  <p style="margin-top:18px"><button class="danger" onclick="if(confirm('Apagar todo o seu progresso? Isso não tem volta.')){S=blank();ZERAR=true;save();render()}">Zerar progresso</button></p></div>`;
 }
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='prf-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function restore(el){try{const x=JSON.parse(await el.files[0].text());if(!x.cfg||!x.topics||!Array.isArray(x.logs)||!Array.isArray(x.sims))throw 0;if(confirm('Substituir o progresso atual pelo backup?')){S=Object.assign(blank(),x);save();render()}}catch(e){alert('Arquivo de backup inválido.')}}
+async function restore(el,junto){let x;try{x=JSON.parse(await el.files[0].text());if(!x.cfg||!x.topics||!Array.isArray(x.logs)||!Array.isArray(x.sims))throw 0}catch(e){return alert('Arquivo de backup inválido.')}
+  el.value='';if(junto){const n=resumoEstado(S);junta(x);save();render();alert('Backup juntado.\n\nAntes: '+n+'\nAgora: '+resumoEstado(S));return}
+  if(confirm('Substituir o progresso atual pelo backup?')){S=Object.assign(blank(),x);bancoLiga();save();render()}}
 
 const TEMAS=['auto','claro','escuro'],TEMAI={auto:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',claro:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',escuro:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'},TEMAN={auto:'Tema automático',claro:'Tema claro',escuro:'Tema escuro'};
 let TEMA=(()=>{try{return localStorage.getItem('prf-tema')||'auto'}catch(e){return 'auto'}})();
@@ -1708,7 +1911,7 @@ const amRestam=()=>AM?Math.max(0,AM.limite-(AM.usadas||0)):Infinity;
 function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
 function amSemeia(){const L=AM&&AM.lote;if(!L||!L.itens||S.lotes.some(x=>x.am))return;
   const ja=new Set(allQ().map(q=>norm(q.q))),id=Date.now();let n=0;
-  L.itens.forEach((it,k)=>{if(ja.has(norm(it.q)))return;S.myq.push({id:'AM-'+k,i:L.materia,j:L.assunto,q:it.q,g:it.g,why:it.why||'',tipo:it.tipo||'',fonte:L.fonte||'',lote:id,ass:'',origem:it.origem||'autoral',fi:it.fi||''});n++});
+  L.itens.forEach((it,k)=>{if(ja.has(norm(it.q)))return;S.myq.push({id:it.id||'AM-'+k,i:L.materia,j:L.assunto,q:it.q,g:it.g,why:it.why||'',tipo:it.tipo||'',fonte:L.fonte||'',lote:id,ass:'',origem:it.origem||'autoral',fi:it.fi||''});n++});
   S.lotes.push({id,nome:L.nome||'Amostra grátis',i:L.materia,j:L.assunto,fonte:L.fonte||'',d:today(),n,origem:'autoral',am:1});save()}
 const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno, desempenho e lotes'};
 function amBloqueio(motivo){const lim=motivo==='limite';
