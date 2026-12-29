@@ -1,4 +1,4 @@
-"""Mantém quem se cadastrou sozinho dentro do PRF.
+"""Mantém quem é só do PRF (cadastro aberto ou criado em /prf/usuarios/) dentro do PRF.
 
 Os usuários do PRF são os mesmos do resto do projeto Django. Com PRF_CADASTRO_ABERTO=1 qualquer pessoa cria conta, e
 telas de outros apps que só pedem login se abririam para ela. Com este middleware ligado, quem está no grupo
@@ -12,6 +12,13 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 GRUPO = "PRF assinantes"
+
+
+def entrar_no_grupo(user):
+    """Marca a conta como sendo só do Pró PRF (cadastro aberto e pessoas criadas em /prf/usuarios/)."""
+    from django.contrib.auth.models import Group
+
+    user.groups.add(Group.objects.get_or_create(name=GRUPO)[0])
 
 
 class SomentePRF:

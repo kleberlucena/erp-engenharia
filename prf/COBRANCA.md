@@ -10,7 +10,7 @@ Desde a versão 22 o pagamento é **só por Pix, direto na sua chave** (por exem
    - **Caiu, liberar 30 dias**: o acesso é liberado na hora. Renovar antes de vencer soma os dias.
    - **Não caiu**: a pessoa vê "não localizado" e pode avisar de novo.
 - O site não avisa por e-mail nem por celular: é preciso abrir o app para ver os avisos.
-- Reembolso: devolva o Pix pelo app do banco e use **Encerrar** em `/prf/usuarios/`. Encerrar corta todo o acesso da pessoa. Se ela ainda tinha dias de um pagamento anterior, devolva esses dias com **+ dias**.
+- Reembolso: devolva o Pix pelo app do banco e use **Gerenciar > Encerrar acesso** em `/prf/usuarios/`. Encerrar corta todo o acesso da pessoa. Se ela ainda tinha dias de um pagamento anterior, devolva esses dias com **+ dias**.
 - Venceu: a pessoa volta para o plano grátis e os dados de estudo continuam guardados. Faltando 5 dias ou menos, aparece "Renovar" no app.
 - Administradores (staff) sempre têm acesso. Tudo fica registrado em Admin > Pagamentos.
 - Enquanto `PRF_COBRANCA_ATIVA` não for `1`, ninguém é cobrado e os usuários logados usam o app livremente.

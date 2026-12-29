@@ -18,7 +18,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from . import banco, cobranca
+from . import banco, cobranca, seguranca
 from .models import Assinatura, Estado, Lote, Midia, Pagamento, Questao
 
 User = get_user_model()
@@ -408,6 +408,7 @@ class CobrancaTestes(TestCase):
 
     # ---- admin e cadastro
     def test_admin_libera_e_encerra_manual(self):
+        Estado.objects.create(user=self.u)
         self.client.force_login(self.admin)
         self.client.post(reverse("prf:usuarios"), {"acao": "liberar", "id": self.u.pk, "dias": "7"})
         self.assertTrue(cobranca.tem_acesso(self.u))
@@ -734,6 +735,102 @@ class BancoTestes(TestCase):
         x = Questao.objects.get(q="Item escrito à mão pelo chefe.")
         self.assertEqual((x.origem, x.lote.nome, x.chave), ("equipe", banco.AVULSAS, banco.chave(x.q)))
         self.assertEqual(banco.juntar_de_estado(Questao, Lote, None), 0)
+
+
+@override_settings(**{**CONF, "PRF_MP_ATIVO": "0", "PRF_PIX_CHAVE": CHAVE})
+class UsuariosTestes(TestCase):
+    """Tela de usuários (v27): só pessoas do Pró PRF, conferido no servidor."""
+
+    def setUp(self):
+        self.dono = User.objects.create_superuser("kleber", "k@exemplo.test", "Senha-forte-123")
+        self.chefe = User.objects.create_user("chefe", password="Senha-forte-123", is_staff=True)
+        self.fora = User.objects.create_user("loja-dois", "loja@exemplo.test", "Senha-forte-123")
+        self.fora_staff = User.objects.create_user("gerente-loja", password="Senha-forte-123", is_staff=True)
+        self.url = reverse("prf:usuarios")
+        self.client.force_login(self.dono)
+
+    def nomes(self):
+        return {u.username for u in self.client.get(self.url).context["lista"]}
+
+    def filtros(self):
+        return {f: n for f, _, n in self.client.get(self.url).context["filtros"]}
+
+    def pessoa(self, nome, dias=None):
+        u = User.objects.create_user(nome, password="Senha-forte-123")
+        Estado.objects.create(user=u)
+        if dias is not None:
+            Assinatura.objects.create(user=u, valido_ate=timezone.now() + datetime.timedelta(days=dias))
+        return u
+
+    def test_lista_so_quem_e_do_prf(self):
+        self.assertEqual(self.nomes(), {"kleber"})  # quem está logado sempre se vê
+        seguranca.entrar_no_grupo(User.objects.create_user("no-grupo"))
+        Estado.objects.create(user=self.chefe)
+        cobranca.amostra_registrar(User.objects.create_user("usou-gratis"), "b1")
+        cobranca.pix_avisar(User.objects.create_user("avisou-pix"))
+        self.assertEqual(self.nomes(), {"kleber", "no-grupo", "chefe", "usou-gratis", "avisou-pix"})
+        self.assertNotContains(self.client.get(self.url), "loja")
+
+    def test_conta_de_outro_sistema_nao_muda_nem_mandando_o_numero_dela(self):
+        for alvo in (self.fora, self.fora_staff):
+            for acao in ("senha", "liberar", "encerrar", "ativo"):
+                r = self.client.post(self.url, {"acao": acao, "id": alvo.pk, "senha": "Outra-senha-456", "dias": "5"})
+                self.assertEqual(r.status_code, 404, acao)
+            alvo.refresh_from_db()
+            self.assertTrue(alvo.is_active and alvo.check_password("Senha-forte-123"))
+        self.assertFalse(Assinatura.objects.exists() or Pagamento.objects.exists())
+        for ruim in ("", "x", "999999"):
+            self.assertEqual(self.client.post(self.url, {"acao": "ativo", "id": ruim}).status_code, 404)
+
+    def test_acoes_valem_para_quem_e_do_prf(self):
+        ana = self.pessoa("ana")
+        self.client.post(self.url, {"acao": "senha", "id": ana.pk, "senha": "Outra-senha-456"})
+        self.client.post(self.url, {"acao": "ativo", "id": ana.pk})
+        ana.refresh_from_db()
+        self.assertTrue(ana.check_password("Outra-senha-456"))
+        self.assertFalse(ana.is_active)
+        self.assertIn("ana", self.nomes())  # desativada continua na lista, para poder reativar
+
+    def test_criar_pela_tela_entra_no_grupo_e_na_lista(self):
+        self.client.post(self.url, {"acao": "criar", "nome": "Maria", "usuario": "maria", "senha": "Senha-forte-123"})
+        self.assertTrue(User.objects.get(username="maria").groups.filter(name=seguranca.GRUPO).exists())
+        self.assertIn("maria", self.nomes())
+        r = self.client.post(self.url, {"acao": "criar", "usuario": "loja-dois", "senha": "Senha-forte-123"}, follow=True)
+        self.assertContains(r, "outro sistema do site")
+
+    def test_incluir_conta_que_ja_existia_sem_prender_no_prf(self):
+        self.client.post(self.url, {"acao": "incluir", "usuario": "LOJA@exemplo.test"})
+        self.assertIn("loja-dois", self.nomes())
+        self.assertFalse(self.fora.groups.exists())
+        self.assertFalse(cobranca.tem_acesso(self.fora))
+        self.assertContains(self.client.post(self.url, {"acao": "incluir", "usuario": "ninguem"}, follow=True), "Não achei")
+        self.client.force_login(self.chefe)  # administrador comum não puxa conta de outro sistema
+        self.client.post(self.url, {"acao": "incluir", "usuario": "gerente-loja"})
+        self.assertNotIn("gerente-loja", self.nomes())
+
+    def test_administrador_comum_nao_mexe_no_principal(self):
+        Estado.objects.create(user=self.dono)
+        self.client.force_login(self.chefe)
+        for acao in ("senha", "ativo"):
+            self.client.post(self.url, {"acao": acao, "id": self.dono.pk, "senha": "Outra-senha-456"})
+        self.dono.refresh_from_db()
+        self.assertTrue(self.dono.is_active and self.dono.check_password("Senha-forte-123"))
+
+    def test_resumo_e_filtros(self):
+        self.pessoa("paga", 10)
+        self.pessoa("venceu", -3)
+        cobranca.pix_avisar(self.pessoa("gratis"))
+        self.assertEqual(self.filtros(), {"todos": 4, "pagante": 1, "gratis": 1, "pix": 1, "vencido": 1})
+        r = self.client.get(self.url)
+        self.assertEqual(r.context["lista"][0].username, "gratis")  # quem espera aprovação vem primeiro
+        self.assertContains(r, "(10 dias)")
+        with override_settings(PRF_COBRANCA_ATIVA="0"):
+            self.assertEqual(self.filtros(), {"todos": 4})
+
+    def test_volta_para_a_mesma_busca(self):
+        ana = self.pessoa("ana")
+        r = self.client.post(self.url + "?q=ana+b&f=gratis&next=//x", {"acao": "liberar", "id": ana.pk, "dias": "3"})
+        self.assertEqual(r["Location"], self.url + "?q=ana+b&f=gratis")
 
 
 class NomeEAvisoTestes(TestCase):

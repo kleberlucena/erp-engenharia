@@ -6,7 +6,7 @@ import re
 import time
 import zlib
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlencode
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
@@ -15,7 +15,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,7 +27,8 @@ from django.utils import timezone
 from django.utils.safestring import mark_safe
 
 from . import banco, cobranca
-from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao
+from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao, UsoAmostra
+from .seguranca import GRUPO, entrar_no_grupo
 
 APP_DIR = Path(__file__).resolve().parent / "app"
 LOGIN_URL = reverse_lazy("prf:entrar")
@@ -302,6 +303,45 @@ def estado(request):
     })
 
 
+def pessoas_prf():
+    """Só quem é do Pró PRF. As contas são as mesmas do resto do projeto Django, então as dos outros sistemas ficam de
+    fora. É do PRF quem está no grupo "PRF assinantes" ou já tem algo aqui: abriu o app, usou o plano grátis, pagou ou
+    teve dias liberados. Vale também para administradores."""
+    def tem(modelo):
+        return Exists(modelo.objects.filter(user=OuterRef("pk")))
+
+    no_grupo = Exists(User.groups.through.objects.filter(user_id=OuterRef("pk"), group__name=GRUPO))
+    return User.objects.filter(no_grupo | tem(Estado) | tem(Assinatura) | tem(Pagamento) | tem(UsoAmostra))
+
+
+def _lista_pessoas(eu):
+    """Pessoas do PRF com a situação de cada uma, e quantas há em cada filtro."""
+    ultimo = Estado.objects.filter(user=OuterRef("pk")).values("atualizado")[:1]  # sem carregar os dados de estudo
+    pix = {p.user_id for p in cobranca.pix_pendentes()} if cobranca.ativa() else set()
+    lista = list(User.objects.filter(Q(pk__in=pessoas_prf().values("pk")) | Q(pk=eu.pk))
+                 .select_related("prf_assinatura").annotate(ultimo_uso=Subquery(ultimo)))
+    agora = timezone.now()
+    conta = {"todos": len(lista), "pagante": 0, "gratis": 0, "pix": 0, "vencido": 0}
+    for u in lista:
+        a = getattr(u, "prf_assinatura", None)
+        u.vence = a.valido_ate if a else None
+        u.pix = u.pk in pix
+        if u.is_staff or u.is_superuser:
+            u.situacao = "admin"
+        elif u.vence and u.vence > agora:
+            u.situacao = "pagante"
+            u.faltam = int(-(-(u.vence - agora).total_seconds() // 86400))
+        else:
+            u.situacao = "vencido" if u.vence else "gratis"
+        if u.situacao in conta:
+            conta[u.situacao] += 1
+        conta["pix"] += u.pix
+        u.busca = f"{u.first_name} {u.last_name} {u.username} {u.email}"
+        u.protegida = u.is_superuser and not eu.is_superuser
+    lista.sort(key=lambda u: (not u.pix, not u.is_active, (u.first_name or u.username).lower(), u.username))
+    return lista, conta
+
+
 @login_required(login_url=LOGIN_URL)
 def usuarios(request):
     if not request.user.is_staff:
@@ -314,7 +354,11 @@ def usuarios(request):
             if not nome_usuario:
                 messages.error(request, "Informe o nome de usuário.")
             elif User.objects.filter(username__iexact=nome_usuario).exists():
-                messages.error(request, f"O usuário {nome_usuario} já existe.")
+                if pessoas_prf().filter(username__iexact=nome_usuario).exists():
+                    messages.error(request, f"O usuário {nome_usuario} já existe.")
+                else:
+                    messages.error(request, f"O usuário {nome_usuario} já existe em outro sistema do site. "
+                                            "Escolha outro nome ou use \"Falta alguém na lista?\".")
             else:
                 novo = User(username=nome_usuario, first_name=request.POST.get("nome", "").strip(),
                             is_staff=bool(request.POST.get("admin")))
@@ -325,7 +369,21 @@ def usuarios(request):
                 else:
                     novo.set_password(senha)
                     novo.save()
+                    entrar_no_grupo(novo)
                     messages.success(request, f"Usuário {nome_usuario} criado.")
+        elif acao == "incluir":
+            # Conta que já existia no site e nunca abriu o Pró PRF. Não entra no grupo, porque o middleware SomentePRF
+            # tiraria dela os outros sistemas: um registro de acesso sem data já basta para aparecer na lista.
+            nome_usuario = request.POST.get("usuario", "").strip()
+            achados = list(User.objects.filter(Q(username__iexact=nome_usuario) | Q(email__iexact=nome_usuario))[:2]
+                           ) if nome_usuario else []
+            if not request.user.is_superuser:
+                messages.error(request, "Só o administrador principal do site inclui contas de outros sistemas.")
+            elif len(achados) != 1:
+                messages.error(request, "Não achei uma conta única com esse usuário ou e-mail. Confira como foi escrito.")
+            else:
+                Assinatura.objects.get_or_create(user=achados[0])
+                messages.success(request, f"{achados[0].username} agora aparece na lista.")
         elif acao == "plano":
             novo, dias = cobranca.ler_preco(request.POST.get("preco")), request.POST.get("dias", "").strip()
             if novo is None:
@@ -346,42 +404,49 @@ def usuarios(request):
             else:
                 messages.success(request, f"Pix de {p.user.username} marcado como não localizado.")
         else:
-            alvo = get_object_or_404(User, pk=request.POST.get("id"))
-            if acao == "senha":
+            pk = request.POST.get("id", "")
+            # só mexe em quem é do PRF: contas dos outros sistemas dão 404 mesmo que alguém mande o número delas
+            alvo = get_object_or_404(User.objects.filter(Q(pk__in=pessoas_prf().values("pk")) | Q(pk=request.user.pk)),
+                                     pk=pk if pk.isdecimal() else 0)
+            if acao in {"senha", "ativo"} and alvo.is_superuser and not request.user.is_superuser:
+                messages.error(request, "Só o administrador principal do site muda essa conta.")
+            elif acao == "senha":
                 senha = request.POST.get("senha", "")
                 try:
                     validate_password(senha, alvo)
                 except ValidationError as e:
-                    messages.error(request, "Senha não alterada: " + " ".join(e.messages), extra_tags=str(alvo.pk))
+                    messages.error(request, "Senha não alterada: " + " ".join(e.messages))
                 else:
                     alvo.set_password(senha)
                     alvo.save()
-                    messages.success(request, f"Senha de {alvo.username} alterada.", extra_tags=str(alvo.pk))
+                    messages.success(request, f"Senha de {alvo.username} alterada.")
             elif acao == "liberar":
                 try:
                     dias = max(1, min(3650, int(request.POST.get("dias") or cobranca.dias_plano())))
                 except ValueError:
                     dias = cobranca.dias_plano()
                 cobranca.liberar_manual(alvo, dias, request.user, request.POST.get("motivo", "").strip()[:200])
-                messages.success(request, f"{alvo.username}: +{dias} dias de acesso.", extra_tags=str(alvo.pk))
+                messages.success(request, f"{alvo.username}: +{dias} dias de acesso.")
             elif acao == "encerrar":
                 cobranca.liberar_manual(alvo, 0, request.user)
-                messages.success(request, f"Acesso de {alvo.username} encerrado.", extra_tags=str(alvo.pk))
+                messages.success(request, f"Acesso de {alvo.username} encerrado.")
             elif acao == "ativo" and alvo != request.user:
                 alvo.is_active = not alvo.is_active
                 alvo.save()
-                messages.success(request, f"{alvo.username} {'reativado' if alvo.is_active else 'desativado'}.",
-                                 extra_tags=str(alvo.pk))
-            # volta para a linha da pessoa, onde o aviso aparece
-            return redirect(f"{reverse('prf:usuarios')}#u{alvo.pk}")
-        return redirect("prf:usuarios")
-    lista = User.objects.order_by("username").select_related("prf_estado", "prf_assinatura")
-    return render(request, "prf/usuarios.html", {"lista": lista, "cobranca": cobranca.ativa(),
-                                                  "agora": timezone.now(), "dias_plano": cobranca.dias_plano(),
-                                                  "preco": f"{cobranca.preco():.2f}".replace(".", ","),
-                                                  "plano": cobranca.plano_salvo(), "dias_max": cobranca.DIAS_MAX,
-                                                  "gratis": cobranca.ativa() and cobranca.amostra_limite() > 0,
-                                                  "pix": cobranca.pix_pendentes() if cobranca.ativa() else []})
+                messages.success(request, f"{alvo.username} {'reativado' if alvo.is_active else 'desativado'}.")
+        filtro = {k: v for k in ("q", "f") if (v := request.GET.get(k, "")[:100])}  # volta para a mesma busca
+        return redirect(reverse("prf:usuarios") + (f"?{urlencode(filtro)}" if filtro else ""))
+    lista, conta = _lista_pessoas(request.user)
+    gratis = cobranca.ativa() and cobranca.amostra_limite() > 0
+    filtros = [("todos", "Todos", conta["todos"])]
+    if cobranca.ativa():
+        filtros += [("pagante", "Pagantes", conta["pagante"]), ("gratis", "Grátis" if gratis else "Sem plano", conta["gratis"]),
+                    ("pix", "Aguardando Pix", conta["pix"]), ("vencido", "Vencidos", conta["vencido"])]
+    return render(request, "prf/usuarios.html", {
+        "lista": lista, "filtros": filtros, "cobranca": cobranca.ativa(), "gratis": gratis,
+        "dias_plano": cobranca.dias_plano(), "preco": f"{cobranca.preco():.2f}".replace(".", ","),
+        "plano": cobranca.plano_salvo(), "dias_max": cobranca.DIAS_MAX,
+        "pix": cobranca.pix_pendentes() if cobranca.ativa() else []})
 
 
 # ===================== Banco de questões (v21) =====================
@@ -818,7 +883,6 @@ def cadastro(request):
     """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois cai no app, no plano grátis.
     Vai para Planos se escolheu assinar (?assinar=1) ou se o plano grátis estiver desligado."""
     from django.contrib.auth import login
-    from django.contrib.auth.models import Group
 
     if not cobranca.cadastro_aberto():
         raise Http404
@@ -849,8 +913,7 @@ def cadastro(request):
         if not erros:
             novo.set_password(senha)
             novo.save()
-            grupo, _ = Group.objects.get_or_create(name="PRF assinantes")
-            novo.groups.add(grupo)
+            entrar_no_grupo(novo)
             login(request, novo, backend="django.contrib.auth.backends.ModelBackend")
             return redirect("prf:app" if cobranca.em_amostra(novo) and not assinar else "prf:planos")
     return render(request, "prf/cadastro.html", {
