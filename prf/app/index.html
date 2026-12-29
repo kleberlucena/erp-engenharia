@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PRF 2027 | Central de estudos</title>
+<title>Pró PRF | Central de estudos</title>
 <meta name="theme-color" content="#fbf8f1">
 <script>try{var t=localStorage.getItem('prf-tema');if(t&&t!=='auto')document.documentElement.dataset.tema=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="PRF 2027">
+<meta name="apple-mobile-web-app-title" content="Pró PRF">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -79,7 +79,8 @@ input[type=number]{width:90px}
 .note{background:color-mix(in srgb,var(--gold) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:12px;padding:10px 14px;font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 svg text{font:12px system-ui;fill:var(--muted)}
-main{max-width:1100px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 28px}
+.aviso{max-width:1100px;margin:0 auto;padding:14px 16px calc(64px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;line-height:1.45;text-align:center}
 .topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--top) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 .topbar .back{background:transparent;color:var(--accent);font-size:15px;padding:8px 10px;border-radius:10px}
 .topbar .back:hover{background:var(--accent-soft)}
@@ -307,6 +308,7 @@ label.block select{display:block;margin-top:4px}
 <body>
 <header class="topbar" id="top"></header>
 <main id="main"></main>
+<footer class="aviso">Plataforma independente de estudos. Não tem vínculo com a Polícia Rodoviária Federal nem com o Cebraspe.</footer>
 <div id="umenu"></div>
 <div id="tmr" title="Tempo ativo contado automaticamente. Toque para recolher." onclick="this.classList.toggle('min')"></div>
 <script>
@@ -737,10 +739,10 @@ const ico=(n,c='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const BLOG_CATS=['Edital','Concurso','Estratégia','Dicas','App','Outros'];
 const BLOG_COR={Edital:'#c96442',Concurso:'#4a6a8c',Estratégia:'#6b7f4e',Dicas:'#b0813a',App:'#7a5c7e',Outros:'#7a6a58'};
 const BLOG_INI=[
- {id:'b-ini1',t:'Bem-vindo ao Blog do PRF 2027',cat:'App',d:'2026-12-16',fix:true,
+ {id:'b-ini1',t:'Bem-vindo ao Blog do Pró PRF',cat:'App',d:'2026-12-16',fix:true,
   x:'Este é o seu espaço para guardar **novidades e dicas**: notícias do concurso, mudanças no edital, ajustes na estratégia de estudo.\n\n## Como usar\n- Toque em **Novo post** para escrever.\n- Escolha uma **categoria** (Edital, Concurso, Estratégia...) para filtrar depois.\n- Marque **Fixar no topo** para algo que você quer ver sempre.\n- O post mais recente aparece num card no **Início**.\n- No app com login, use **Anexar fotos, vídeos ou PDF**. Quem lê pode assistir e **baixar** cada arquivo.\n\n## Formatação simples\n`**negrito**`, `*itálico*`, linhas começando com `- ` viram lista, `## ` vira subtítulo e [links](https://www.gov.br/prf) funcionam.\n\nPode apagar este post quando quiser.'},
  {id:'b-ini2',t:'Estudo por questões: o ciclo que mais rende',cat:'Estratégia',d:'2026-12-15',
-  x:'No Cebraspe cada erro anula um acerto. Por isso, mais importante que ler muito é **acertar com segurança** e saber quando deixar em branco.\n\n## O ciclo\n- Estude o assunto pelo PDF ou videoaula (curto, direto).\n- Resolva uma **bateria** do mesmo assunto em Questões CESPE.\n- Leia o comentário de todo item, inclusive os que acertou. A linha **Pegadinha:** mostra a armadilha.\n- O que errou vira **flashcard** e volta na revisão.\n\n## Regra do branco\nSe a sua taxa de acerto num assunto está abaixo de uns 60%, chutar costuma tirar ponto. Use o **modo prova** e olhe a nota líquida em Desempenho.'},
+  x:'No Cebraspe cada erro anula um acerto. Por isso, mais importante que ler muito é **acertar com segurança** e saber quando deixar em branco.\n\n## O ciclo\n- Estude o assunto pelo PDF ou videoaula (curto, direto).\n- Resolva uma **bateria** do mesmo assunto em Questões estilo Cebraspe.\n- Leia o comentário de todo item, inclusive os que acertou. A linha **Pegadinha:** mostra a armadilha.\n- O que errou vira **flashcard** e volta na revisão.\n\n## Regra do branco\nSe a sua taxa de acerto num assunto está abaixo de uns 60%, chutar costuma tirar ponto. Use o **modo prova** e olhe a nota líquida em Desempenho.'},
  {id:'b-ini3',t:'Situação do concurso (dez/2026)',cat:'Concurso',d:'2026-12-14',
   x:'Em nov/2026 houve previsão de **autorização do concurso em jan/2027**. Banca e data da prova ainda não foram definidas.\n\n- O último concurso (2021) foi do **Cebraspe**: 120 itens Certo/Errado, cada erro anula um acerto.\n- Até sair o edital, vale estudar pelo edital anterior, priorizando Trânsito (CTB e resoluções), Português e Direito.\n\nAtualize este post quando sair novidade oficial. Confira sempre na fonte: [PRF no gov.br](https://www.gov.br/prf).'}
 ];
@@ -901,9 +903,9 @@ function blogCard(){const all=blogAll(),p=blogUlt();
   const ft=(p.m||[]).find(x=>x.tipo==='foto'),ct=blogCont(p);
   return `<div class="card bhome" onclick="go('blog',{v:'ler',id:'${esc(p.id)}'})" style="border-left:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px">${ico('blog')}<small class="muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700">Último no blog</small></span><span class="row" style="gap:6px">${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></span></div>
   ${ft?`<img class="bthumb" loading="lazy" src="${esc(ft.url)}" alt="">`:''}<h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x,120))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span><span class="row" style="gap:8px">${ct?`<small class="muted">${ct}</small>`:''}<button class="sm ghost" onclick="event.stopPropagation();go('blog')">Ver todos (${all.length})</button></span></div></div>`}
-const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões CESPE',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog'};
+const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões estilo Cebraspe',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog'};
 /* v13: o menu do usuário (toque no nome, canto superior direito) leva a todas as telas */
-const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões CESPE'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
+const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões estilo Cebraspe'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
  ['Acompanhar',[['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['edital','lista','Edital verticalizado'],['diario','livro','Diário'],['discursiva','pena','Discursiva'],['blog','blog','Blog: novidades e dicas']]],
  ['Conta',[['ajustes','ajuste','Ajustes e backup']]]];
 let UMOPEN=false;
@@ -916,7 +918,7 @@ function menuGo(p){UMOPEN=false;drawMenu();go(p)}
 function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTML='';return}
   const c=menuCnt(),fcTxt=(()=>{try{return fcHojeTxt()}catch(e){return ''}})();
   box.innerHTML=`<div class="umask" onclick="toggleMenu(false)"></div><nav class="umenu" role="menu">
-  <div class="uh"><span class="av">${USER?esc((NOME||USER).charAt(0).toUpperCase()):'★'}</span><div><b>${USER?esc(NOME||USER):'PRF 2027'}</b><small>${USER?'@'+esc(USER)+(SYNC?' · '+esc(SYNC):''):'Dados só neste navegador'}</small></div></div>
+  <div class="uh"><span class="av">${USER?esc((NOME||USER).charAt(0).toUpperCase()):'★'}</span><div><b>${USER?esc(NOME||USER):'Pró PRF'}</b><small>${USER?'@'+esc(USER)+(SYNC?' · '+esc(SYNC):''):'Dados só neste navegador'}</small></div></div>
   ${MENU.map(([g,its])=>`<div class="ug">${g}</div>`+its.map(([id,ic,n])=>`<button role="menuitem" class="ui${page===id?' active':''}${id==='flashcards'?' hl':''}" onclick="menuGo('${id}')">${ico(ic)}<span>${n}${id==='flashcards'&&fcTxt?`<small>${esc(fcTxt)}</small>`:''}</span>${c[id]?`<span class="n">${c[id]}</span>`:''}</button>`).join('')).join('')}
   ${MODE==='server'&&!AM?`<a class="ui" href="planos/"><span style="width:21px;text-align:center">★</span><span>Meu plano</span></a>`:''}
   ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Usuários e preço do plano</span></a>`:''}
@@ -939,44 +941,9 @@ function streak(){
 }
 const FRASES=['Cada item certo é mais um quilômetro rumo à aprovação.','Constância vence intensidade. Uma sessão hoje já conta.','Trânsito vale 30 itens. Quem domina o CTB sai na frente.','Errar aqui é barato. Errar na prova custa um acerto.','Revisar é o que transforma estudo em ponto na prova.','Menos página lida, mais questão resolvida.','O edital ainda não saiu. Melhor: você começa na frente.'];
 
-// Emblema genérico (não é o brasão oficial): escudo azul com borda amarela, estrela e rodovia.
-const EMB=`<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 L60 12 V34 C60 52 47 64 32 70 C17 64 4 52 4 34 V12Z" fill="#0b2a5c" stroke="#ffc72c" stroke-width="4" stroke-linejoin="round"/>
-<path d="M32 9 L54 17 V34 C54 48 44 58 32 63 C20 58 10 48 10 34 V17Z" fill="#14408a"/>
-<path d="M32 13l2.9 6 6.6.9-4.8 4.6 1.2 6.5L32 27.9 26.1 31l1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc72c"/>
-<path d="M28 36 L36 36 L46 60 C42 62 37 63.5 32 64 C27 63.5 22 62 18 60Z" fill="#0b2a5c"/>
-<path d="M32 38 V43 M32 47 V52 M32 56 V61" stroke="#ffc72c" stroke-width="2.4" stroke-linecap="round"/></svg>`;
-const LOGO=`<span class="logo">${EMB}<span class="wm"><b>PRF <span>2027</span></b><small>Central de estudos</small></span></span>`;
-function heroSVG(){
-  return `<svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" style="height:clamp(220px,40vw,440px)" aria-hidden="true">
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2c2a"/><stop offset=".45" stop-color="#8a4f3c"/><stop offset=".72" stop-color="#d97757"/><stop offset=".8" stop-color="#f2c79a"/></linearGradient>
-  <radialGradient id="sun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4440"/><stop offset="1" stop-color="#2b2724"/></linearGradient></defs>
-  <rect width="800" height="340" fill="url(#sky)"/>
-  ${[[60,30],[140,62],[250,22],[330,70],[470,34],[520,80],[700,26],[760,64],[620,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff" opacity=".7"/>`).join('')}
-  <circle cx="250" cy="200" r="90" fill="url(#sun)"/><circle cx="250" cy="200" r="34" fill="#ffe7a3"/>
-  <path d="M0 205 L90 150 L170 185 L260 128 L360 190 L440 160 L520 196 L620 140 L720 182 L800 150 L800 205Z" fill="#9a5a44" opacity=".75"/>
-  <path d="M0 205 L60 182 L150 200 L240 172 L330 204 L470 204 L560 178 L660 200 L750 176 L800 190 L800 205Z" fill="#5e3a2e"/>
-  <rect y="204" width="800" height="136" fill="#4a4a2f"/>
-  <path d="M0 204 H800 V214 H0Z" fill="#5d5c38"/>
-  <path d="M386 204 L414 204 L720 340 L80 340Z" fill="url(#road)"/>
-  <path d="M388 204 L110 340 M412 204 L690 340" stroke="#e5e7eb" stroke-width="3" opacity=".85"/>
-  <path class="lane" d="M400 204 L400 340" stroke="#f4c84d" stroke-width="5" stroke-dasharray="14 16"/>
-  ${[[90,236,1],[40,262,1.3],[160,218,.7],[690,230,1],[640,214,.6],[760,256,1.3]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="0" width="6" height="16" fill="#3b2a1e"/><path d="M0 -38 L18 4 L-18 4Z" fill="#33361f"/><path d="M0 -52 L14 -18 L-14 -18Z" fill="#3d4226"/></g>`).join('')}
-  <g class="sign"><rect x="530" y="118" width="6" height="96" fill="#9ca3af"/><rect x="596" y="118" width="6" height="96" fill="#9ca3af"/>
-  <rect x="494" y="74" width="146" height="62" rx="8" fill="#3f6b47" stroke="#fff" stroke-width="3"/>
-  <text x="567" y="100" text-anchor="middle" style="fill:#fff;font:800 17px system-ui;letter-spacing:.5px">APROVAÇÃO</text>
-  <text x="567" y="124" text-anchor="middle" style="fill:#fff;font:700 15px system-ui">PRF 2027 ↑</text></g>
-  <g class="car"><ellipse cx="400" cy="300" rx="72" ry="9" fill="#000" opacity=".35"/>
-  <rect x="344" y="286" width="20" height="16" rx="3" fill="#111"/><rect x="436" y="286" width="20" height="16" rx="3" fill="#111"/>
-  <path d="M362 248 L372 222 L428 222 L438 248Z" fill="#e2e8f0"/><path d="M370 246 L377 228 L423 228 L430 246Z" fill="#1e293b"/>
-  <rect x="338" y="246" width="124" height="44" rx="10" fill="#f8fafc"/>
-  <rect x="338" y="270" width="124" height="8" fill="#2b2a26"/>
-  <rect x="344" y="252" width="20" height="10" rx="3" fill="#dc2626"/><rect x="436" y="252" width="20" height="10" rx="3" fill="#dc2626"/>
-  <rect x="388" y="256" width="24" height="10" rx="2" fill="#fff" stroke="#94a3b8"/>
-  <rect x="374" y="213" width="26" height="9" rx="3" fill="#ef4444" class="lr"/><rect x="400" y="213" width="26" height="9" rx="3" fill="#3b82f6" class="lb"/>
-  <g opacity=".3"><circle cx="384" cy="217" r="18" fill="#ef4444" class="lr"/><circle cx="416" cy="217" r="18" fill="#3b82f6" class="lb"/></g></g>
-  </svg>`;
-}
+// Símbolo próprio do Pró PRF: o "certo" que vira estrada. Sem escudo, estrela ou qualquer sinal de corporação.
+const EMB=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#14408a"/><path d="M15 33 L27 46 L50 18" fill="none" stroke="#ffc72c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 43 L48.5 19.8" fill="none" stroke="#0b2a5c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4.6"/></svg>`;
+const LOGO=`<span class="logo">${EMB}<span class="wm"><b>Pró <span>PRF</span></b><small>Central de estudos</small></span></span>`;
 function pInicio(){
   const hr=new Date().getHours(),greet=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
   const frase=FRASES[Math.floor(Date.now()/864e5)%FRASES.length];
@@ -986,7 +953,7 @@ function pInicio(){
   const exam=S.cfg.exam?`Faltam ${dDiff(today(),S.cfg.exam)} dias para a prova.`:frase;
   const T_=[
    ['registrar','lapis','#6b7f4e','Registrar estudo','Tempo, assuntos e acertos'],
-   ['questoes','check','#c96442','Questões CESPE',AM?AM.limite+' grátis por dia, de qualquer matéria':qn+' inéditos · '+qrev+' para revisar',AM?0:qrev],
+   ['questoes','check','#c96442','Questões estilo Cebraspe',AM?AM.limite+' grátis por dia, de qualquer matéria':qn+' inéditos · '+qrev+' para revisar',AM?0:qrev],
    ['flashcards','fc','#4a6a8c','Flashcards',fcHojeTxt(),fcDue().length],
    ['simulados','crono','#7a5c7e','Simulados',last?'Último: '+simScore(last).net+' pts líquidos':'Lance seu primeiro'],
    ['stats','graf','#4f7a7a','Estatísticas','Onde você perde pontos'],
@@ -1365,7 +1332,7 @@ function pQuestoes(){
   const v=ui.v==='importar'&&!podeImp()?'menu':ui.v||'menu';
   const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['caderno','Caderno'],['stats','Desempenho'],...(podeImp()?[['importar','Importar lote']]:[]),['lotes','Lotes']].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
   const body={menu:qMenu,bat:qBat,fim:qFim,caderno:qCaderno,stats:qStats,importar:qImportar,lotes:qLotes}[v]||qMenu;
-  return `<h1>Questões CESPE</h1>`+(v==='bat'?'':nav)+body();
+  return `<h1>Questões estilo Cebraspe</h1>`+(v==='bat'?'':nav)+body();
 }
 
 function qMenu(){
@@ -1387,7 +1354,7 @@ function qMenu(){
    <button class="alt" onclick="iniciar('todas')">Todas, aleatório</button></div>
   <p class="muted" style="margin-bottom:0">Cada erro anula um acerto. Item que você erra volta para revisão hoje; ao acertar, ele volta em 2, 5, 10, 20 e 40 dias. Deixar em branco não tira ponto, mas também volta para revisão.</p></div>
   ${prioridades()}
-  ${!podeImp()?'':`<div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto PRF 2027 e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
+  ${!podeImp()?'':`<div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto de estudos e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
   <button class="alt" onclick="copiaPedido()">📋 Copiar pedido de lote${f!==''?(j!==''?' deste assunto':' desta matéria'):''}</button> <small id="cpok" class="good"></small></div>`}`;
 }
 function iniciar(modo){const n=+$('bn').value,prova=$('bp').checked;S.qcfg={n,prova,f:$('bf').value};save();montaBateria($('bf').value,$('bj').value,modo,n,prova)}

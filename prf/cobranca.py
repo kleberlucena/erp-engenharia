@@ -1,4 +1,4 @@
-"""Cobrança do plano PRF 2027 (pagamento avulso por período).
+"""Cobrança do plano Pró PRF (pagamento avulso por período).
 
 Pix direto (v22, o que vale quando PRF_PIX_CHAVE está preenchida):
 1. A tela Planos mostra a chave Pix, o "copia e cola" e o QR code já com o valor do plano.
@@ -126,7 +126,7 @@ def dias_plano():
 
 def nome_plano():
     # com os dias salvos na tela, um nome fixo no servidor ("... 30 dias") poderia ficar errado
-    return (not plano_salvo() and conf("PRF_PLANO_NOME", "")) or f"PRF 2027 - acesso por {dias_plano()} dias"
+    return (not plano_salvo() and conf("PRF_PLANO_NOME", "")) or f"Pró PRF - acesso por {dias_plano()} dias"
 
 
 def configurada():
@@ -331,7 +331,7 @@ def pix_copia_e_cola():
         return ""
     corpo = (_tlv("00", "01") + _tlv("26", _tlv("00", "br.gov.bcb.pix") + _tlv("01", chave)) + _tlv("52", "0000")
              + _tlv("53", "986") + _tlv("54", f"{preco():.2f}") + _tlv("58", "BR")
-             + _tlv("59", _ascii(conf("PRF_PIX_NOME"), 25) or "PRF 2027")
+             + _tlv("59", _ascii(conf("PRF_PIX_NOME"), 25) or "PRO PRF")
              + _tlv("60", _ascii(conf("PRF_PIX_CIDADE"), 15) or "BRASIL")
              + _tlv("62", _tlv("05", "***")) + "6304")
     return corpo + _crc16(corpo)
@@ -460,7 +460,7 @@ def criar_checkout(user, request=None):
                    "unit_price": float(p.valor), "currency_id": "BRL"}],
         "external_reference": ref,
         "back_urls": {"success": retorno, "pending": retorno, "failure": retorno},
-        "statement_descriptor": "PRF2027",
+        "statement_descriptor": "PROPRF",
         "payment_methods": {"installments": 1},
         "metadata": {"user_id": user.pk},
     }

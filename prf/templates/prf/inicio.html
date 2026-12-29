@@ -1,6 +1,6 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>PRF 2027 | Questões Certo/Errado e plano de estudo para a PRF</title>
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Pró PRF | Questões Certo/Errado e plano de estudo para a PRF</title>
 <meta name="description" content="Treine para a PRF com questões Certo/Errado no estilo Cebraspe, gabarito comentado, flashcards, simulados e estatísticas por matéria.">
-<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="PRF 2027: saiba o que estudar hoje e onde está perdendo ponto">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Pró PRF: saiba o que estudar hoje e onde está perdendo ponto">
 <meta property="og:description" content="Questões Certo/Errado no estilo Cebraspe com gabarito comentado, flashcards e estatísticas por matéria.">
 <meta property="og:url" content="{{ base }}{% url 'prf:app' %}"><meta property="og:image" content="{{ base }}{% url 'prf:arquivo' 'icon-512.png' %}">
 <style>
@@ -11,7 +11,7 @@ body{font-family:var(--sans)}h1,h2,h3{font-family:var(--sans);text-wrap:balance}
 .in{max-width:1080px;margin:0 auto;padding:0 20px}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--am);outline-offset:2px}
 .hd{background:var(--az);color:#fff}.hd .in{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
-.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px;white-space:nowrap}.marca svg{width:32px;height:36px}.marca i{font-style:normal;color:var(--am)}
+.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px;white-space:nowrap}.marca svg{width:36px;height:36px}.marca i{font-style:normal;color:var(--am)}
 .hd nav{margin-left:auto;display:flex;gap:18px;align-items:center}.hd nav a:not(.bt){color:#dbe5f6;text-decoration:none;font-size:15px}
 .bt{display:inline-block;text-align:center;text-decoration:none;font-weight:700;border-radius:10px;padding:11px 18px;border:1px solid transparent}
 .bt.am{background:var(--am);color:var(--az)}.bt.am:hover{background:#ffd45c}.bt.cl{color:#fff;border-color:rgba(255,255,255,.45)}.bt.cl:hover{background:rgba(255,255,255,.12)}
@@ -46,21 +46,21 @@ section.b .sub{color:var(--muted);font-size:17px;margin:0 0 26px;max-width:40em}
 .plano ul{padding-left:20px;margin:16px 0 22px}.plano li{margin:7px 0}.plano .bt,.plano .breve{margin-top:auto}.plano .breve{color:var(--muted);margin-bottom:0}
 details{border-top:1px solid var(--line);max-width:820px}details:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:17px}details p{margin:0 0 18px;color:var(--muted);max-width:44em}
 .fecho{background:var(--az);color:#fff;margin-top:64px}.fecho .in{padding-top:46px;padding-bottom:46px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.fecho h2{margin:0;font-weight:800;font-size:clamp(24px,3.2vw,32px);max-width:20em;line-height:1.2}
-footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(--forte)}
+.rod{color:var(--muted);font-size:14px;padding:24px 0 0;text-align:center}.rod a{color:var(--forte)}
 @media(max-width:820px){.hero{padding-top:32px}.hero .in,.duo{grid-template-columns:minmax(0,1fr);gap:30px}.hero .in{padding-bottom:36px}.hd nav a:not(.bt):not(.ent){display:none}.hd nav{gap:12px}.hd nav a{white-space:nowrap}.hd nav .gr{display:none}.hd nav .bt{padding:9px 12px;font-size:15px}section.b{padding-top:46px}.nums{gap:16px 30px}.acoes .bt{flex:1 1 100%}.fecho .bt{width:100%}}
 @media(max-width:480px){.hd nav .ent{display:none!important}.hd nav .gr{display:inline}}
 </style></head><body>
 {% url 'prf:entrar' as u_entrar %}{% url 'prf:cadastro' as u_cadastro %}
 <header class="hd"><div class="in">
-  <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 L60 12 V34 C60 52 47 64 32 70 C17 64 4 52 4 34 V12Z" fill="#0b2a5c" stroke="#ffc72c" stroke-width="4" stroke-linejoin="round"/><path d="M32 9 L54 17 V34 C54 48 44 58 32 63 C20 58 10 48 10 34 V17Z" fill="#14408a"/><path d="M32 13l2.9 6 6.6.9-4.8 4.6 1.2 6.5L32 27.9 26.1 31l1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc72c"/><path d="M32 38 V43 M32 47 V52 M32 56 V61" stroke="#ffc72c" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <span>PRF <i>2027</i></span></a>
+  <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#14408a"/><path d="M15 33 L27 46 L50 18" fill="none" stroke="#ffc72c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 43 L48.5 19.8" fill="none" stroke="#0b2a5c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4.6"/></svg>
+    <span>Pró <i>PRF</i></span></a>
   <nav><a href="#recursos">O que tem dentro</a><a href="#preco">Preço</a>{% if cadastro_aberto %}<a class="ent" href="{{ u_entrar }}">Já tenho conta</a><a class="bt am" href="{{ u_cadastro }}">Criar conta{% if amostra %}<span class="gr"> grátis</span>{% endif %}</a>{% else %}<a class="bt cl" href="{{ u_entrar }}">Entrar</a>{% endif %}</nav>
 </div></header>
 
 <section class="hero"><div class="in">
   <div>
     <h1>Saiba o que estudar hoje e onde está perdendo ponto na PRF.</h1>
-    <p>Treine com questões Certo/Errado no estilo Cebraspe, entenda a pegadinha de cada erro e veja sua nota líquida por matéria.</p>
+    <p>Prepare-se para o concurso de 2027 com questões Certo/Errado no estilo Cebraspe, entenda a pegadinha de cada erro e veja sua nota líquida por matéria.</p>
     <div class="acoes">
       {% if cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta{% if amostra %} grátis{% endif %}</a><a class="bt cl lg" href="{{ u_entrar }}">Já tenho conta</a>
       {% else %}<a class="bt am lg" href="#preco">Ver o que está incluído</a><a class="bt cl lg" href="{{ u_entrar }}">Já tenho conta</a>{% endif %}
@@ -126,13 +126,14 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(
   <details><summary>Vou ser cobrado todo mês?</summary><p>Não. Cada pagamento vale por {{ dias }} dias. Para continuar, você paga de novo quando quiser.</p></details>
   <details><summary>E se eu não gostar?</summary><p>Você pode desistir em até 7 dias da compra e receber o valor de volta, como prevê o Código de Defesa do Consumidor.</p></details>
   <details><summary>Perco meu progresso quando o acesso vence?</summary><p>Não. Seus acertos, erros e anotações ficam guardados e voltam quando você renovar.{% if cadastro_aberto and amostra %} Enquanto isso, você continua no plano grátis.{% endif %}</p></details>
-  <details><summary>O site é oficial da PRF?</summary><p>Não. É uma ferramenta de estudo independente, sem ligação com a Polícia Rodoviária Federal ou com o Cebraspe, e não garante aprovação.</p></details>
+  <details><summary>O site é oficial da PRF?</summary><p>Não. O Pró PRF é uma plataforma independente de estudos, sem vínculo com a Polícia Rodoviária Federal nem com o Cebraspe, e não garante aprovação.</p></details>
 </div></section>
 </main>
 
 <section class="fecho"><div class="in"><h2>Cada dia de treino mostra um ponto a recuperar.</h2>
   <a class="bt am lg" href="{% if cadastro_aberto %}{{ u_cadastro }}{% else %}{{ u_entrar }}{% endif %}">{% if cadastro_aberto %}Criar conta{% if amostra %} grátis{% endif %}{% else %}Entrar{% endif %}</a></div></section>
-<footer><div class="in">PRF 2027, central de estudos independente. <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></div></footer>
+<div class="rod"><div class="in">Pró PRF · <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></div></div>
+{% include "prf/_aviso.html" %}
 <script>
 (function(){
   var Q=[

@@ -734,3 +734,29 @@ class BancoTestes(TestCase):
         x = Questao.objects.get(q="Item escrito à mão pelo chefe.")
         self.assertEqual((x.origem, x.lote.nome, x.chave), ("equipe", banco.AVULSAS, banco.chave(x.q)))
         self.assertEqual(banco.juntar_de_estado(Questao, Lote, None), 0)
+
+
+class NomeEAvisoTestes(TestCase):
+    AVISO = "Plataforma independente de estudos. Não tem vínculo com a Polícia Rodoviária Federal nem com o Cebraspe."
+
+    def confere(self, nome):
+        r = self.client.get(reverse(nome))
+        self.assertEqual(r.status_code, 200, nome)
+        html = r.getvalue().decode()
+        self.assertEqual(html.count(self.AVISO), 1, nome)
+        self.assertIn("Pró PRF", html, nome)
+        self.assertNotIn("PRF 2027", html, nome)
+        self.assertNotIn("PRF <i>2027", html, nome)
+
+    @override_settings(**CONF)
+    def test_nome_novo_e_aviso_em_todas_as_paginas(self):
+        for nome in ("prf:app", "prf:entrar", "prf:cadastro", "prf:termos"):
+            self.confere(nome)
+        self.client.force_login(User.objects.create_user("chefe", "c@exemplo.test", "Senha-forte-123", is_staff=True))
+        for nome in ("prf:app", "prf:planos", "prf:usuarios"):
+            self.confere(nome)
+
+    @override_settings(PRF_PIX_CHAVE="chave@exemplo.test", PRF_PIX_NOME="", PRF_PLANO_NOME="")
+    def test_nome_no_pix_e_no_plano(self):
+        self.assertIn("5907PRO PRF", cobranca.pix_copia_e_cola())
+        self.assertTrue(cobranca.nome_plano().startswith("Pró PRF"))

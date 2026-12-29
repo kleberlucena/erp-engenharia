@@ -1,5 +1,5 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Usuários | PRF 2027</title><style>tr[id]{scroll-margin-top:80px}tr:target td{background:rgba(201,100,66,.10)}</style></head><body>
-<div class="top"><b>PRF 2027</b><span>Usuários e preço</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Usuários | Pró PRF</title><style>tr[id]{scroll-margin-top:80px}tr:target td{background:rgba(201,100,66,.10)}</style></head><body>
+<div class="top"><b>Pró PRF</b><span>Usuários e preço</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
 <main>
   {% for m in messages %}{% if not m.extra_tags %}<div class="msg {{ m.level_tag }}">{{ m }}</div>{% endif %}{% endfor %}
   {% if pix %}<div class="card" style="overflow:auto;border-left:4px solid var(--accent)" id="pix"><h2>Pix para conferir ({{ pix|length }})</h2>
@@ -37,4 +37,5 @@
       <td>{% if u != request.user %}<form method="post">{% csrf_token %}<input type="hidden" name="acao" value="ativo"><input type="hidden" name="id" value="{{ u.pk }}"><button class="alt">{% if u.is_active %}Desativar{% else %}Reativar{% endif %}</button></form>{% endif %}</td>
     </tr>{% endfor %}</table>
   </div>
-</main></body></html>
+</main>
+{% include "prf/_aviso.html" %}</body></html>

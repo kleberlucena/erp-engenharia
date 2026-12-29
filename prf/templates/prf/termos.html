@@ -1,10 +1,11 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Termos de uso | PRF 2027</title></head><body>
-<div class="top"><b>PRF 2027</b><span>Termos de uso e privacidade</span><a href="{% url 'prf:planos' %}">Planos ›</a></div>
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Termos de uso | Pró PRF</title></head><body>
+<div class="top"><b>Pró PRF</b><span>Termos de uso e privacidade</span><a href="{% url 'prf:planos' %}">Planos ›</a></div>
 <main><div class="card">
 <p class="muted"><b>Modelo para revisão.</b> Ajuste os dados de contato e confirme o texto antes de começar a vender.</p>
 <h2>Termos de uso</h2>
 <ul>
-<li>O PRF 2027 é uma ferramenta de organização de estudos para concursos. Não tem ligação com a PRF, o Cebraspe ou qualquer órgão público, e não garante aprovação.</li>
+<li>O Pró PRF é uma plataforma independente de estudos. Não tem vínculo com a Polícia Rodoviária Federal, com o Cebraspe nem com qualquer órgão público, e não garante aprovação.</li>
+<li>As questões são criadas no estilo Cebraspe ou tiradas de materiais de estudo e de provas anteriores já aplicadas. Nenhuma é fornecida pela banca, e o app mostra a origem de cada questão quando ela é conhecida.</li>
 {% if amostra %}<li>A conta grátis dá direito a {{ amostra }} questões por dia{% if cards %} e a até {{ cards }} flashcards{% endif %}, sem pagamento. Esses limites podem mudar.</li>
 {% endif %}<li>O acesso completo custa R$ {{ preco|floatformat:2 }} por {{ dias }} dias, pago de forma avulsa {% if forma == "mercadopago" %}pelo Mercado Pago (Pix ou cartão){% else %}por Pix. O acesso é liberado depois que conferimos o pagamento{% endif %}. Não há cobrança automática; para continuar, é preciso pagar de novo.</li>
 <li>O acesso é pessoal. Compartilhar a conta pode levar ao bloqueio.</li>
@@ -21,4 +22,5 @@
 <li>Você pode pedir uma cópia ou a exclusão dos seus dados pelo contato abaixo (registros fiscais de pagamento podem ser mantidos pelo prazo exigido em lei).</li>
 </ul>
 <p><b>Contato:</b> <i>(coloque aqui seu e-mail de contato)</i></p>
-</div></main></body></html>
+</div></main>
+{% include "prf/_aviso.html" %}</body></html>

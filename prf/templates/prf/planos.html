@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Planos | PRF 2027</title>
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Planos | Pró PRF</title>
 <style>
 .preco{font:700 40px var(--serif);color:var(--accent);margin:4px 0}.preco small{font:400 16px system-ui,sans-serif}
 .status{display:flex;gap:12px;align-items:center}.selo{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
@@ -9,7 +9,7 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
 .pix ol{margin:0 0 10px;padding-left:20px}.cp{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:4px 0 8px}
 .comp td:not(:first-child),.comp th:not(:first-child){text-align:center;width:27%}.comp td:last-child{font-weight:700;color:var(--accent)}.comp tr:last-child td{border-bottom:0}
 </style></head><body>
-<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Continuar no grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
+<div class="top"><b>Pró PRF</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Continuar no grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
 <main>
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
 
@@ -34,7 +34,7 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
     <h2>{{ nome_plano }}</h2>
     <div class="preco">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>
     <ul class="lista">
-      <li>Tudo do app: Estudar agora, questões Cebraspe, flashcards, simulados, estatísticas e Blog.</li>
+      <li>Tudo do app: Estudar agora, questões no estilo Cebraspe, flashcards, simulados, estatísticas e Blog.</li>
       {% if forma == "pix" %}<li>Pagamento por <b>Pix</b>. Nós conferimos o pagamento e liberamos o acesso{% if pix_prazo %} em {{ pix_prazo }}{% endif %}.</li>
       {% elif forma == "mercadopago" %}<li>Pague com <b>Pix</b> ou <b>cartão</b>. O acesso libera sozinho assim que o pagamento é aprovado.</li>{% endif %}
       <li>Não é assinatura: nada é cobrado automaticamente. Renovando antes de vencer, os dias se somam.</li>
@@ -82,4 +82,5 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
       <td>{{ p.status_pt }}{% if p.metodo %} <small>({{ p.metodo }})</small>{% endif %}</td>
       <td>{% if p.creditado %}+{{ p.dias }}{% else %}–{% endif %}</td></tr>{% endfor %}
     </table></div>{% endif %}
-</main></body></html>
+</main>
+{% include "prf/_aviso.html" %}</body></html>

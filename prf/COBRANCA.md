@@ -1,4 +1,4 @@
-# Cobrança do PRF 2027 (Pix direto, R$ 29,90 por 30 dias)
+# Cobrança do Pró PRF (Pix direto, R$ 29,90 por 30 dias)
 
 Desde a versão 22 o pagamento é **só por Pix, direto na sua chave** (por exemplo, a do C6). O Mercado Pago está desligado.
 
@@ -26,7 +26,7 @@ export PRF_PIX_CIDADE='Sua cidade'
 export PRF_CADASTRO_ABERTO=1
 # opcionais:
 # export PRF_PIX_PRAZO='até 24 horas'      (prazo de conferência mostrado na tela)
-# export PRF_PLANO_PRECO=29.90  PRF_PLANO_DIAS=30  PRF_PLANO_NOME='PRF 2027 - 30 dias'
+# export PRF_PLANO_PRECO=29.90  PRF_PLANO_DIAS=30  PRF_PLANO_NOME='Pró PRF - 30 dias'
 ```
 3. Rode `source ~/django-site/.env-prf` antes de iniciar o site e reinicie. Se o site roda como serviço, as variáveis precisam estar na configuração do serviço.
 4. **Teste antes de divulgar**: entre com uma conta de aluno, leia o QR code com o app de outro banco e veja se aparecem o seu nome e R$ 29,90. Não há modo de teste no Pix direto: se confirmar, é um Pix de verdade.
