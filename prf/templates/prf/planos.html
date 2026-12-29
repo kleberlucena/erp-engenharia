@@ -4,6 +4,9 @@
 .status{display:flex;gap:12px;align-items:center}.selo{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
 .selo.ok{background:#e1ebd6;color:#3f6330}.selo.no{background:#f6dcd6;color:#8c3328}
 ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:17px;margin-top:10px}
+.pix{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start;margin:14px 0}.pix .qr svg{width:200px;height:200px;display:block;border-radius:10px}
+@media(max-width:560px){.pix{grid-template-columns:1fr}.pix .qr svg{margin:0 auto}}
+.pix ol{margin:0 0 10px;padding-left:20px}.cp{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:4px 0 8px}
 </style></head><body>
 <div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Voltar à amostra grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
 <main>
@@ -24,10 +27,35 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
     <div class="preco">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>
     <ul class="lista">
       <li>Tudo do app: Estudar agora, questões Cebraspe, flashcards, simulados, estatísticas e Blog.</li>
-      <li>Pague com <b>Pix</b> ou <b>cartão</b>. O acesso libera sozinho assim que o pagamento é aprovado.</li>
+      {% if forma == "pix" %}<li>Pagamento por <b>Pix</b>. Nós conferimos o pagamento e liberamos o acesso{% if pix_prazo %} em {{ pix_prazo }}{% endif %}.</li>
+      {% elif forma == "mercadopago" %}<li>Pague com <b>Pix</b> ou <b>cartão</b>. O acesso libera sozinho assim que o pagamento é aprovado.</li>{% endif %}
       <li>Não é assinatura: nada é cobrado automaticamente. Renovando antes de vencer, os dias se somam.</li>
     </ul>
-    {% if configurada %}
+    {% if forma == "pix" %}
+    <div class="pix">
+      <div class="qr">{{ pix_qr }}</div>
+      <div>
+        <ol><li>Abra o app do seu banco e escolha pagar com Pix.</li><li>Leia o QR code ou cole o código abaixo. O valor já vem preenchido.</li><li>Depois de pagar, volte aqui e toque em <b>Já paguei</b>.</li></ol>
+        <small>Pix copia e cola</small><div class="cp" id="pix-codigo">{{ pix_codigo }}</div>
+        <button class="alt" type="button" data-copiar="pix-codigo">Copiar código</button>
+        <p style="margin:12px 0 0"><small>Ou use a chave Pix</small></p><div class="cp" id="pix-chave">{{ pix_chave }}</div>
+        <button class="alt" type="button" data-copiar="pix-chave">Copiar chave</button>
+        {% if pix_nome %}<p style="margin:12px 0 0">Quem recebe: <b>{{ pix_nome }}</b>. Confira o nome antes de confirmar.</p>{% endif %}
+      </div>
+    </div>
+    {% if pix_aviso %}<div class="msg info" id="pix-aviso">Recebemos seu aviso em {{ pix_aviso.criado|date:"d/m/Y \à\s H:i" }}. O pagamento está em conferência{% if pix_prazo %} (prazo: {{ pix_prazo }}){% endif %}. Não precisa pagar nem avisar de novo.</div>
+    {% else %}<form method="post" action="{% url 'prf:pix_avisar' %}">{% csrf_token %}
+      <label for="pagador">Nome de quem fez o Pix</label><input id="pagador" name="pagador" maxlength="60" required autocomplete="name" placeholder="Como aparece no banco">
+      <button class="big" type="submit">Já paguei</button>
+    </form>{% endif %}
+    <script>
+    document.querySelectorAll('[data-copiar]').forEach(function(b){var t0=b.textContent;b.onclick=function(){
+      var el=document.getElementById(b.dataset.copiar),ok=function(){b.textContent='Copiado!';setTimeout(function(){b.textContent=t0},2000)};
+      var selecionar=function(){var r=document.createRange(),s=getSelection();r.selectNodeContents(el);s.removeAllRanges();s.addRange(r);try{if(document.execCommand('copy'))ok()}catch(e){}};
+      if(navigator.clipboard)navigator.clipboard.writeText(el.textContent).then(ok,selecionar);else selecionar();
+    }});
+    </script>
+    {% elif forma == "mercadopago" %}
     <form method="post" action="{% url 'prf:pagar' %}">{% csrf_token %}
       <button class="big" type="submit">{% if tem_acesso and not admin %}Renovar por R$ {{ preco|floatformat:2 }}{% else %}Pagar R$ {{ preco|floatformat:2 }}{% endif %}</button>
     </form>
@@ -35,7 +63,7 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
       <button class="alt big" type="submit" style="margin-top:0">Já paguei, verificar</button>
     </form>
     {% else %}<div class="msg error">O pagamento ainda não foi configurado. Fale com o administrador.</div>{% endif %}
-    <p class="muted" style="font-size:13px;margin-bottom:0">O pagamento é feito na página do Mercado Pago; este site não vê nem guarda dados do seu cartão.
+    <p class="muted" style="font-size:13px;margin-bottom:0">{% if forma == "mercadopago" %}O pagamento é feito na página do Mercado Pago; este site não vê nem guarda dados do seu cartão.{% endif %}
       Você pode desistir em até 7 dias da compra e pedir o reembolso. <a href="{% url 'prf:termos' %}" style="color:var(--accent)">Termos de uso e privacidade</a>.</p>
   </div>
 

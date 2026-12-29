@@ -13,6 +13,7 @@ urlpatterns = [
     path("termos/", views.termos, name="termos"),
     path("planos/", views.planos, name="planos"),
     path("planos/pagar/", views.pagar, name="pagar"),
+    path("planos/pix/", views.pix_avisar, name="pix_avisar"),
     path("planos/retorno/", views.pagamento_retorno, name="pagamento_retorno"),
     path("planos/verificar/", views.pagamento_verificar, name="pagamento_verificar"),
     path("pagamento/webhook/", views.pagamento_webhook, name="pagamento_webhook"),

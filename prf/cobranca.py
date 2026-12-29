@@ -1,6 +1,11 @@
-"""Cobrança do plano PRF 2027 pelo Mercado Pago (Checkout Pro, pagamento avulso por período).
+"""Cobrança do plano PRF 2027 (pagamento avulso por período).
 
-Como funciona, em resumo:
+Pix direto (v22, o que vale quando PRF_PIX_CHAVE está preenchida):
+1. A tela Planos mostra a chave Pix, o "copia e cola" e o QR code já com o valor do plano.
+2. A pessoa paga no banco dela e toca em "Já paguei". Isso só cria um aviso: NÃO libera nada.
+3. Um administrador confere o dinheiro no extrato e aprova em /prf/usuarios/. Só aí os dias entram.
+
+Mercado Pago (desligado; só funciona com PRF_MP_ATIVO=1 e sem PRF_PIX_CHAVE), em resumo:
 1. A pessoa clica em "Pagar" e o site cria uma "preferência" no Mercado Pago com uma referência
    única (external_reference) ligada a ela. Ela paga na página do Mercado Pago (Pix ou cartão).
 2. O Mercado Pago avisa o site (webhook) e/ou devolve a pessoa para a página de retorno.
@@ -9,6 +14,12 @@ Como funciona, em resumo:
 
 Configuração (variáveis de ambiente; também podem ser definidas no settings.py com o mesmo nome):
     PRF_COBRANCA_ATIVA      "1" liga o bloqueio. Desligado, todos os logados usam o app como antes.
+    PRF_PIX_CHAVE           Chave Pix que recebe (prefira a aleatória: ela aparece para quem vai pagar).
+                            Celular precisa do +55 na frente, ex.: +5583999998888.
+    PRF_PIX_NOME            Nome do titular da conta, como aparece no banco.
+    PRF_PIX_CIDADE          Cidade do titular (o padrão do Pix exige). Padrão BRASIL.
+    PRF_PIX_PRAZO           Opcional: prazo de conferência mostrado na tela, ex.: "até 24 horas".
+    PRF_MP_ATIVO            "1" permite usar o Mercado Pago. Desligado por padrão.
     PRF_MP_ACCESS_TOKEN     Access Token do Mercado Pago (de TESTE enquanto estiver testando).
     PRF_MP_WEBHOOK_SECRET   Assinatura secreta dos webhooks (Suas integrações > Webhooks).
     PRF_SITE_URL            Endereço público do site, ex.: https://meusite.com.br (sem / no fim).
@@ -26,6 +37,8 @@ import hmac
 import json
 import logging
 import os
+import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -81,7 +94,27 @@ def nome_plano():
 
 
 def configurada():
-    return bool(conf("PRF_MP_ACCESS_TOKEN"))
+    """Mercado Pago ligado de propósito e com credencial."""
+    return _sim(conf("PRF_MP_ATIVO", "0")) and bool(conf("PRF_MP_ACCESS_TOKEN"))
+
+
+def pix_chave():
+    """Chave Pix no formato que os bancos esperam (sem pontuação em CPF, CNPJ e celular)."""
+    c = str(conf("PRF_PIX_CHAVE") or "").strip()
+    if "@" in c:
+        return c.lower()
+    if c.startswith("+"):
+        return "+" + re.sub(r"\D", "", c)
+    if re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", c):
+        return c.lower()
+    return re.sub(r"[\s./-]", "", c).upper()
+
+
+def forma():
+    """Como o site recebe: "pix" (direto na chave), "mercadopago" ou "" (nada configurado)."""
+    if pix_chave():
+        return "pix"
+    return "mercadopago" if configurada() else ""
 
 
 def amostra_limite():
@@ -190,6 +223,96 @@ def liberar_manual(user, dias, por, motivo=""):
             obs = motivo or "Acesso encerrado manualmente"
         Pagamento.objects.create(user=user, origem=Pagamento.MANUAL, referencia=uuid.uuid4().hex, status="manual",
                                  valor=Decimal("0"), dias=max(dias, 0), creditado=dias > 0, por=por, observacao=obs)
+
+
+# --------------------------------------------------------------------------- Pix direto (conferência manual)
+def _tlv(campo, valor):
+    return f"{campo}{len(valor):02d}{valor}"
+
+
+def _ascii(texto, limite):
+    t = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^A-Za-z0-9 ]+", " ", t).strip().upper()[:limite].strip()
+
+
+def _crc16(texto):
+    """CRC-16/CCITT-FALSE, o que o padrão do Pix (BR Code) usa."""
+    crc = 0xFFFF
+    for b in texto.encode("ascii"):
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return f"{crc:04X}"
+
+
+def pix_copia_e_cola():
+    """Código Pix estático (BR Code) com a chave e o valor do plano. Vazio se não houver chave."""
+    chave = pix_chave()
+    if not chave:
+        return ""
+    corpo = (_tlv("00", "01") + _tlv("26", _tlv("00", "br.gov.bcb.pix") + _tlv("01", chave)) + _tlv("52", "0000")
+             + _tlv("53", "986") + _tlv("54", f"{preco():.2f}") + _tlv("58", "BR")
+             + _tlv("59", _ascii(conf("PRF_PIX_NOME"), 25) or "PRF 2027")
+             + _tlv("60", _ascii(conf("PRF_PIX_CIDADE"), 15) or "BRASIL")
+             + _tlv("62", _tlv("05", "***")) + "6304")
+    return corpo + _crc16(corpo)
+
+
+def pix_qr_svg():
+    """QR code do copia e cola, em SVG (sem depender de nenhum serviço de fora)."""
+    from .qrcodegen import QrCode
+
+    texto = pix_copia_e_cola()
+    if not texto:
+        return ""
+    qr = QrCode.encode_text(texto, QrCode.Ecc.MEDIUM)
+    n = qr.get_size()
+    d = "".join(f"M{x + 4},{y + 4}h1v1h-1z" for y in range(n) for x in range(n) if qr.get_module(x, y))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n + 8} {n + 8}" role="img" aria-label="QR code do Pix" '
+            f'shape-rendering="crispEdges"><path fill="#fff" d="M0,0h{n + 8}v{n + 8}H0z"/><path fill="#000" d="{d}"/></svg>')
+
+
+def pix_avisar(user, pagador=""):
+    """A pessoa diz que pagou. Não libera nada. Um aviso aberto por pessoa: tocar de novo não cria outro.
+    Devolve (aviso, criado_agora)."""
+    from django.contrib.auth import get_user_model
+
+    from .models import Pagamento
+
+    with transaction.atomic():
+        get_user_model().objects.select_for_update().get(pk=user.pk)
+        p = Pagamento.objects.filter(user=user, origem=Pagamento.PIX, status="aguardando").first()
+        if p:
+            return p, False
+        return Pagamento.objects.create(
+            user=user, origem=Pagamento.PIX, referencia=uuid.uuid4().hex, status="aguardando", metodo="pix",
+            detalhe=" ".join(str(pagador).split())[:60], valor=preco(), dias=dias_plano()), True
+
+
+def pix_pendentes():
+    from .models import Pagamento
+
+    return Pagamento.objects.filter(origem=Pagamento.PIX, status="aguardando").select_related("user").order_by("criado")
+
+
+def pix_resolver(pagamento_id, aprovar, por):
+    """Administrador aprova (soma os dias) ou marca como não localizado. Cada aviso só pode ser resolvido uma vez.
+    Devolve o pagamento, ou None se ele já tinha sido resolvido."""
+    from .models import Pagamento
+
+    with transaction.atomic():
+        p = (Pagamento.objects.select_for_update()
+             .filter(pk=pagamento_id, origem=Pagamento.PIX, status="aguardando", creditado=False).first())
+        if not p:
+            return None
+        if aprovar:
+            _ajusta(p.user, p.dias)
+            p.status, p.creditado, p.aprovado_em = "approved", True, timezone.now()
+        else:
+            p.status = "nao_localizado"
+        p.por = por
+        p.save()
+        return p
 
 
 # --------------------------------------------------------------------------- API do Mercado Pago

@@ -13,5 +13,5 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Entrar</button>
   {% if cadastro_aberto %}<p style="text-align:center;margin:14px 0 0"><a href="{% url 'prf:cadastro' %}" style="color:var(--accent)">Criar conta grátis</a></p>{% endif %}
-  {% if inicio %}<p style="text-align:center;margin:8px 0 0"><a href="{% url 'prf:app' %}" style="color:var(--muted);font-size:14px">‹ Voltar ao início</a></p>{% endif %}
+  <p style="text-align:center;margin:8px 0 0"><a href="{% url 'prf:app' %}" style="color:var(--muted);font-size:14px">‹ Conhecer o PRF 2027</a></p>
 </form></body></html>

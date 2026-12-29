@@ -87,10 +87,10 @@ class Assinatura(models.Model):
 
 
 class Pagamento(models.Model):
-    """Cada tentativa de pagamento no Mercado Pago e cada liberação manual feita por um administrador."""
+    """Cada pagamento (Pix avisado pela pessoa ou Mercado Pago) e cada liberação manual feita por um administrador."""
 
-    MERCADOPAGO, MANUAL = "mercadopago", "manual"
-    ORIGENS = [(MERCADOPAGO, "Mercado Pago"), (MANUAL, "Liberação manual")]
+    MERCADOPAGO, MANUAL, PIX = "mercadopago", "manual", "pix"
+    ORIGENS = [(MERCADOPAGO, "Mercado Pago"), (MANUAL, "Liberação manual"), (PIX, "Pix direto")]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prf_pagamentos")
     origem = models.CharField(max_length=20, choices=ORIGENS, default=MERCADOPAGO)
@@ -121,6 +121,7 @@ class Pagamento(models.Model):
         "criado": "aguardando pagamento", "pending": "pendente", "in_process": "em análise", "authorized": "autorizado",
         "approved": "aprovado", "rejected": "recusado", "cancelled": "cancelado", "refunded": "reembolsado",
         "charged_back": "estornado", "in_mediation": "em disputa", "manual": "manual",
+        "aguardando": "em conferência", "nao_localizado": "não localizado",
     }
 
     @property

@@ -1,4 +1,43 @@
-# Cobrança do PRF 2027 (Mercado Pago, R$ 29,90 por 30 dias)
+# Cobrança do PRF 2027 (Pix direto, R$ 29,90 por 30 dias)
+
+Desde a versão 22 o pagamento é **só por Pix, direto na sua chave** (por exemplo, a do C6). O Mercado Pago está desligado.
+
+## Como funciona o pagamento
+1. A pessoa cria a conta, usa a amostra grátis e toca em **Assinar**. A tela **Planos** mostra o QR code, o Pix copia e cola (com o valor preenchido) e a sua chave.
+2. Ela paga no banco dela, volta, escreve o nome de quem fez o Pix e toca em **Já paguei**. Isso **não libera nada**: só cria um aviso.
+3. Quando você abre o app como administrador, aparece "1 pagamento Pix para conferir". Toque em **Conferir** (ou abra `/prf/usuarios/`).
+4. Confira no **extrato do banco** se o valor caiu, com o mesmo nome. Print de comprovante não serve como prova.
+   - **Caiu, liberar 30 dias**: o acesso é liberado na hora. Renovar antes de vencer soma os dias.
+   - **Não caiu**: a pessoa vê "não localizado" e pode avisar de novo.
+- O site não avisa por e-mail nem por celular: é preciso abrir o app para ver os avisos.
+- Reembolso: devolva o Pix pelo app do banco e use **Encerrar** em `/prf/usuarios/`. Encerrar corta todo o acesso da pessoa. Se ela ainda tinha dias de um pagamento anterior, devolva esses dias com **+ dias**.
+- Venceu: a pessoa volta para a amostra grátis e os dados de estudo continuam guardados. Faltando 5 dias ou menos, aparece "Renovar" no app.
+- Administradores (staff) sempre têm acesso. Tudo fica registrado em Admin > Pagamentos.
+- Enquanto `PRF_COBRANCA_ATIVA` não for `1`, ninguém é cobrado e os usuários logados usam o app livremente.
+
+## Ligar o Pix
+1. No app do seu banco, crie uma **chave Pix aleatória**. Ela aparece para quem vai pagar; usar CPF, celular ou e-mail mostraria esse dado a qualquer pessoa com conta no site.
+2. No servidor (ou no seu computador), coloque no arquivo de variáveis, por exemplo `~/django-site/.env-prf`:
+```
+export PRF_COBRANCA_ATIVA=1
+export PRF_PIX_CHAVE='sua-chave-pix'
+export PRF_PIX_NOME='Seu nome como aparece no banco'
+export PRF_PIX_CIDADE='Sua cidade'
+export PRF_CADASTRO_ABERTO=1
+# opcionais:
+# export PRF_PIX_PRAZO='até 24 horas'      (prazo de conferência mostrado na tela)
+# export PRF_PLANO_PRECO=29.90  PRF_PLANO_DIAS=30  PRF_PLANO_NOME='PRF 2027 - 30 dias'
+```
+3. Rode `source ~/django-site/.env-prf` antes de iniciar o site e reinicie. Se o site roda como serviço, as variáveis precisam estar na configuração do serviço.
+4. **Teste antes de divulgar**: entre com uma conta de aluno, leia o QR code com o app de outro banco e veja se aparecem o seu nome e R$ 29,90. Não há modo de teste no Pix direto: se confirmar, é um Pix de verdade.
+- Chave de celular precisa do +55: `+5583999998888`. CPF e CNPJ podem ir com ou sem pontuação.
+
+## Instalar a versão nova
+1. `python manage.py dumpdata prf -o ~/prf-antes.json` (cópia de segurança)
+2. Troque a pasta `prf/` inteira pela do zip.
+3. `python manage.py migrate`
+4. Reinicie o site.
+Opcional: `python manage.py test prf`.
 
 ## Três níveis de acesso (versão 19)
 | Quem | O que vê |
@@ -14,72 +53,14 @@
 - Variáveis novas (opcionais):
   - `PRF_AMOSTRA_QUESTOES` questões por dia (padrão `10`). `0` desliga a amostra: quem não tem plano vai direto para Planos, como na versão 18.
   - `PRF_AMOSTRA_MATERIA` matéria da amostra pelo número da lista do app (padrão `7` = Legislação de Trânsito). Se trocar a matéria, troque também o `prf/amostra/questoes.json` (campos `materia` e `assunto`) ou apague esse arquivo.
-- Com `PRF_COBRANCA_ATIVA` desligada **nada muda**: não há página pública (visitante vai para o login), nem amostra, nem limite.
+- Com `PRF_COBRANCA_ATIVA` desligada, não há amostra nem limite. A página pública aparece mesmo assim (desde a versão 23), com o preço e o aviso "As assinaturas abrem em breve".
+- O botão **Criar conta grátis** só aparece com `PRF_CADASTRO_ABERTO=1`. Antes de ligar, coloque a proteção `prf.seguranca.SomentePRF` (LEIA-ME, versão 23). Ligue sempre junto com `PRF_COBRANCA_ATIVA=1`: com a cobrança desligada, quem se cadastra usa tudo de graça.
 
-## Como funciona o pagamento
-- A pessoa cria a conta (ou você cria em /prf/usuarios/), entra e usa a amostra grátis. Para liberar tudo, toca em **Assinar** e vai para a tela **Planos**.
-- Ela clica em **Pagar R$ 29,90** e vai para a página do Mercado Pago (Pix ou cartão).
-- Quando o pagamento é aprovado, o Mercado Pago avisa o site (webhook). O site confere o pagamento direto na API do Mercado Pago e libera **30 dias**. Renovar antes de vencer soma os dias.
-- Ao voltar do Mercado Pago o site também confere. Se o aviso atrasar, existe o botão **"Já paguei, verificar"**.
-- Venceu: o app volta para a amostra grátis (ou para Planos, se a amostra estiver desligada). Os dados de estudo continuam guardados. Faltando 5 dias ou menos, aparece um aviso "Renovar" dentro do app.
-- Reembolso ou estorno: os 30 dias daquele pagamento são retirados sozinhos.
-- Administradores (staff) sempre têm acesso. Em /prf/usuarios/ aparece a coluna **Acesso pago**, com os botões **+ dias** (liberar na mão) e **Encerrar**. Tudo fica registrado em Admin > Pagamentos.
-- Enquanto `PRF_COBRANCA_ATIVA` não for `1`, **nada muda**: todos os usuários logados continuam usando o app como hoje.
-
-## 1. Instalar a versão 19
-1. Substitua a pasta `~/django-site/prf/` pela do zip.
-2. `python manage.py migrate` (cria as tabelas de acesso pago, pagamentos e uso da amostra grátis).
-3. Opcional: `python manage.py test prf` (39 testes, nenhum fala com o Mercado Pago de verdade).
-4. Reinicie o servidor. Quem já tinha o app instalado recebe a versão nova sozinho (cache `prf2027-v19`).
-
-## 2. Pegar as credenciais de TESTE no Mercado Pago
-1. Entre em https://www.mercadopago.com.br/developers com a sua conta e abra **Suas integrações**.
-2. **Criar aplicação**: escolha pagamentos online e o produto **Checkout Pro**.
-3. Na aplicação, abra **Credenciais de teste** e copie o **Access Token** (começa com `TEST-` ou `APP_USR-`).
-   Se o painel pedir, crie em **Contas de teste** uma conta *vendedor* e uma *comprador*. Use as credenciais da conta vendedora e pague com a compradora.
-4. Em **Webhooks > Configurar notificações**, na aba **Modo de teste**:
-   - URL: `https://SEU-ENDERECO/prf/pagamento/webhook/` (o endereço do passo 4 abaixo)
-   - Evento: **Pagamentos**
-   - Salve e copie a **assinatura secreta**.
-Nunca mande esses códigos por chat nem coloque no código. Eles vão só em variáveis de ambiente no seu computador ou servidor.
-
-## 3. Variáveis de ambiente (no seu computador)
-Crie o arquivo `~/django-site/.env-prf` (fora de qualquer pasta que vá para o GitHub):
-```
-export PRF_COBRANCA_ATIVA=1
-export PRF_MP_ACCESS_TOKEN='cole-aqui-o-access-token-de-teste'
-export PRF_MP_WEBHOOK_SECRET='cole-aqui-a-assinatura-secreta'
-export PRF_SITE_URL='https://SEU-ENDERECO'
-export PRF_CADASTRO_ABERTO=1
-# opcionais: PRF_PLANO_PRECO=29.90  PRF_PLANO_DIAS=30  PRF_PLANO_NOME='PRF 2027 - 30 dias'
-```
-Antes de rodar o servidor: `source ~/django-site/.env-prf`.
-
-## 4. Testar no seu computador com um túnel (endereço https temporário)
-O Mercado Pago só consegue avisar o site se ele tiver um endereço público com https.
-1. Instale o cloudflared (https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
-2. Com o Django rodando em 127.0.0.1:8001, rode: `cloudflared tunnel --url http://127.0.0.1:8001`
-3. Ele mostra um endereço como `https://algo-aleatorio.trycloudflare.com`. Use esse endereço em `PRF_SITE_URL` e na URL do webhook (passo 2.4).
-4. Em `config/settings.py`, libere o endereço:
-   ```
-   ALLOWED_HOSTS += [".trycloudflare.com"]
-   CSRF_TRUSTED_ORIGINS = ["https://*.trycloudflare.com"]
-   ```
-5. `source ~/django-site/.env-prf` e reinicie o `runserver`.
-O endereço do túnel muda a cada vez que você o abre: atualize `PRF_SITE_URL` e a URL do webhook.
-
-## 5. Roteiro de teste (tudo em modo de teste, sem dinheiro real)
-1. Numa janela anônima, abra `https://SEU-ENDERECO/prf/`: deve aparecer a página pública com o preço. Toque em **Criar conta grátis** e crie uma conta de aluno. Ela deve cair no app com a faixa azul "Amostra grátis".
-2. Toque em Estudar agora ou Flashcards: deve abrir o convite para assinar. Em Questões, resolva as 10 do dia: na 11ª aparece o aviso de limite.
-3. Clique em **Pagar R$ 29,90** e pague com a conta compradora de teste ou com um cartão de teste do Mercado Pago (veja "Cartões de teste" na documentação; o nome do titular `APRO` aprova o pagamento).
-4. Ao voltar, o acesso deve estar liberado por 30 dias. Em Admin > Pagamentos aparece o registro "approved".
-5. Teste também: pagamento recusado (titular `OTHE`), o botão "Já paguei, verificar", e **+ dias / Encerrar** em /prf/usuarios/.
-6. Reembolso: devolva o pagamento de teste no painel do Mercado Pago. O acesso deve ser retirado.
-
-## 6. Para cobrar de verdade (depois dos testes)
-- Hospedar o site num servidor com https e endereço fixo (o túnel é só para teste).
-- Trocar para as **Credenciais de produção** e configurar o webhook na aba **Modo produtivo** (a assinatura secreta é outra).
-- `DEBUG = False` no settings.
-- Editar o contato e revisar o texto em `prf/templates/prf/termos.html`.
-- **Atenção:** quem se cadastra sozinho vira usuário do mesmo Django dos apps angelus, dashboard e obras. Se esses apps só pedem login, essas pessoas conseguiriam entrar neles. Antes de ligar `PRF_CADASTRO_ABERTO=1`, confira se eles exigem permissão de staff. Os novos usuários ficam no grupo "PRF assinantes", o que ajuda a separar.
+## Antes de vender
+- Site num servidor com https e endereço fixo, com `DEBUG = False`.
+- Coloque o contato e revise o texto em `prf/templates/prf/termos.html`.
+- **Atenção:** quem se cadastra sozinho vira usuário do mesmo Django dos apps angelus, dashboard e obras. Se esses apps só pedem login, essas pessoas conseguiriam entrar neles. Confira se eles exigem permissão de staff antes de ligar `PRF_CADASTRO_ABERTO=1`. Os novos usuários ficam no grupo "PRF assinantes".
 - Confirme com um contador como declarar a renda (CPF/carnê-leão ou MEI) e a nota fiscal.
+
+## Mercado Pago (desligado)
+O código continua no app, mas não é usado. Ele só volta a funcionar com `PRF_MP_ATIVO=1`, as credenciais `PRF_MP_ACCESS_TOKEN` e `PRF_MP_WEBHOOK_SECRET`, e **sem** `PRF_PIX_CHAVE` (se a chave Pix estiver preenchida, ela tem preferência).

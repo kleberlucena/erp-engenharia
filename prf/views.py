@@ -15,7 +15,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.views import LoginView
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,6 +24,7 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 
 from . import banco, cobranca
 from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao
@@ -57,6 +58,7 @@ AVISO_RENOVAR = (
     '<span>{texto}</span><a href="{url}" style="color:#f2c79a;font-weight:700">Renovar</a>'
     '<button onclick="this.parentNode.remove()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">×</button></div>'
 )
+AVISO_PIX = AVISO_RENOVAR.replace("{texto}", "{n} pagamento{s} Pix para conferir.").replace("Renovar", "Conferir")
 
 
 AMOSTRA_ARQ = Path(__file__).resolve().parent / "amostra" / "questoes.json"
@@ -87,20 +89,39 @@ def _html_app(extra_head="", extra_body=""):
     return resp
 
 
+# Matérias mostradas na página pública (as mesmas da lista do app).
+MATERIAS = [
+    "Português", "Raciocínio Lógico", "Informática", "Física", "Ética e Cidadania", "Geopolítica",
+    "Língua Estrangeira", "Legislação de Trânsito", "Direito Administrativo", "Direito Constitucional",
+    "Direito Penal", "Direito Processual Penal", "Legislação Especial", "Direitos Humanos",
+]
+
+
+def _pagina_publica(request):
+    """O que o visitante vê: apresentação do site, questões para experimentar e preço. Nada do sistema abre sem login."""
+    ativa, preco, dias = cobranca.ativa(), cobranca.preco(), cobranca.dias_plano()
+    resumo = Questao.objects.aggregate(total=Count("pk"), provas=Count("pk", filter=Q(origem="prova")))
+    cheio = {k: f"{v // 100 * 100:,}".replace(",", ".") if v >= 100 else "" for k, v in resumo.items()}
+    return render(request, "prf/inicio.html", {
+        "vendas": ativa and bool(cobranca.forma()), "preco": preco, "dias": dias, "menos_de_um": preco < dias,
+        "cadastro_aberto": cobranca.cadastro_aberto(), "amostra": cobranca.amostra_limite() if ativa else 0,
+        "materias": MATERIAS, "base": cobranca.base_url(request), **cheio})
+
+
 @ensure_csrf_cookie
 def app(request):
     u = request.user
     if not u.is_authenticated:
-        if cobranca.ativa():  # visitante: página pública de apresentação
-            return render(request, "prf/inicio.html", {
-                "preco": cobranca.preco(), "dias": cobranca.dias_plano(), "cadastro_aberto": cobranca.cadastro_aberto(),
-                "amostra": cobranca.amostra_limite(), "inicio": True})
-        return redirect(f"{reverse('prf:entrar')}?next={request.path}")
+        return _pagina_publica(request)  # sempre, com a cobrança ligada ou não
     if not cobranca.tem_acesso(u):
         if cobranca.em_amostra(u):  # logado sem plano: app em modo amostra grátis
             cfg = json.dumps(_amostra_cfg(u), ensure_ascii=False).replace("<", "\\u003c")
             return _html_app(extra_head=f"<script>window.PRF_AMOSTRA={cfg};</script>")
         return redirect("prf:planos")
+    if cobranca.ativa() and u.is_staff:
+        n = cobranca.pix_pendentes().count()
+        if n:  # lembra o administrador de conferir os Pix avisados
+            return _html_app(extra_body=AVISO_PIX.format(n=n, s="" if n == 1 else "s", url=reverse("prf:usuarios")))
     if cobranca.ativa() and not (u.is_staff or u.is_superuser):
         dias = cobranca.dias_restantes(u)
         if dias <= 5:  # aviso discreto para renovar
@@ -156,13 +177,12 @@ class Entrar(LoginView):
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         ctx["cadastro_aberto"] = cobranca.cadastro_aberto()
-        ctx["inicio"] = cobranca.ativa()
         return ctx
 
 
 def sair(request):
     logout(request)
-    return redirect("prf:app" if cobranca.ativa() else "prf:entrar")
+    return redirect("prf:app")
 
 
 # Os dados de estudo passam fácil de 2,5 MB (limite padrão do Django para request.body) quando há muitos lotes de
@@ -301,6 +321,15 @@ def usuarios(request):
                     novo.set_password(senha)
                     novo.save()
                     messages.success(request, f"Usuário {nome_usuario} criado.")
+        elif acao in {"pix_aprovar", "pix_recusar"}:
+            pid = request.POST.get("pagamento", "")
+            p = cobranca.pix_resolver(pid, acao == "pix_aprovar", request.user) if pid.isdecimal() else None
+            if not p:
+                messages.error(request, "Esse aviso de Pix já foi resolvido.")
+            elif p.creditado:
+                messages.success(request, f"Pix de {p.user.username} aprovado: +{p.dias} dias de acesso.")
+            else:
+                messages.success(request, f"Pix de {p.user.username} marcado como não localizado.")
         else:
             alvo = get_object_or_404(User, pk=request.POST.get("id"))
             if acao == "senha":
@@ -333,7 +362,8 @@ def usuarios(request):
         return redirect("prf:usuarios")
     lista = User.objects.order_by("username").select_related("prf_estado", "prf_assinatura")
     return render(request, "prf/usuarios.html", {"lista": lista, "cobranca": cobranca.ativa(),
-                                                  "agora": timezone.now(), "dias_plano": cobranca.dias_plano()})
+                                                  "agora": timezone.now(), "dias_plano": cobranca.dias_plano(),
+                                                  "pix": cobranca.pix_pendentes() if cobranca.ativa() else []})
 
 
 # ===================== Banco de questões (v21) =====================
@@ -636,28 +666,45 @@ def midia(request, pk, nome):
 
 
 # ===================== Cobrança (v18) =====================
-# Plano avulso: paga pelo Mercado Pago e ganha PRF_PLANO_DIAS dias. Ver cobranca.py.
+# Plano avulso: paga por Pix direto (conferência manual, v22) ou Mercado Pago (desligado) e ganha
+# PRF_PLANO_DIAS dias. Ver cobranca.py.
 @login_required(login_url=LOGIN_URL)
 def planos(request):
     u = request.user
+    forma = cobranca.forma()
     hist = Pagamento.objects.filter(user=u).exclude(status="criado", mp_id__isnull=True,
                                                      criado__lt=timezone.now() - datetime.timedelta(days=2))[:15]
     return render(request, "prf/planos.html", {
-        "ativa": cobranca.ativa(), "configurada": cobranca.configurada(), "tem_acesso": cobranca.tem_acesso(u),
+        "ativa": cobranca.ativa(), "tem_acesso": cobranca.tem_acesso(u),
         "admin": u.is_staff or u.is_superuser, "valido_ate": cobranca.validade(u),
         "dias_restantes": cobranca.dias_restantes(u), "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
         "nome_plano": cobranca.nome_plano(), "historico": hist,
         "amostra": cobranca.em_amostra(u), "amostra_limite": cobranca.amostra_limite(),
         "amostra_usadas": cobranca.amostra_usadas(u) if cobranca.em_amostra(u) else 0,
-        "pendente": Pagamento.objects.filter(user=u, origem=Pagamento.MERCADOPAGO, creditado=False,
-                                             criado__gte=timezone.now() - datetime.timedelta(days=3)).exists(),
+        "forma": forma, "pix_chave": cobranca.pix_chave(), "pix_nome": cobranca.conf("PRF_PIX_NOME"),
+        "pix_prazo": cobranca.conf("PRF_PIX_PRAZO"),
+        "pix_codigo": cobranca.pix_copia_e_cola(), "pix_qr": mark_safe(cobranca.pix_qr_svg()),  # só números e tags nossas
+        "pix_aviso": Pagamento.objects.filter(user=u, origem=Pagamento.PIX, status="aguardando").first(),
     })
 
 
 @require_http_methods(["POST"])
 @login_required(login_url=LOGIN_URL)
+def pix_avisar(request):
+    """"Já paguei": registra o aviso para um administrador conferir. Não libera o acesso."""
+    if cobranca.forma() != "pix":
+        messages.error(request, "O pagamento por Pix não está configurado. Fale com o administrador.")
+        return redirect("prf:planos")
+    _, novo = cobranca.pix_avisar(request.user, request.POST.get("pagador", ""))
+    messages.success(request, "Aviso recebido! Vamos conferir o Pix e liberar o seu acesso." if novo
+                     else "Seu aviso já foi recebido e está em conferência.")
+    return redirect("prf:planos")
+
+
+@require_http_methods(["POST"])
+@login_required(login_url=LOGIN_URL)
 def pagar(request):
-    if not cobranca.configurada():
+    if cobranca.forma() != "mercadopago":
         messages.error(request, "O pagamento ainda não foi configurado. Fale com o administrador.")
         return redirect("prf:planos")
     try:
@@ -789,4 +836,5 @@ def cadastro(request):
 
 
 def termos(request):
-    return render(request, "prf/termos.html", {"preco": cobranca.preco(), "dias": cobranca.dias_plano()})
+    return render(request, "prf/termos.html", {"preco": cobranca.preco(), "dias": cobranca.dias_plano(),
+                                               "forma": cobranca.forma()})

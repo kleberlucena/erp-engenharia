@@ -1,69 +1,153 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>PRF 2027 | Central de estudos para a Polícia Rodoviária Federal</title>
-<meta name="description" content="Organize o estudo para a PRF: o que estudar agora, questões Certo/Errado no padrão Cebraspe, flashcards, simulados e estatísticas por matéria.">
+<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>PRF 2027 | Questões Certo/Errado e plano de estudo para a PRF</title>
+<meta name="description" content="Treine para a PRF com questões Certo/Errado no estilo Cebraspe, gabarito comentado, flashcards, simulados e estatísticas por matéria.">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="PRF 2027: saiba o que estudar hoje e onde está perdendo ponto">
+<meta property="og:description" content="Questões Certo/Errado no estilo Cebraspe com gabarito comentado, flashcards e estatísticas por matéria.">
+<meta property="og:url" content="{{ base }}{% url 'prf:app' %}"><meta property="og:image" content="{{ base }}{% url 'prf:arquivo' 'icon-512.png' %}">
 <style>
-.hd{background:#0b2a5c;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px}
-.hd .marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}.hd svg{width:34px;height:38px}
-.hd b{font:800 20px system-ui,sans-serif;letter-spacing:.3px}.hd b span{color:#ffc72c}.hd small{display:block;color:#c9d6ee;font-size:12px;margin-top:-3px}
-.hd nav{margin-left:auto;display:flex;gap:8px}
-.bt{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:11px 18px}
-.bt.am{background:#ffc72c;color:#0b2a5c}.bt.cl{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35)}
-.bt.az{background:#0b2a5c;color:#fff}.bt.lg{font-size:17px;padding:14px 22px}
-.hero{background:linear-gradient(180deg,#0b2a5c 0%,#14408a 100%);color:#fff;padding:42px 18px 56px;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;left:0;right:0;bottom:18px;height:6px;background:repeating-linear-gradient(90deg,#ffc72c 0 38px,transparent 38px 64px)}
-.hero .in{max-width:860px;margin:0 auto}
-.hero h1{font:800 clamp(30px,6vw,50px)/1.08 system-ui,sans-serif;margin:0 0 14px;letter-spacing:-.5px}.hero h1 span{color:#ffc72c}
-.hero p{font-size:clamp(16px,2.6vw,19px);color:#dbe5f6;max-width:640px;margin:0 0 22px}
-.hero .row{gap:10px}.hero .nota{font-size:14px;color:#c9d6ee;margin-top:14px}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.rec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
-.rec .ic{font-size:26px}.rec h3{margin:6px 0 4px;font:700 17px system-ui,sans-serif}.rec p{margin:0;color:var(--muted);font-size:15px}
-.precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.plano{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
-.plano.dest{border:2px solid #0b2a5c;box-shadow:0 10px 26px rgba(11,42,92,.15)}
-.plano .v{font:800 38px system-ui,sans-serif;color:#0b2a5c;margin:4px 0}.plano .v small{font:400 16px system-ui;color:var(--muted)}
-@media(prefers-color-scheme:dark){.plano .v{color:#ffc72c}.plano.dest{border-color:#ffc72c}.bt.az{background:#ffc72c;color:#0b2a5c}}
-.plano ul{padding-left:20px;margin:10px 0 16px}.plano li{margin:4px 0}
-h2.t{font:800 24px system-ui,sans-serif;margin:30px 0 12px}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:26px 16px 36px}footer a{color:var(--accent)}
+:root{--az:#0b2a5c;--az2:#14408a;--am:#ffc72c;--bg:#f4f6fa;--surface:#fff;--ink:#14213a;--muted:#5a6780;--line:#dbe1ec;--forte:#0b2a5c;--ok:#1d7a46;--okbg:#e3f3e9;--no:#b3352a;--nobg:#fbe7e4;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1626;--surface:#152238;--ink:#e8edf7;--muted:#a3b0c8;--line:#2a3a57;--forte:#ffc72c;--ok:#7fd6a2;--okbg:#17382a;--no:#ff9d92;--nobg:#42201f}}
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-family:var(--sans)}h1,h2,h3{font-family:var(--sans);text-wrap:balance}
+.in{max-width:1080px;margin:0 auto;padding:0 20px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.hd{background:var(--az);color:#fff}.hd .in{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.marca{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px;white-space:nowrap}.marca svg{width:32px;height:36px}.marca i{font-style:normal;color:var(--am)}
+.hd nav{margin-left:auto;display:flex;gap:18px;align-items:center}.hd nav a:not(.bt){color:#dbe5f6;text-decoration:none;font-size:15px}
+.bt{display:inline-block;text-align:center;text-decoration:none;font-weight:700;border-radius:10px;padding:11px 18px;border:1px solid transparent}
+.bt.am{background:var(--am);color:var(--az)}.bt.am:hover{background:#ffd45c}.bt.cl{color:#fff;border-color:rgba(255,255,255,.45)}.bt.cl:hover{background:rgba(255,255,255,.12)}
+.bt.li{color:var(--forte);border-color:var(--forte)}.bt.lg{font-size:17px;padding:14px 24px}
+.hero{background:var(--az);color:#fff;padding:48px 0 0}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;align-items:center;padding-bottom:48px}
+.hero h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px}
+.hero p{font-size:18px;color:#dbe5f6;margin:0 0 24px;max-width:32em}.acoes{display:flex;gap:10px;flex-wrap:wrap}
+.hero p.nota{font-size:15px;color:#c9d6ee;margin:14px 0 0}
+.faixa{height:6px;background:repeating-linear-gradient(90deg,var(--am) 0 40px,transparent 40px 68px)}
+.qz{background:var(--surface);color:var(--ink);border-radius:16px;padding:22px;min-height:370px;display:flex;flex-direction:column}
+.qz .cab{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:12px}.qz .cab b{color:var(--ink)}
+.qz .en{font-size:17px;line-height:1.55;margin:0 0 18px;color:var(--ink);max-width:none}
+.qz .ce{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.qz .ce button{background:transparent;color:var(--ink);border:2px solid var(--line);padding:13px;font-weight:700}.qz .ce button:hover:not(:disabled){border-color:var(--forte)}
+.qz .ce button:disabled{cursor:default;opacity:.55}.qz .ce button.certa{border-color:var(--ok);color:var(--ok);opacity:1}.qz .ce button.errada{border-color:var(--no);color:var(--no);opacity:1}
+.qz .res{border-radius:10px;padding:12px 14px;margin-top:12px;font-size:15px}.qz .res.ok{background:var(--okbg)}.qz .res.no{background:var(--nobg)}.qz .res.ok b:first-child{color:var(--ok)}.qz .res.no b:first-child{color:var(--no)}
+.qz .prox{background:var(--az);color:#fff;margin-top:12px;width:100%}.qz .fim{margin:auto 0;text-align:center}.qz .fim .n{font-size:46px;font-weight:800;color:var(--forte);line-height:1.1;font-variant-numeric:tabular-nums}
+.qz .fim p{color:var(--ink);font-size:16px;margin:8px auto 18px}[hidden]{display:none!important}
+section.b{padding:60px 0 0}section.b h2{font-weight:800;font-size:clamp(25px,3.4vw,34px);letter-spacing:-.015em;line-height:1.15;margin:0 0 10px}
+section.b .sub{color:var(--muted);font-size:17px;margin:0 0 26px;max-width:40em}
+.nums{display:flex;flex-wrap:wrap;gap:14px 44px;padding:26px 20px;border-bottom:1px solid var(--line)}.nums div{color:var(--muted);font-size:15px}.nums b{display:block;color:var(--forte);font-size:28px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}
+.lista{margin:0;padding:0;list-style:none}.lista li{padding:16px 0;border-top:1px solid var(--line)}.lista li:first-child{border-top:0;padding-top:0}.lista b{display:block;font-size:17px;margin-bottom:2px}.lista span{color:var(--muted)}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}.painel .tt{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:16px}.painel .tt small{font-weight:400}
+.ln{margin:13px 0}.ln div:first-child{display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px}.ln .bar{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.ln .bar i{display:block;height:100%;background:var(--az2)}.ln.f .bar i{background:var(--am)}
+.painel .dica{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:15px}
+.mats{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.mats li{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 13px;font-size:15px}
+.precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;max-width:820px}
+.plano{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column}.plano.dest{border:2px solid var(--forte)}
+.plano h3{margin:0;font-size:18px}.plano .v{font-weight:800;font-size:40px;color:var(--forte);margin:6px 0 0;line-height:1.15}.plano .v small{font-weight:400;font-size:16px}.plano .dia{color:var(--muted);font-size:15px;margin:2px 0 0}
+.plano ul{padding-left:20px;margin:16px 0 22px}.plano li{margin:7px 0}.plano .bt,.plano .breve{margin-top:auto}.plano .breve{color:var(--muted);margin-bottom:0}
+details{border-top:1px solid var(--line);max-width:820px}details:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:17px}details p{margin:0 0 18px;color:var(--muted);max-width:44em}
+.fecho{background:var(--az);color:#fff;margin-top:64px}.fecho .in{padding-top:46px;padding-bottom:46px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.fecho h2{margin:0;font-weight:800;font-size:clamp(24px,3.2vw,32px);max-width:20em;line-height:1.2}
+footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(--forte)}
+@media(max-width:820px){.hero{padding-top:32px}.hero .in,.duo{grid-template-columns:minmax(0,1fr);gap:30px}.hero .in{padding-bottom:36px}.hd nav a:not(.bt){display:none}section.b{padding-top:46px}.nums{gap:16px 30px}.acoes .bt{flex:1 1 100%}.fecho .bt{width:100%}}
 </style></head><body>
-<header class="hd">
+{% url 'prf:entrar' as u_entrar %}{% url 'prf:cadastro' as u_cadastro %}
+<header class="hd"><div class="in">
   <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 L60 12 V34 C60 52 47 64 32 70 C17 64 4 52 4 34 V12Z" fill="#0b2a5c" stroke="#ffc72c" stroke-width="4" stroke-linejoin="round"/><path d="M32 9 L54 17 V34 C54 48 44 58 32 63 C20 58 10 48 10 34 V17Z" fill="#14408a"/><path d="M32 13l2.9 6 6.6.9-4.8 4.6 1.2 6.5L32 27.9 26.1 31l1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc72c"/><path d="M32 38 V43 M32 47 V52 M32 56 V61" stroke="#ffc72c" stroke-width="2.4" stroke-linecap="round"/></svg>
-    <span><b>PRF <span>2027</span></b><small>Central de estudos</small></span></a>
-  <nav><a class="bt cl" href="{% url 'prf:entrar' %}">Entrar</a></nav>
-</header>
+    <span>PRF <i>2027</i></span></a>
+  <nav><a href="#recursos">O que tem dentro</a><a href="#preco">Preço</a><a class="bt cl" href="{{ u_entrar }}">Entrar</a></nav>
+</div></header>
 
 <section class="hero"><div class="in">
-  <h1>Estude para a <span>PRF</span> sabendo exatamente o que fazer hoje.</h1>
-  <p>Um painel que diz o que estudar, guarda o que você já estudou, treina com questões Certo/Errado no padrão Cebraspe e mostra, matéria por matéria, onde você está perdendo ponto.</p>
-  <div class="row">
-    {% if cadastro_aberto %}<a class="bt am lg" href="{% url 'prf:cadastro' %}">Criar conta grátis</a>{% endif %}
-    <a class="bt cl lg" href="{% url 'prf:entrar' %}">Já tenho conta, entrar</a>
+  <div>
+    <h1>Saiba o que estudar hoje e onde está perdendo ponto na PRF.</h1>
+    <p>Treine com questões Certo/Errado no estilo Cebraspe, entenda a pegadinha de cada erro e veja sua nota líquida por matéria.</p>
+    <div class="acoes">
+      {% if cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta grátis</a><a class="bt cl lg" href="#preco">Ver preço</a>
+      {% else %}<a class="bt am lg" href="#preco">Ver o que está incluído</a><a class="bt cl lg" href="{{ u_entrar }}">Já tenho conta</a>{% endif %}
+    </div>
+    {% if cadastro_aberto and amostra %}<p class="nota">{{ amostra }} questões grátis por dia, sem cartão.</p>{% elif not cadastro_aberto %}<p class="nota">As inscrições de novos alunos abrem em breve. Enquanto isso, responda às questões desta página.</p>{% endif %}
   </div>
-  {% if cadastro_aberto and amostra %}<p class="nota">Conta grátis com amostra: {{ amostra }} questões por dia, sem cartão.</p>{% endif %}
+  <div class="qz" id="qz" aria-live="polite">
+    <div class="cab"><b id="qmat">Legislação de Trânsito</b><span id="qnum">Questão 1 de 3</span></div>
+    <p class="en" id="qen">Transitada em julgado a sentença condenatória, o réu será intimado a entregar à autoridade judiciária, em setenta e duas horas, a permissão para dirigir ou a carteira de habilitação.</p>
+    <div class="ce" id="qce"><button type="button" data-r="C">Certo</button><button type="button" data-r="E">Errado</button></div>
+    <div class="res" id="qres" hidden></div>
+    <button type="button" class="prox" id="qprox" hidden>Próxima questão</button>
+    <div class="fim" id="qfim" hidden><div class="n" id="qnota"></div><p id="qtxt"></p>
+      <a class="bt am lg" href="{% if cadastro_aberto %}{{ u_cadastro }}{% else %}#preco{% endif %}">{% if cadastro_aberto %}Continuar treinando grátis{% else %}Ver o que está incluído{% endif %}</a></div>
+  </div>
+</div><div class="faixa"></div></section>
+
+{% if total %}<div class="in nums">
+  <div><b>+{{ total }}</b>questões comentadas</div>
+  {% if provas %}<div><b>+{{ provas }}</b>itens de provas anteriores</div>{% endif %}
+  <div><b>14</b>matérias do edital</div>
+</div>{% endif %}
+
+<main style="max-width:none;padding:0">
+<section class="b" id="recursos"><div class="in duo">
+  <div><h2>Chega de abrir o material sem saber por onde começar</h2>
+    <p class="sub">Você entra, vê a próxima tarefa e estuda. O site guarda o resto.</p>
+    <ul class="lista">
+      <li><b>Estudar agora</b><span>Matérias e assuntos em ordem de peso na prova, quadro da semana e o ponto onde você parou.</span></li>
+      <li><b>Questões com a pegadinha explicada</b><span>O comentário mostra o que torna o item errado. As que você erra voltam para revisão.</span></li>
+      <li><b>Flashcards</b><span>Transforme um erro em cartão com um toque e revise em 1, 3, 7, 15 e 30 dias.</span></li>
+      <li><b>Simulados e tempo de estudo</b><span>Registre acertos por matéria. O tempo de estudo nas questões é contado sozinho.</span></li>
+    </ul></div>
+  <div class="painel"><div class="tt"><span>Onde melhorar</span><small>Exemplo</small></div>
+    <div class="ln"><div><span>Direito Administrativo</span><b>82%</b></div><div class="bar"><i style="width:82%"></i></div></div>
+    <div class="ln"><div><span>Português</span><b>76%</b></div><div class="bar"><i style="width:76%"></i></div></div>
+    <div class="ln"><div><span>Legislação de Trânsito</span><b>71%</b></div><div class="bar"><i style="width:71%"></i></div></div>
+    <div class="ln f"><div><span>Informática</span><b>54%</b></div><div class="bar"><i style="width:54%"></i></div></div>
+    <div class="ln f"><div><span>Física</span><b>43%</b></div><div class="bar"><i style="width:43%"></i></div></div>
+    <div class="dica"><b>Pegadinha que mais derruba:</b> prazo ou número trocado.</div></div>
 </div></section>
 
-<main>
-  <h2 class="t">O que você encontra lá dentro</h2>
-  <div class="grade">
-    <div class="rec"><div class="ic">🎯</div><h3>Estudar agora</h3><p>Matérias e assuntos ordenados pelo que mais cai na prova, com quadro da semana e "onde parei".</p></div>
-    <div class="rec"><div class="ic">✅</div><h3>Questões Cebraspe</h3><p>Itens Certo/Errado com gabarito comentado, a pegadinha explicada e revisão automática dos erros.</p></div>
-    <div class="rec"><div class="ic">🃏</div><h3>Flashcards</h3><p>Transforme o que errou em cartões e revise no intervalo certo para não esquecer.</p></div>
-    <div class="rec"><div class="ic">⏱️</div><h3>Simulados e tempo</h3><p>Registre simulados por matéria e acompanhe quanto tempo estuda por dia.</p></div>
-    <div class="rec"><div class="ic">📊</div><h3>Estatísticas</h3><p>Nota líquida, aproveitamento por matéria e assunto, e as pegadinhas que você mais erra.</p></div>
-    <div class="rec"><div class="ic">📰</div><h3>Blog</h3><p>Novidades do concurso e dicas de estudo, com fotos, vídeos e PDFs.</p></div>
-  </div>
+<section class="b"><div class="in"><h2>As matérias da prova em um só lugar</h2>
+  <p class="sub">Organizadas a partir do último edital da PRF. Funciona no celular e no computador, com o progresso salvo na sua conta.</p>
+  <ul class="mats">{% for m in materias %}<li>{{ m }}</li>{% endfor %}</ul></div></section>
 
-  <h2 class="t">Planos</h2>
+<section class="b" id="preco"><div class="in"><h2>{% if amostra and cadastro_aberto %}Comece grátis. Assine se fizer sentido.{% else %}Um preço, acesso a tudo{% endif %}</h2>
+  <p class="sub">O pagamento vale por {{ dias }} dias e não se renova sozinho.</p>
   <div class="precos">
-    {% if cadastro_aberto and amostra %}<div class="plano"><h3 style="margin:0">Amostra grátis</h3>
-      <div class="v">R$ 0</div>
-      <ul><li>{{ amostra }} questões por dia de Legislação de Trânsito</li><li>Gabarito comentado e pegadinha explicada</li><li>Sem cartão e sem prazo</li></ul>
-      <a class="bt cl" style="background:var(--soft);color:var(--accent);border:0" href="{% url 'prf:cadastro' %}">Criar conta grátis</a></div>{% endif %}
-    <div class="plano dest"><h3 style="margin:0">Acesso completo</h3>
-      <div class="v">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>
-      <ul><li>Todas as matérias, questões, flashcards, simulados, estatísticas e Blog</li><li>Pix ou cartão pelo Mercado Pago</li><li>Não é assinatura: nada é cobrado sozinho</li></ul>
-      <a class="bt az" href="{% if cadastro_aberto %}{% url 'prf:cadastro' %}{% else %}{% url 'prf:entrar' %}{% endif %}">{% if cadastro_aberto %}Criar conta e assinar{% else %}Entrar para assinar{% endif %}</a></div>
-  </div>
+    <div class="plano dest"><h3>Acesso completo</h3>
+      <div class="v">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>{% if menos_de_um %}<p class="dia">Menos de R$ 1 por dia</p>{% endif %}
+      <ul><li>Todas as matérias e questões, sem limite diário</li><li>Flashcards, simulados e revisões</li><li>Estatísticas por matéria, assunto e pegadinha</li><li>Blog com novidades do concurso e dicas</li></ul>
+      {% if vendas and cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta e assinar</a>{% elif vendas %}<a class="bt am lg" href="{{ u_entrar }}">Entrar para assinar</a>{% else %}<p class="breve">As assinaturas abrem em breve.</p>{% endif %}</div>
+    {% if cadastro_aberto and amostra %}<div class="plano"><h3>Amostra grátis</h3>
+      <div class="v">R$ 0</div><p class="dia">Sem cartão e sem prazo</p>
+      <ul><li>{{ amostra }} questões por dia de Legislação de Trânsito</li><li>Gabarito comentado</li><li>Seu progresso continua se você assinar</li></ul>
+      <a class="bt li lg" href="{{ u_cadastro }}">Criar conta grátis</a></div>{% endif %}
+  </div></div></section>
+
+<section class="b"><div class="in"><h2>Dúvidas comuns</h2>
+  <details><summary>Como eu pago?</summary><p>Por Pix, dentro do site, depois de criar a conta. O acesso completo é liberado assim que o pagamento é confirmado.</p></details>
+  <details><summary>Vou ser cobrado todo mês?</summary><p>Não. Cada pagamento vale por {{ dias }} dias. Para continuar, você paga de novo quando quiser.</p></details>
+  <details><summary>E se eu não gostar?</summary><p>Você pode desistir em até 7 dias da compra e receber o valor de volta, como prevê o Código de Defesa do Consumidor.</p></details>
+  <details><summary>Perco meu progresso quando o acesso vence?</summary><p>Não. Seus acertos, erros e anotações ficam guardados e voltam quando você renovar.</p></details>
+  <details><summary>O site é oficial da PRF?</summary><p>Não. É uma ferramenta de estudo independente, sem ligação com a Polícia Rodoviária Federal ou com o Cebraspe, e não garante aprovação.</p></details>
+</div></section>
 </main>
-<footer>PRF 2027 · Central de estudos independente, sem ligação oficial com a Polícia Rodoviária Federal. · <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></footer>
+
+<section class="fecho"><div class="in"><h2>Cada dia de treino mostra um ponto a recuperar.</h2>
+  <a class="bt am lg" href="{% if cadastro_aberto %}{{ u_cadastro }}{% else %}{{ u_entrar }}{% endif %}">{% if cadastro_aberto %}Criar conta grátis{% else %}Entrar{% endif %}</a></div></section>
+<footer><div class="in">PRF 2027, central de estudos independente. <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></div></footer>
+<script>
+(function(){
+  var Q=[
+    {m:'Legislação de Trânsito',q:document.getElementById('qen').textContent,g:'E',w:'Pegadinha: prazo trocado. O CTB (art. 293, § 1º) dá 48 horas, e não 72.'},
+    {m:'Direito Constitucional',q:'O mandado de segurança é o remédio constitucional adequado para proteger o direito de locomoção ameaçado por ilegalidade.',g:'E',w:'Pegadinha: conceito trocado. Quem protege a liberdade de locomoção é o habeas corpus (CF, art. 5º, LXVIII).'},
+    {m:'Direito Administrativo',q:'A aplicação de multa de trânsito pela PRF é manifestação do poder de polícia.',g:'C',w:'O poder de polícia limita a liberdade e a propriedade em favor do interesse público. A fiscalização de trânsito é exemplo típico.'}
+  ],n=0,ok=0,$=function(i){return document.getElementById(i)},bs=$('qce').querySelectorAll('button');
+  function mostra(){var x=Q[n];$('qmat').textContent=x.m;$('qnum').textContent='Questão '+(n+1)+' de '+Q.length;$('qen').textContent=x.q;$('qres').hidden=$('qprox').hidden=true;
+    bs.forEach(function(b){b.disabled=false;b.className=''})}
+  bs.forEach(function(b){b.onclick=function(){var x=Q[n],a=b.dataset.r===x.g;if(a)ok++;
+    bs.forEach(function(k){k.disabled=true;if(k.dataset.r===x.g)k.className='certa';else if(k===b)k.className='errada'});
+    var r=$('qres');r.className='res '+(a?'ok':'no');r.textContent='';var t=document.createElement('b');t.textContent=(a?'Você acertou. ':'Você errou. ')+'Gabarito: '+(x.g==='C'?'Certo. ':'Errado. ');r.append(t,x.w);r.hidden=false;
+    $('qprox').textContent=n<Q.length-1?'Próxima questão':'Ver minha nota';$('qprox').hidden=false}});
+  $('qprox').onclick=function(){if(++n<Q.length)return mostra();
+    var liq=ok-(Q.length-ok);['qen','qce','qres','qprox'].forEach(function(i){$(i).hidden=true});$('qmat').textContent='Resultado';$('qnum').textContent='';
+    $('qnota').textContent=(liq>0?'+':liq<0?'−':'')+Math.abs(liq)+(Math.abs(liq)===1?' ponto':' pontos');
+    $('qtxt').textContent='Você acertou '+ok+' de '+Q.length+'. No estilo Cebraspe, cada erro anula um acerto. No site, essa conta sai por matéria e assunto.';$('qfim').hidden=false};
+})();
+</script>
 </body></html>

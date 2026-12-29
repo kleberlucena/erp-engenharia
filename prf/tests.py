@@ -12,6 +12,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import FileSystemStorage
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -22,7 +23,7 @@ from .models import Assinatura, Estado, Lote, Midia, Pagamento, Questao
 
 User = get_user_model()
 SEGREDO = "segredo-de-teste"
-CONF = dict(PRF_COBRANCA_ATIVA="1", PRF_MP_ACCESS_TOKEN="TEST-token-falso", PRF_MP_WEBHOOK_SECRET=SEGREDO,
+CONF = dict(PRF_COBRANCA_ATIVA="1", PRF_MP_ATIVO="1", PRF_PIX_CHAVE="", PRF_MP_ACCESS_TOKEN="TEST-token-falso", PRF_MP_WEBHOOK_SECRET=SEGREDO,
             PRF_SITE_URL="https://exemplo.test", PRF_PLANO_PRECO="29.90", PRF_PLANO_DIAS="30", PRF_CADASTRO_ABERTO="1")
 
 
@@ -75,11 +76,49 @@ class CobrancaTestes(TestCase):
         self.assertNotContains(r, "Criar conta grátis")
         self.assertContains(r, "Entrar")
 
-    @override_settings(PRF_COBRANCA_ATIVA="0")
-    def test_cobranca_desligada_visitante_vai_para_o_login_como_antes(self):
+    @override_settings(PRF_COBRANCA_ATIVA="0", PRF_CADASTRO_ABERTO="0")
+    def test_cobranca_desligada_visitante_tambem_ve_a_pagina_publica(self):
         self.client.logout()
         r = self.client.get(reverse("prf:app"))
-        self.assertRedirects(r, reverse("prf:entrar") + "?next=" + reverse("prf:app"), fetch_redirect_response=False)
+        self.assertContains(r, "R$ 29,90")
+        self.assertContains(r, "As assinaturas abrem em breve")
+        self.assertNotContains(r, reverse("prf:cadastro"))
+        self.assertRedirects(self.client.get(reverse("prf:sair")), reverse("prf:app"))
+
+    @override_settings(PRF_PIX_CHAVE="", PRF_MP_ACCESS_TOKEN="")
+    def test_sem_forma_de_pagamento_nao_promete_assinatura(self):
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertContains(r, "As assinaturas abrem em breve")
+        self.assertContains(r, "Criar conta grátis")
+
+    def test_pagina_publica_mostra_os_numeros_do_banco(self):
+        self.client.logout()
+        n = Questao.objects.count() // 100 * 100
+        self.assertContains(self.client.get(reverse("prf:app")), "+" + f"{n:,}".replace(",", "."))
+        Questao.objects.all().delete()
+        self.assertNotContains(self.client.get(reverse("prf:app")), "questões comentadas</div>")
+
+    def test_quem_se_cadastrou_sozinho_so_acessa_o_prf(self):
+        from django.contrib.auth.models import Group
+        from django.http import HttpResponse
+        from django.test import RequestFactory
+
+        from .seguranca import GRUPO, SomentePRF
+
+        def abre(user, caminho):
+            req = RequestFactory().get(caminho)
+            req.user = user
+            return SomentePRF(lambda _: HttpResponse("ok"))(req).status_code
+
+        self.assertEqual(abre(self.u, "/obras/"), 200)  # quem não veio do cadastro aberto não muda
+        grupo = Group.objects.create(name=GRUPO)
+        self.u.groups.add(grupo)
+        self.admin.groups.add(grupo)
+        self.assertEqual(abre(self.u, "/obras/"), 302)
+        self.assertEqual(abre(self.u, reverse("prf:planos")), 200)
+        self.assertEqual(abre(self.admin, "/obras/"), 200)
+        self.assertEqual(abre(AnonymousUser(), "/obras/"), 200)
 
     def test_logado_sem_plano_entra_na_amostra(self):
         r = self.client.get(reverse("prf:app"))
@@ -329,6 +368,106 @@ class CobrancaTestes(TestCase):
         self.client.logout()
         self.assertContains(self.client.get(reverse("prf:entrar")), "Criar conta")
         self.assertContains(self.client.get(reverse("prf:cadastro")), "termos de uso")
+
+
+CHAVE = "123e4567-e12b-12d1-a456-426655440000"
+
+
+@override_settings(**{**CONF, "PRF_MP_ATIVO": "0", "PRF_PIX_CHAVE": CHAVE, "PRF_PIX_NOME": "José da Conceição",
+                      "PRF_PIX_CIDADE": "João Pessoa"})
+class PixTestes(TestCase):
+    """Pix direto na chave do dono, com conferência manual (v22)."""
+
+    def setUp(self):
+        self.u = User.objects.create_user("ana", password="x", first_name="Ana")
+        self.admin = User.objects.create_user("chefe", password="x", is_staff=True)
+        self.client.force_login(self.u)
+
+    def avisar(self, nome="Ana Souza"):
+        return self.client.post(reverse("prf:pix_avisar"), {"pagador": nome}, follow=True)
+
+    def resolver(self, p, acao="pix_aprovar"):
+        self.client.force_login(self.admin)
+        return self.client.post(reverse("prf:usuarios"), {"acao": acao, "pagamento": p.pk}, follow=True)
+
+    def test_crc_bate_com_o_valor_de_referencia(self):
+        self.assertEqual(cobranca._crc16("123456789"), "29B1")
+
+    def test_copia_e_cola(self):
+        self.assertEqual(cobranca.pix_copia_e_cola()[:-4],
+                         "00020126580014br.gov.bcb.pix0136" + CHAVE + "5204000053039865405" + "29.90"
+                         "5802BR5917JOSE DA CONCEICAO6011JOAO PESSOA62070503***6304")
+
+    def test_formatos_de_chave(self):
+        for entrada, esperado in [("123.456.789-09", "12345678909"), ("12.345.678/0001-95", "12345678000195"),
+                                  ("+55 (83) 99999-8888", "+5583999998888"), (" Eu@Exemplo.Test ", "eu@exemplo.test"),
+                                  (CHAVE.upper(), CHAVE)]:
+            with override_settings(PRF_PIX_CHAVE=entrada):
+                self.assertEqual(cobranca.pix_chave(), esperado)
+
+    def test_tela_mostra_pix_e_nada_do_mercado_pago(self):
+        r = self.client.get(reverse("prf:planos"))
+        for t in (CHAVE, cobranca.pix_copia_e_cola(), "<svg", "José da Conceição", "Já paguei"):
+            self.assertContains(r, t)
+        self.assertNotContains(r, "Mercado Pago")
+        self.assertNotContains(r, "cartão")
+        self.assertNotContains(self.client.get(reverse("prf:termos")), "Mercado Pago")
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse("prf:app")), "Mercado Pago")
+
+    def test_avisar_nao_libera_e_nao_duplica(self):
+        self.assertContains(self.avisar(), "em conferência")
+        self.avisar()
+        self.assertEqual(Pagamento.objects.filter(user=self.u, origem="pix").count(), 1)
+        self.assertFalse(cobranca.tem_acesso(self.u))
+
+    def test_aprovar_libera_30_dias_uma_vez_so(self):
+        self.avisar()
+        p = Pagamento.objects.get()
+        self.resolver(p)
+        ate = cobranca.validade(self.u)
+        self.assertEqual(cobranca.dias_restantes(self.u), 30)
+        self.assertContains(self.resolver(p), "já foi resolvido")
+        self.assertEqual(cobranca.validade(self.u), ate)
+        p.refresh_from_db()
+        self.assertEqual((p.status, p.creditado, p.por), ("approved", True, self.admin))
+
+    def test_nao_localizado_nao_libera_e_pode_avisar_de_novo(self):
+        self.avisar()
+        self.resolver(Pagamento.objects.get(), "pix_recusar")
+        self.assertFalse(cobranca.tem_acesso(self.u))
+        self.client.force_login(self.u)
+        self.assertContains(self.client.get(reverse("prf:planos")), "não localizado")
+        self.avisar()
+        self.assertEqual(cobranca.pix_pendentes().count(), 1)
+
+    def test_estudante_nao_aprova_o_proprio_pix(self):
+        self.avisar()
+        self.client.post(reverse("prf:usuarios"), {"acao": "pix_aprovar", "pagamento": Pagamento.objects.get().pk})
+        self.assertFalse(cobranca.tem_acesso(self.u))
+
+    def test_administrador_ve_o_aviso_no_app_e_em_usuarios(self):
+        self.client.force_login(self.admin)
+        antes = b"".join(self.client.get(reverse("prf:app"))).decode()
+        self.assertNotIn("para conferir.", antes)
+        self.client.force_login(self.u)
+        self.avisar("<b>Ana</b>")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("prf:app")), "1 pagamento Pix para conferir.")
+        self.assertContains(self.client.get(reverse("prf:usuarios")), "&lt;b&gt;Ana&lt;/b&gt;")
+        self.assertEqual(self.client.post(reverse("prf:usuarios"), {"acao": "pix_aprovar", "pagamento": "x"}).status_code, 302)
+
+    def test_mercado_pago_fica_desligado(self):
+        with mock.patch.object(cobranca, "_api") as api:
+            self.client.post(reverse("prf:pagar"))
+            self.client.post(reverse("prf:pagamento_verificar"))
+            self.assertEqual(self.client.post(reverse("prf:pagamento_webhook")).status_code, 503)
+        api.assert_not_called()
+        with override_settings(PRF_PIX_CHAVE=""):  # só ter o token antigo não liga o Mercado Pago
+            self.assertEqual(cobranca.forma(), "")
+            self.assertContains(self.client.get(reverse("prf:planos")), "ainda não foi configurado")
+            self.avisar()
+            self.assertFalse(Pagamento.objects.exists())
 
 
 class EstadoTestes(TestCase):
