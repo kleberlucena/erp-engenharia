@@ -129,6 +129,23 @@ class Pagamento(models.Model):
         return self.STATUS_PT.get(self.status, self.status)
 
 
+class Plano(models.Model):
+    """Preço e duração do plano, mudados por um administrador em /prf/usuarios/. Uma linha só (pk=1).
+    Enquanto ela não existe, valem PRF_PLANO_PRECO e PRF_PLANO_DIAS."""
+
+    preco = models.DecimalField("preço (R$)", max_digits=8, decimal_places=2)
+    dias = models.PositiveIntegerField("dias de acesso")
+    por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "preço do plano"
+        verbose_name_plural = "preço do plano"
+
+    def __str__(self):
+        return f"R$ {self.preco} por {self.dias} dias"
+
+
 class UsoAmostra(models.Model):
     """Questões respondidas na amostra grátis, por pessoa e por dia (o limite diário é conferido aqui)."""
 

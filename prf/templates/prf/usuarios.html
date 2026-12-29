@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Usuários | PRF 2027</title><style>tr[id]{scroll-margin-top:80px}tr:target td{background:rgba(201,100,66,.10)}</style></head><body>
-<div class="top"><b>PRF 2027</b><span>Usuários</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
+<div class="top"><b>PRF 2027</b><span>Usuários e preço</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
 <main>
   {% for m in messages %}{% if not m.extra_tags %}<div class="msg {{ m.level_tag }}">{{ m }}</div>{% endif %}{% endfor %}
   {% if pix %}<div class="card" style="overflow:auto;border-left:4px solid var(--accent)" id="pix"><h2>Pix para conferir ({{ pix|length }})</h2>
@@ -9,6 +9,14 @@
       <td>{{ p.detalhe|default:"não informou" }}</td><td>R$ {{ p.valor|floatformat:2 }}</td>
       <td><form method="post" class="row">{% csrf_token %}<input type="hidden" name="pagamento" value="{{ p.pk }}"><button name="acao" value="pix_aprovar">Caiu, liberar {{ p.dias }} dias</button><button class="alt" name="acao" value="pix_recusar" onclick="return confirm('Marcar como não localizado? A pessoa poderá avisar de novo.')">Não caiu</button></form></td></tr>{% endfor %}
     </table></div>{% endif %}
+  <form class="card" method="post" id="plano">{% csrf_token %}<input type="hidden" name="acao" value="plano">
+    <h2>Preço do plano</h2><p style="margin-top:0">Hoje: <b>R$ {{ preco }}</b> por <b>{{ dias_plano }}</b> dia{{ dias_plano|pluralize }}.{% if plano %} <small>Alterado em {{ plano.atualizado|date:"d/m/Y H:i" }}{% if plano.por %} por {{ plano.por.username }}{% endif %}.</small>{% endif %}</p>
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:1;min-width:130px"><label for="preco">Preço (R$)</label><input id="preco" name="preco" inputmode="decimal" required maxlength="12" value="{{ preco }}" style="width:100%"></div>
+      <div style="flex:1;min-width:130px"><label for="dias">Dias de acesso</label><input id="dias" name="dias" type="number" min="1" max="{{ dias_max }}" required value="{{ dias_plano }}" style="width:100%"></div>
+      <button type="submit">Salvar preço</button></div>
+    <p class="muted" style="margin-bottom:0;font-size:14px">Muda na hora na página pública, na tela Planos e no QR code do Pix. Quem já pagou continua com os dias que comprou.</p>
+  </form>
   <form class="card" method="post">{% csrf_token %}<input type="hidden" name="acao" value="criar">
     <h2>Cadastrar pessoa</h2><p class="muted">Cada pessoa entra com o próprio usuário e senha e tem os próprios registros, simulados e estatísticas.</p>
     <label>Nome (aparece na saudação)</label><input name="nome" placeholder="Ex.: Maria">
@@ -22,7 +30,7 @@
     {% for u in lista %}<tr id="u{{ u.pk }}">
       <td><b>{{ u.username }}</b>{% if u.first_name %} <small>({{ u.first_name }})</small>{% endif %}<br><small>{% if u.is_staff %}administrador{% else %}estudante{% endif %}{% if not u.is_active %} · desativado{% endif %}</small></td>
       <td><small>{% if u.prf_estado %}{{ u.prf_estado.atualizado|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}</small></td>
-      {% if cobranca %}<td><small>{% if u.is_staff %}livre (admin){% elif u.prf_assinatura and u.prf_assinatura.valido_ate and u.prf_assinatura.valido_ate > agora %}até {{ u.prf_assinatura.valido_ate|date:"d/m/Y" }}{% else %}<b style="color:#8c3328">sem acesso</b>{% endif %}</small>
+      {% if cobranca %}<td><small>{% if u.is_staff %}livre (admin){% elif u.prf_assinatura and u.prf_assinatura.valido_ate and u.prf_assinatura.valido_ate > agora %}até {{ u.prf_assinatura.valido_ate|date:"d/m/Y" }}{% else %}{% if gratis %}plano grátis{% else %}<b style="color:var(--accent)">sem acesso</b>{% endif %}{% endif %}</small>
         {% if not u.is_staff %}<form method="post" class="row" style="margin-top:4px">{% csrf_token %}<input type="hidden" name="acao" value="liberar"><input type="hidden" name="id" value="{{ u.pk }}"><input name="dias" type="number" min="1" value="{{ dias_plano }}" style="width:70px;min-width:0;flex:0"><button class="alt" title="Somar dias de acesso">+ dias</button></form>
         <form method="post" style="margin-top:4px">{% csrf_token %}<input type="hidden" name="acao" value="encerrar"><input type="hidden" name="id" value="{{ u.pk }}"><button class="alt" onclick="return confirm('Encerrar o acesso agora?')">Encerrar</button></form>{% endif %}</td>{% endif %}
       <td><form method="post" class="row">{% csrf_token %}<input type="hidden" name="acao" value="senha"><input type="hidden" name="id" value="{{ u.pk }}"><input name="senha" type="password" placeholder="nova senha" required autocomplete="new-password"><button class="alt">Trocar</button></form>{% for m in messages %}{% if m.extra_tags == u.pk|stringformat:"d" %}<div class="msg {{ m.level_tag }}" style="margin:8px 0 0">{{ m }}</div>{% endif %}{% endfor %}</td>

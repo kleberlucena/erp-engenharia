@@ -20,7 +20,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:44px;align-items:center;padding-bottom:48px}
 .hero h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px}
 .hero p{font-size:18px;color:#dbe5f6;margin:0 0 24px;max-width:32em}.acoes{display:flex;gap:10px;flex-wrap:wrap}
-.hero p.nota{font-size:15px;color:#c9d6ee;margin:14px 0 0}
+.hero p.nota{font-size:16px;color:#dbe5f6;margin:16px 0 0}.hero p.nota b{color:var(--am)}.hero p.nota a{color:#fff}
 .faixa{height:6px;background:repeating-linear-gradient(90deg,var(--am) 0 40px,transparent 40px 68px)}
 .qz{background:var(--surface);color:var(--ink);border-radius:16px;padding:22px;min-height:370px;display:flex;flex-direction:column}
 .qz .cab{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin-bottom:12px}.qz .cab b{color:var(--ink)}
@@ -47,13 +47,14 @@ section.b .sub{color:var(--muted);font-size:17px;margin:0 0 26px;max-width:40em}
 details{border-top:1px solid var(--line);max-width:820px}details:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:17px}details p{margin:0 0 18px;color:var(--muted);max-width:44em}
 .fecho{background:var(--az);color:#fff;margin-top:64px}.fecho .in{padding-top:46px;padding-bottom:46px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}.fecho h2{margin:0;font-weight:800;font-size:clamp(24px,3.2vw,32px);max-width:20em;line-height:1.2}
 footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(--forte)}
-@media(max-width:820px){.hero{padding-top:32px}.hero .in,.duo{grid-template-columns:minmax(0,1fr);gap:30px}.hero .in{padding-bottom:36px}.hd nav a:not(.bt){display:none}section.b{padding-top:46px}.nums{gap:16px 30px}.acoes .bt{flex:1 1 100%}.fecho .bt{width:100%}}
+@media(max-width:820px){.hero{padding-top:32px}.hero .in,.duo{grid-template-columns:minmax(0,1fr);gap:30px}.hero .in{padding-bottom:36px}.hd nav a:not(.bt):not(.ent){display:none}.hd nav{gap:12px}.hd nav a{white-space:nowrap}.hd nav .gr{display:none}.hd nav .bt{padding:9px 12px;font-size:15px}section.b{padding-top:46px}.nums{gap:16px 30px}.acoes .bt{flex:1 1 100%}.fecho .bt{width:100%}}
+@media(max-width:480px){.hd nav .ent{display:none!important}.hd nav .gr{display:inline}}
 </style></head><body>
 {% url 'prf:entrar' as u_entrar %}{% url 'prf:cadastro' as u_cadastro %}
 <header class="hd"><div class="in">
   <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 L60 12 V34 C60 52 47 64 32 70 C17 64 4 52 4 34 V12Z" fill="#0b2a5c" stroke="#ffc72c" stroke-width="4" stroke-linejoin="round"/><path d="M32 9 L54 17 V34 C54 48 44 58 32 63 C20 58 10 48 10 34 V17Z" fill="#14408a"/><path d="M32 13l2.9 6 6.6.9-4.8 4.6 1.2 6.5L32 27.9 26.1 31l1.2-6.5-4.8-4.6 6.6-.9z" fill="#ffc72c"/><path d="M32 38 V43 M32 47 V52 M32 56 V61" stroke="#ffc72c" stroke-width="2.4" stroke-linecap="round"/></svg>
     <span>PRF <i>2027</i></span></a>
-  <nav><a href="#recursos">O que tem dentro</a><a href="#preco">Preço</a><a class="bt cl" href="{{ u_entrar }}">Entrar</a></nav>
+  <nav><a href="#recursos">O que tem dentro</a><a href="#preco">Preço</a>{% if cadastro_aberto %}<a class="ent" href="{{ u_entrar }}">Já tenho conta</a><a class="bt am" href="{{ u_cadastro }}">Criar conta{% if amostra %}<span class="gr"> grátis</span>{% endif %}</a>{% else %}<a class="bt cl" href="{{ u_entrar }}">Entrar</a>{% endif %}</nav>
 </div></header>
 
 <section class="hero"><div class="in">
@@ -61,10 +62,10 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(
     <h1>Saiba o que estudar hoje e onde está perdendo ponto na PRF.</h1>
     <p>Treine com questões Certo/Errado no estilo Cebraspe, entenda a pegadinha de cada erro e veja sua nota líquida por matéria.</p>
     <div class="acoes">
-      {% if cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta grátis</a><a class="bt cl lg" href="#preco">Ver preço</a>
+      {% if cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta{% if amostra %} grátis{% endif %}</a><a class="bt cl lg" href="{{ u_entrar }}">Já tenho conta</a>
       {% else %}<a class="bt am lg" href="#preco">Ver o que está incluído</a><a class="bt cl lg" href="{{ u_entrar }}">Já tenho conta</a>{% endif %}
     </div>
-    {% if cadastro_aberto and amostra %}<p class="nota">{{ amostra }} questões grátis por dia, sem cartão.</p>{% elif not cadastro_aberto %}<p class="nota">As inscrições de novos alunos abrem em breve. Enquanto isso, responda às questões desta página.</p>{% endif %}
+    {% if cadastro_aberto and amostra %}<p class="nota"><b>Sem pagar:</b> {{ amostra }} questões por dia, de qualquer matéria{% if cards %}, e até {{ cards }} flashcards{% endif %}. <a href="#preco">Ver o plano completo</a></p>{% elif not cadastro_aberto %}<p class="nota">As inscrições de novos alunos abrem em breve. Enquanto isso, responda às questões desta página.</p>{% endif %}
   </div>
   <div class="qz" id="qz" aria-live="polite">
     <div class="cab"><b id="qmat">Legislação de Trânsito</b><span id="qnum">Questão 1 de 3</span></div>
@@ -107,29 +108,30 @@ footer{color:var(--muted);font-size:14px;padding:24px 0 34px}footer a{color:var(
   <ul class="mats">{% for m in materias %}<li>{{ m }}</li>{% endfor %}</ul></div></section>
 
 <section class="b" id="preco"><div class="in"><h2>{% if amostra and cadastro_aberto %}Comece grátis. Assine se fizer sentido.{% else %}Um preço, acesso a tudo{% endif %}</h2>
-  <p class="sub">O pagamento vale por {{ dias }} dias e não se renova sozinho.</p>
+  <p class="sub">{% if amostra and cadastro_aberto %}Crie a conta sem pagar e use o plano grátis pelo tempo que quiser. {% endif %}O pagamento do acesso completo vale por {{ dias }} dias e não se renova sozinho.</p>
   <div class="precos">
+    {% if cadastro_aberto and amostra %}<div class="plano"><h3>Grátis</h3>
+      <div class="v">R$ 0</div><p class="dia">Sem cartão e sem prazo para acabar</p>
+      <ul><li><b>{{ amostra }} questões por dia</b>, de qualquer matéria</li><li>Gabarito comentado, com a pegadinha explicada</li>{% if cards %}<li><b>Até {{ cards }} flashcards</b> com revisão programada</li>{% endif %}<li>Seu progresso continua se você assinar</li></ul>
+      <a class="bt li lg" href="{{ u_cadastro }}">Criar conta grátis</a></div>{% endif %}
     <div class="plano dest"><h3>Acesso completo</h3>
       <div class="v">R$ {{ preco|floatformat:2 }} <small>por {{ dias }} dias</small></div>{% if menos_de_um %}<p class="dia">Menos de R$ 1 por dia</p>{% endif %}
-      <ul><li>Todas as matérias e questões, sem limite diário</li><li>Flashcards, simulados e revisões</li><li>Estatísticas por matéria, assunto e pegadinha</li><li>Blog com novidades do concurso e dicas</li></ul>
-      {% if vendas and cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}">Criar conta e assinar</a>{% elif vendas %}<a class="bt am lg" href="{{ u_entrar }}">Entrar para assinar</a>{% else %}<p class="breve">As assinaturas abrem em breve.</p>{% endif %}</div>
-    {% if cadastro_aberto and amostra %}<div class="plano"><h3>Amostra grátis</h3>
-      <div class="v">R$ 0</div><p class="dia">Sem cartão e sem prazo</p>
-      <ul><li>{{ amostra }} questões por dia de Legislação de Trânsito</li><li>Gabarito comentado</li><li>Seu progresso continua se você assinar</li></ul>
-      <a class="bt li lg" href="{{ u_cadastro }}">Criar conta grátis</a></div>{% endif %}
+      <ul><li>Questões de todas as matérias, <b>sem limite por dia</b></li><li><b>Flashcards sem limite</b></li><li>Plano de estudo, simulados e revisões</li><li>Estatísticas por matéria, assunto e pegadinha</li><li>Blog com novidades do concurso e dicas</li></ul>
+      {% if vendas and cadastro_aberto %}<a class="bt am lg" href="{{ u_cadastro }}?assinar=1">Criar conta e assinar</a>{% elif vendas %}<a class="bt am lg" href="{{ u_entrar }}">Entrar para assinar</a>{% else %}<p class="breve">As assinaturas abrem em breve.</p>{% endif %}</div>
   </div></div></section>
 
 <section class="b"><div class="in"><h2>Dúvidas comuns</h2>
-  <details><summary>Como eu pago?</summary><p>Por Pix, dentro do site, depois de criar a conta. O acesso completo é liberado assim que o pagamento é confirmado.</p></details>
+  {% if cadastro_aberto and amostra %}<details open><summary>Preciso pagar para usar?</summary><p>Não. Com a conta grátis você resolve {{ amostra }} questões por dia, de qualquer matéria{% if cards %}, e cria até {{ cards }} flashcards{% endif %}. O pagamento libera o resto: questões sem limite, plano de estudo, simulados, estatísticas e Blog.</p></details>
+  {% endif %}<details><summary>Como eu pago?</summary><p>Por Pix, dentro do site, depois de criar a conta. O acesso completo é liberado assim que o pagamento é confirmado.</p></details>
   <details><summary>Vou ser cobrado todo mês?</summary><p>Não. Cada pagamento vale por {{ dias }} dias. Para continuar, você paga de novo quando quiser.</p></details>
   <details><summary>E se eu não gostar?</summary><p>Você pode desistir em até 7 dias da compra e receber o valor de volta, como prevê o Código de Defesa do Consumidor.</p></details>
-  <details><summary>Perco meu progresso quando o acesso vence?</summary><p>Não. Seus acertos, erros e anotações ficam guardados e voltam quando você renovar.</p></details>
+  <details><summary>Perco meu progresso quando o acesso vence?</summary><p>Não. Seus acertos, erros e anotações ficam guardados e voltam quando você renovar.{% if cadastro_aberto and amostra %} Enquanto isso, você continua no plano grátis.{% endif %}</p></details>
   <details><summary>O site é oficial da PRF?</summary><p>Não. É uma ferramenta de estudo independente, sem ligação com a Polícia Rodoviária Federal ou com o Cebraspe, e não garante aprovação.</p></details>
 </div></section>
 </main>
 
 <section class="fecho"><div class="in"><h2>Cada dia de treino mostra um ponto a recuperar.</h2>
-  <a class="bt am lg" href="{% if cadastro_aberto %}{{ u_cadastro }}{% else %}{{ u_entrar }}{% endif %}">{% if cadastro_aberto %}Criar conta grátis{% else %}Entrar{% endif %}</a></div></section>
+  <a class="bt am lg" href="{% if cadastro_aberto %}{{ u_cadastro }}{% else %}{{ u_entrar }}{% endif %}">{% if cadastro_aberto %}Criar conta{% if amostra %} grátis{% endif %}{% else %}Entrar{% endif %}</a></div></section>
 <footer><div class="in">PRF 2027, central de estudos independente. <a href="{% url 'prf:termos' %}">Termos de uso e privacidade</a></div></footer>
 <script>
 (function(){

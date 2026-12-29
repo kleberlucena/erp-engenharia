@@ -7,8 +7,9 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
 .pix{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start;margin:14px 0}.pix .qr svg{width:200px;height:200px;display:block;border-radius:10px}
 @media(max-width:560px){.pix{grid-template-columns:1fr}.pix .qr svg{margin:0 auto}}
 .pix ol{margin:0 0 10px;padding-left:20px}.cp{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:4px 0 8px}
+.comp td:not(:first-child),.comp th:not(:first-child){text-align:center;width:27%}.comp td:last-child{font-weight:700;color:var(--accent)}.comp tr:last-child td{border-bottom:0}
 </style></head><body>
-<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Voltar à amostra grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
+<div class="top"><b>PRF 2027</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Continuar no grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
 <main>
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
 
@@ -16,11 +17,18 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
     {% if admin %}<span class="selo ok">Administrador</span><span>Você tem acesso livre ao app.</span>
     {% elif not ativa %}<span class="selo ok">Liberado</span><span>A cobrança ainda não está ligada: o app está liberado para todos.</span>
     {% elif tem_acesso %}<span class="selo ok">Ativo</span><span>Acesso até <b>{{ valido_ate|date:"d/m/Y \à\s H:i" }}</b> ({{ dias_restantes }} dia{{ dias_restantes|pluralize }}).</span>
+    {% elif amostra %}<span class="selo ok">Plano grátis</span><span>{% if valido_ate %}Seu acesso completo venceu em {{ valido_ate|date:"d/m/Y" }}. Seus dados de estudo continuam guardados.{% else %}Olá, {{ request.user.first_name|default:request.user.username }}! Você pode usar o plano grátis pelo tempo que quiser.{% endif %}</span>
     {% else %}<span class="selo no">Sem acesso</span><span>{% if valido_ate %}Seu acesso venceu em {{ valido_ate|date:"d/m/Y" }}. Seus dados de estudo continuam guardados.{% else %}Olá, {{ request.user.first_name|default:request.user.username }}! Escolha o plano para começar.{% endif %}</span>{% endif %}
   </div></div>
 
-  {% if amostra %}<div class="card" style="border-left:4px solid var(--accent)"><b>Amostra grátis:</b> você usou {{ amostra_usadas }} de {{ amostra_limite }} questões hoje{% if amostra_usadas >= amostra_limite %}. Volte amanhã para mais {{ amostra_limite }}, ou libere tudo agora{% endif %}.
-    <a href="{% url 'prf:app' %}" style="color:var(--accent);font-weight:600">Abrir a amostra ›</a></div>{% endif %}
+  {% if amostra %}<div class="card"><h2>O que muda ao assinar</h2>
+    <table class="comp"><tr><th></th><th>Grátis</th><th>Completo</th></tr>
+      <tr><td>Questões de todas as matérias</td><td>{{ amostra_limite }} por dia</td><td>Sem limite</td></tr>
+      <tr><td>Flashcards</td><td>{% if amostra_cards %}Até {{ amostra_cards }}{% else %}Não{% endif %}</td><td>Sem limite</td></tr>
+      <tr><td>Plano de estudo, simulados e revisões</td><td>Não</td><td>Sim</td></tr>
+      <tr><td>Estatísticas e Blog</td><td>Não</td><td>Sim</td></tr></table>
+    <p style="margin:12px 0 0"><span>Você usou {{ amostra_usadas }} de {{ amostra_limite }} questões hoje{% if amostra_cards %} e tem {{ cards_usados }} flashcard{{ cards_usados|pluralize }}{% endif %}.</span>
+    <a href="{% url 'prf:app' %}" style="color:var(--accent);font-weight:600">Continuar no plano grátis ›</a></p></div>{% endif %}
 
   <div class="card">
     <h2>{{ nome_plano }}</h2>
@@ -45,7 +53,7 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
     </div>
     {% if pix_aviso %}<div class="msg info" id="pix-aviso">Recebemos seu aviso em {{ pix_aviso.criado|date:"d/m/Y \à\s H:i" }}. O pagamento está em conferência{% if pix_prazo %} (prazo: {{ pix_prazo }}){% endif %}. Não precisa pagar nem avisar de novo.</div>
     {% else %}<form method="post" action="{% url 'prf:pix_avisar' %}">{% csrf_token %}
-      <label for="pagador">Nome de quem fez o Pix</label><input id="pagador" name="pagador" maxlength="60" required autocomplete="name" placeholder="Como aparece no banco">
+      <input type="hidden" name="oferta" value="{{ oferta }}"><label for="pagador">Nome de quem fez o Pix</label><input id="pagador" name="pagador" maxlength="60" required autocomplete="name" placeholder="Como aparece no banco">
       <button class="big" type="submit">Já paguei</button>
     </form>{% endif %}
     <script>

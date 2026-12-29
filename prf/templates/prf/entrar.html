@@ -1,9 +1,11 @@
 <!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Entrar | PRF 2027</title>
 <style>
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3b2c2a 0%,#8a4f3c 50%,#d97757 82%,#f2c79a 100%);padding:16px}
-.box{background:var(--surface);border-radius:20px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0b2a5c,#14408a);padding:16px}
+.box{border-top:6px solid #ffc72c;background:var(--surface);border-radius:20px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
 .logo{display:flex;align-items:center;gap:12px;margin-bottom:16px}.logo img{width:54px;height:54px;border-radius:14px}
-.logo b{font:700 24px var(--serif);color:var(--accent);display:block}.box button{width:100%;margin-top:16px;padding:13px;font-weight:700}
+.logo b{font:700 24px var(--serif);color:var(--accent);display:block}.box button{width:100%;margin-top:16px;padding:13px;font-weight:700;background:#ffc72c;color:#0b2a5c}
+.novo{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;text-align:center}
+.novo a{display:block;border:1.5px solid var(--accent);color:var(--accent);border-radius:10px;padding:11px;margin:8px 0;font-weight:700;text-decoration:none}
 </style></head><body>
 <form class="box" method="post">{% csrf_token %}
   <div class="logo"><img src="{% url 'prf:arquivo' 'icon-192.png' %}" alt=""><div><b>PRF 2027</b><small>Central de estudos</small></div></div>
@@ -12,6 +14,8 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
   <label for="id_password">Senha</label><input id="id_password" name="password" type="password" autocomplete="current-password" required>
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Entrar</button>
-  {% if cadastro_aberto %}<p style="text-align:center;margin:14px 0 0"><a href="{% url 'prf:cadastro' %}" style="color:var(--accent)">Criar conta grátis</a></p>{% endif %}
+  {% if cadastro_aberto %}<div class="novo"><b>Primeira vez aqui?</b>
+    <a href="{% url 'prf:cadastro' %}{% if assinar %}?assinar=1{% endif %}">{% if amostra %}Criar conta grátis{% else %}Criar conta{% endif %}</a>
+    {% if amostra %}<small>{{ amostra }} questões por dia{% if cards %} e {{ cards }} flashcards{% endif %} sem pagar.</small>{% endif %}</div>{% endif %}
   <p style="text-align:center;margin:8px 0 0"><a href="{% url 'prf:app' %}" style="color:var(--muted);font-size:14px">‹ Conhecer o PRF 2027</a></p>
 </form></body></html>

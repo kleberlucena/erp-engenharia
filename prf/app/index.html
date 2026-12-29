@@ -594,7 +594,6 @@ async function boot(){
     }
     if(!AM&&MODE==='server'){const b=bancoBusca();if(!temBanco)await Promise.race([b,new Promise(ok=>setTimeout(ok,8000))])} // com cópia guardada, abre na hora e confere em segundo plano
   }else{const x=await lerLocal(KEY);if(x)S=Object.assign(blank(),x);else migrate()}
-  if(AM&&MODE==='server')amSemeia();
   if(!PAGES[page])page='inicio';
   render();
 }
@@ -622,11 +621,12 @@ const accTxt=a=>a==null?'—':Math.round(a*100)+'%';
    BANCO = questões do servidor; BLOT = lotes do servidor (ids 'S1', 'S2'...). Cópia no IndexedDB para abrir sem internet.
    S.myq/S.lotes guardam só o que ainda não está no banco. O progresso (S.qa, S.qn, S.qt, flashcards) aponta para o id da
    questão, que no banco é fixo. Sem o banco (arquivo aberto direto, ou primeira vez sem servidor) valem as questões QB. */
+let AMX=[]; // plano grátis: questões sorteadas pelo servidor e ainda não respondidas (sem gabarito)
 let BANCO=null,BLOT=[],BV='',BPOR=null,BERR='',_AQ=null;
 const podeImp=()=>MODE==='local'||STAFF;
 const lotes=()=>BLOT.concat(S.lotes),loteDe=id=>id?lotes().find(x=>x.id===id):undefined;
-const allQ=()=>{if(_AQ&&_AQ.b===BANCO&&_AQ.m===S.myq&&_AQ.n===S.myq.length)return _AQ.a;
-  const a=(BANCO||QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]}))).concat(S.myq);_AQ={b:BANCO,m:S.myq,n:S.myq.length,a};return a};
+const allQ=()=>{if(_AQ&&_AQ.b===BANCO&&_AQ.m===S.myq&&_AQ.n===S.myq.length&&_AQ.x===AMX)return _AQ.a;
+  const a=(BANCO||QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]}))).concat(S.myq,AMX);_AQ={b:BANCO,m:S.myq,n:S.myq.length,x:AMX,a};return a};
 function bancoUsa(j){BLOT=j.lotes.filter(L=>D[L.i]);const F={};BLOT.forEach(L=>F[L.id]=L.fonte);
   BANCO=j.itens.filter(q=>D[q.i]).map(q=>Object.assign({why:'',tipo:'',ass:'',origem:'',fi:'',fonte:F[q.lote]||''},q,{j:D[q.i].t[q.j]!=null?q.j:0}));BV=j.v;BPOR=null}
 async function bancoGuardado(){try{const j=JSON.parse(await idbGet('banco')||'null');if(!j)return false;bancoUsa(j);return true}catch(e){return false}}
@@ -919,7 +919,7 @@ function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTM
   <div class="uh"><span class="av">${USER?esc((NOME||USER).charAt(0).toUpperCase()):'★'}</span><div><b>${USER?esc(NOME||USER):'PRF 2027'}</b><small>${USER?'@'+esc(USER)+(SYNC?' · '+esc(SYNC):''):'Dados só neste navegador'}</small></div></div>
   ${MENU.map(([g,its])=>`<div class="ug">${g}</div>`+its.map(([id,ic,n])=>`<button role="menuitem" class="ui${page===id?' active':''}${id==='flashcards'?' hl':''}" onclick="menuGo('${id}')">${ico(ic)}<span>${n}${id==='flashcards'&&fcTxt?`<small>${esc(fcTxt)}</small>`:''}</span>${c[id]?`<span class="n">${c[id]}</span>`:''}</button>`).join('')).join('')}
   ${MODE==='server'&&!AM?`<a class="ui" href="planos/"><span style="width:21px;text-align:center">★</span><span>Meu plano</span></a>`:''}
-  ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Gerenciar usuários</span></a>`:''}
+  ${STAFF&&MODE==='server'?`<a class="ui" href="usuarios/">${ico('ajuste')}<span>Usuários e preço do plano</span></a>`:''}
   <div class="sep"></div><button class="ui" onclick="trocaTema();toggleMenu(true)"><span style="width:21px;text-align:center">${TEMAI[TEMA]}</span><span>${TEMAN[TEMA]} <small class="muted">(toque para trocar)</small></span></button>
   ${MODE==='server'?`<a class="ui" href="sair/"><span style="width:21px;text-align:center">⎋</span><span>Sair</span></a>`:''}</nav>`}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu(false)});
@@ -986,7 +986,7 @@ function pInicio(){
   const exam=S.cfg.exam?`Faltam ${dDiff(today(),S.cfg.exam)} dias para a prova.`:frase;
   const T_=[
    ['registrar','lapis','#6b7f4e','Registrar estudo','Tempo, assuntos e acertos'],
-   ['questoes','check','#c96442','Questões CESPE',qn+' inéditos · '+qrev+' para revisar',qrev],
+   ['questoes','check','#c96442','Questões CESPE',AM?AM.limite+' grátis por dia, de qualquer matéria':qn+' inéditos · '+qrev+' para revisar',AM?0:qrev],
    ['flashcards','fc','#4a6a8c','Flashcards',fcHojeTxt(),fcDue().length],
    ['simulados','crono','#7a5c7e','Simulados',last?'Último: '+simScore(last).net+' pts líquidos':'Lance seu primeiro'],
    ['stats','graf','#4f7a7a','Estatísticas','Onde você perde pontos'],
@@ -1645,9 +1645,11 @@ let FCS=null;
 const fcAll=()=>(S.fc=S.fc||[]);
 const fcById=id=>fcAll().find(c=>c.id===id);
 const fcVence=c=>(c.nx||today())<=today();
-const fcDue=f=>fcAll().filter(c=>fcVence(c)&&(f==null||f===''||c.i==f)).sort((a,b)=>(a.nx||'').localeCompare(b.nx||'')||(b.e-b.c)-(a.e-a.c));
+const fcPode=()=>!AM||fcAll().length<AM.cards; // plano grátis: ainda cabe um card?
+const fcLivre=c=>!AM||fcAll().indexOf(c)<AM.cards; // plano grátis: os cards além do limite ficam guardados, com cadeado
+const fcDue=f=>fcAll().filter(c=>fcVence(c)&&fcLivre(c)&&(f==null||f===''||c.i==f)).sort((a,b)=>(a.nx||'').localeCompare(b.nx||'')||(b.e-b.c)-(a.e-a.c));
 const fcDaQ=qid=>fcAll().find(c=>c.qid===qid);
-function fcHojeTxt(){const n=fcAll().length,d=fcDue().length;return n?(d?d+' para revisar hoje':'Tudo em dia ✓')+' · '+n+' cards':'Transforme comentários em cards'}
+function fcHojeTxt(){const n=fcAll().length,d=fcDue().length;return n?(d?d+' para revisar hoje':'Tudo em dia ✓')+' · '+n+' cards':AM?'Crie até '+AM.cards+' cards grátis':'Transforme comentários em cards'}
 const fcProxTxt=c=>{if(fcVence(c)){const d=dDiff(c.nx||today(),today());return `<span class="due hj">${d>0?'Atrasado '+d+' dia(s)':'Revisar hoje'}</span>`}const d=dDiff(today(),c.nx);return `<span class="due fu">${d===1?'Amanhã':'Em '+d+' dias'} · ${fmtD(c.nx)}</span>`};
 const fcOnde=c=>`<b>${D[c.i]?D[c.i].n:'—'}</b>${c.j!=null&&D[c.i]&&D[c.i].t[c.j]?' · '+esc(D[c.i].t[c.j]):''}${c.ass&&(!D[c.i]||norm(c.ass)!==norm(D[c.i].t[c.j]||''))?' · '+esc(c.ass):''}`;
 function fcStats(c){const r=(c.c||0)+(c.e||0);return `<div class="fcst"><span>👁 Lido <b>${c.lid||0}×</b></span><span>Respondido <b>${r}×</b></span><span class="good">✓ <b>${c.c||0}</b></span><span class="poor">✗ <b>${c.e||0}</b></span>${r?`<span>Acerto <b>${pct(c.c||0,r)}%</b></span>`:''}${c.ult?`<span>Última: ${fmtD(c.ult)}</span>`:''}<span>Próxima: ${fcProxTxt(c)}</span>${c.h?`<span class="pips" title="Últimas respostas (a mais recente à direita)">${[...c.h].map(x=>`<i style="background:${x==='o'?'var(--ok)':'var(--bad)'}"></i>`).join('')}</span>`:''}</div>`}
@@ -1657,7 +1659,7 @@ function fcBtn(qid){const c=fcDaQ(qid);
   return c?`<div class="fcbtn"><button class="alt sm" onclick="go('flashcards',{v:'todos',abre:'${c.id}'})">🃏 Já é flashcard · ${fcVence(c)?'revisar hoje':'próxima em '+fmtD(c.nx)}</button></div>`
           :`<div class="fcbtn"><button class="alt sm" onclick="fcDaQuestao('${qid}',this)">🃏 Transformar em flashcard</button></div>`}
 function fcDaQuestao(qid,el){
-  if(fcDaQ(qid))return;const q=QX()[qid];if(!q)return;
+  if(fcDaQ(qid))return;if(!fcPode())return amBloqueio('fc');const q=QX()[qid];if(!q)return;
   const c={id:'f'+Date.now()+Math.floor(Math.random()*1e3),qid,i:q.i,j:q.j,ass:q.ass||'',f:q.q,v:q.why||'',g:q.g,tipo:q.tipo||'',cri:today(),lid:0,c:0,e:0,bx:0,nx:today(),ult:null,h:''};
   fcAll().push(c);save();
   const box=el&&el.closest('.fcbtn');if(box)box.outerHTML=fcBtn(qid).replace('<div class="fcbtn">','<div class="fcbtn cheer"><small class="good" style="margin-right:6px">✓ Flashcard criado!</small>');else render();
@@ -1673,10 +1675,10 @@ function pFlash(){
 const fcSel=(onch)=>subjSelect('fcf',ui.f??'',true,onch);
 
 function fcHoje(){
-  const all=fcAll(),f=ui.f??'',due=fcDue(f),tot=all.filter(c=>f===''||c.i==f);
+  const all=fcAll().filter(fcLivre),f=ui.f??'',due=fcDue(f),tot=all.filter(c=>f===''||c.i==f);
   const resp=tot.reduce((s,c)=>s+(c.c||0)+(c.e||0),0),ok=tot.reduce((s,c)=>s+(c.c||0),0),nov=tot.filter(c=>!c.ult).length;
   const amanha=tot.filter(c=>c.nx===dAdd(today(),1)).length,semana=tot.filter(c=>!fcVence(c)&&dDiff(today(),c.nx)<=7).length;
-  if(!all.length)return `<div class="card"><h2>Nenhum flashcard ainda</h2><p>Dois jeitos de criar:</p><p>1. Em <b>Questões</b>, depois de responder (ou no Caderno, em "Gabarito, explicação e anotações"), toque em <b>🃏 Transformar em flashcard</b>. A frente fica com a afirmação e o verso com o gabarito, o comentário e a matéria.</p><p>2. Aqui mesmo, em <b>+ Criar card</b>, escrevendo frente e verso.</p><p class="muted">Cada card guarda quantas vezes foi lido, respondido, acertado e errado, e marca a próxima revisão: 1, 3, 7, 15 e 30 dias conforme você acerta. Se errar, volta para amanhã.</p><div class="row"><button onclick="go('questoes',{v:'caderno'})">Ir ao Caderno de questões</button><button class="alt" onclick="go('flashcards',{v:'novo'})">+ Criar card</button></div></div>`;
+  if(!all.length)return `<div class="card"><h2>Nenhum flashcard ainda</h2><p>Dois jeitos de criar:</p><p>1. Em <b>Questões</b>, depois de responder${AM?'':' (ou no Caderno, em "Gabarito, explicação e anotações")'}, toque em <b>🃏 Transformar em flashcard</b>. A frente fica com a afirmação e o verso com o gabarito, o comentário e a matéria.</p><p>2. Aqui mesmo, em <b>+ Criar card</b>, escrevendo frente e verso.</p><p class="muted">Cada card guarda quantas vezes foi lido, respondido, acertado e errado, e marca a próxima revisão: 1, 3, 7, 15 e 30 dias conforme você acerta. Se errar, volta para amanhã.</p><div class="row">${AM?`<button onclick="go('questoes')">Ir para questões</button>`:`<button onclick="go('questoes',{v:'caderno'})">Ir ao Caderno de questões</button>`}<button class="alt" onclick="go('flashcards',{v:'novo'})">+ Criar card</button></div></div>`;
   const porM={};due.forEach(c=>porM[c.i]=(porM[c.i]||0)+1);
   return `<div class="grid" style="margin-bottom:14px">${metric('Para revisar hoje',due.length,f===''?'todas as matérias':D[f].n)}${metric('Cards',tot.length,nov+' ainda não revisados')}${metric('Acerto',resp?pct(ok,resp)+'%':'—',resp+' respostas')}${metric('Próximos 7 dias',semana,amanha+' amanhã')}</div>
   <div class="card"><div class="filt"><label>Matéria ${fcSel("go('flashcards',{v:'hoje',f:this.value})")}</label></div>
@@ -1688,7 +1690,7 @@ function fcHoje(){
 
 function fcInicia(modo,ids){
   const f=ui.f??'';
-  ids=ids||(modo==='due'?fcDue(f):embaralha(fcAll().filter(c=>f===''||c.i==f).slice())).map(c=>c.id);
+  ids=(ids?ids.map(fcById).filter(Boolean):modo==='due'?fcDue(f):embaralha(fcAll().filter(c=>f===''||c.i==f).slice())).filter(fcLivre).map(c=>c.id);
   if(!ids.length)return alert('Nenhum card neste filtro.');
   FCS={ids,k:0,show:false,ok:0,no:0,rep:{},f};go('flashcards',{v:'estudo',f});
 }
@@ -1741,7 +1743,7 @@ function fcLista(){
   <label>Buscar <input type="search" value="${esc(ui.s||'')}" placeholder="palavra, artigo…" onchange="${go_('{s:this.value}')}"></label></div>
   <p style="margin-bottom:0"><b>${L.length}</b> card(s) ${L.length?`<button class="sm" style="margin-left:6px" onclick="fcInicia('lista',${esc(JSON.stringify(L.map(c=>c.id)))})">Revisar estes ${L.length}</button>`:''}</p></div>`;
   if(!L.length)return h+'<div class="card"><p class="muted">Nenhum card com esse filtro.</p></div>';
-  return h+`<div class="card">${L.slice(0,lim).map(c=>`<div class="fcl"><div class="row" style="justify-content:space-between"><small>${fcOnde(c)}</small>${fcProxTxt(c)}</div><div class="fr">${esc(c.f)}</div>
+  return h+`<div class="card">${L.slice(0,lim).map(c=>!fcLivre(c)?`<div class="fcl"><div class="row" style="justify-content:space-between"><small>${fcOnde(c)}</small><small>🔒 Guardado, abre com o plano completo</small></div><div class="fr muted">${esc(c.f)}</div><div class="row" style="margin-top:8px"><button class="alt sm" onclick="amBloqueio('plano')">Ver o plano completo</button><button class="danger sm" onclick="fcDel('${c.id}')">Excluir</button></div></div>`:`<div class="fcl"><div class="row" style="justify-content:space-between"><small>${fcOnde(c)}</small>${fcProxTxt(c)}</div><div class="fr">${esc(c.f)}</div>
     <details ${ui.abre===c.id?'open':''}><summary>Ver verso</summary><div class="ans blank">${c.g?`<div class="gab">Gabarito: <b class="g">${gabTxt(c.g)}</b>${c.tipo?` <span class="tag B">${esc(c.tipo)}</span>`:''}</div>`:''}<p class="why">${esc(c.v||'')}</p></div></details>
     ${fcStats(c)}<div class="row" style="margin-top:8px"><button class="sm" onclick="fcInicia('um',['${c.id}'])">Revisar agora</button><button class="alt sm" onclick="fcEdita('${c.id}')">Editar</button>${fcVence(c)?'':`<button class="alt sm" onclick="fcHojeJa('${c.id}')">Pôr na fila de hoje</button>`}<button class="danger sm" onclick="fcDel('${c.id}')">Excluir</button></div></div>`).join('')}
   ${L.length>lim?`<p style="text-align:center"><button class="alt" onclick="ui.lim=${lim+40};render()">Mostrar mais (${L.length-lim})</button></p>`:''}</div>`;
@@ -1768,7 +1770,9 @@ function fcSalva(){
   const f=$('fnf').value.trim(),v=$('fnv').value.trim();if(!f)return alert('Escreva a frente do card.');
   const i=+$('fni').value,jv=$('fnj').value,j=jv===''?null:+jv,ass=$('fna').value.trim();
   if(ui.v==='edit'){const c=fcById(ui.id);if(c){Object.assign(c,{f,v,i,j,ass});if($('fng'))c.g=$('fng').value}save();go('flashcards',{v:'todos',f:'',abre:ui.id});return}
+  if(!fcPode())return amBloqueio('fc');
   fcAll().push({id:'f'+Date.now(),qid:null,i,j,ass,f,v,g:'',tipo:'',cri:today(),lid:0,c:0,e:0,bx:0,nx:today(),ult:null,h:''});save();
+  if(!fcPode()){go('flashcards',{v:'todos',f:''});return}
   go('flashcards',{v:'novo',f:String(i)});setTimeout(()=>{const m=document.querySelector('.fcform h2');if(m)m.insertAdjacentHTML('afterend','<p class="good cheer"><b>✓ Card criado.</b> Escreva o próximo ou vá para "Para revisar hoje".</p>')},0);
 }
 
@@ -1798,7 +1802,7 @@ function addRed(){const t=$('tema').value.trim(),n=+$('nota').value;if(!t||!(n>=
 function pAjustes(){
   return `<h1>Ajustes e backup</h1><div class="card"><h2>Prova</h2><div class="row"><label>Data da prova <input type="date" value="${esc(S.cfg.exam)}" onchange="S.cfg.exam=this.value;save()"></label><label>Meta semanal (horas) <input type="number" min="1" max="80" value="${S.cfg.metaH}" onchange="S.cfg.metaH=Math.max(1,+this.value||15);save()"></label><label>Meta diária (minutos) <input type="number" min="10" max="900" step="10" value="${metaD()}" onchange="S.cfg.metaD=Math.max(10,+this.value||120);save()"></label></div><p class="muted">Deixe a data em branco enquanto o edital não sai. A previsão divulgada em novembro de 2026 é de autorização do concurso em janeiro de 2027.</p></div>
   <div class="card scroll"><h2>Itens por matéria na prova</h2><p class="muted">Usado para priorizar e calcular a perda de pontos. Os valores por matéria são estimativas dentro dos totais da prova de 2021 (Bloco I 55, Bloco II 30, Bloco III 35). Atualize quando sair o edital.</p><table>${D.map((d,i)=>`<tr><td>${d.n}</td><td>Bloco ${BLOCO[i]}</td><td><input type="number" min="0" value="${W(i)}" onchange="S.cfg.w[${i}]=Math.max(0,+this.value||0);save()"></td></tr>`).join('')}</table></div>
-  ${STAFF&&MODE==='server'?`<div class="card"><h2>Usuários</h2><p>Cadastre outras pessoas. Cada uma entra com o próprio login e tem os próprios dados.</p><a href="usuarios/"><button>Gerenciar usuários</button></a></div>`:''}
+  ${STAFF&&MODE==='server'?`<div class="card"><h2>Usuários e preço</h2><p>Mude o preço do plano e cadastre outras pessoas. Cada uma entra com o próprio login e tem os próprios dados.</p><a href="usuarios/"><button>Usuários e preço do plano</button></a></div>`:''}
   <div class="card"><h2>Backup</h2><p>${MODE==='local'?'Aberto como arquivo: os dados ficam só neste navegador. Exporte um backup de vez em quando.':'Seus dados ficam salvos no servidor, na sua conta, e você pode entrar de qualquer aparelho. O backup é uma cópia extra.'}</p><div class="row"><button onclick="backup()">Exportar backup</button><label>Juntar um backup ao que já está aqui <input type="file" accept=".json" onchange="restore(this,true)"></label></div>
   <details style="margin-top:8px"><summary class="muted">Substituir tudo por um backup</summary><p class="muted">Troca o progresso atual pelo do arquivo. Para recuperar registros sem perder nada, use "Juntar".</p><input type="file" accept=".json" onchange="restore(this)"></details>
   <p style="margin-top:18px"><button class="danger" onclick="if(confirm('Apagar todo o seu progresso? Isso não tem volta.')){S=blank();ZERAR=true;save();render()}">Zerar progresso</button></p></div>`;
@@ -1903,58 +1907,83 @@ function tempoCard(){
   <div style="display:flex;gap:5px;align-items:flex-end;height:140px">${m.map((v,k)=>`<div style="flex:1;text-align:center" title="${fmtD(dias[k])}: ${fmtMin(v)}"><small style="font-size:10px">${v>=1?Math.round(v):''}</small><div style="height:110px;background:var(--track);border-radius:4px;display:flex;align-items:flex-end;position:relative"><div style="position:absolute;left:0;right:0;bottom:${100*md/mx}%;border-top:2px dashed var(--line2)"></div><div style="width:100%;height:${100*v/mx}%;background:${v>=md?'var(--ok)':'var(--gold)'};border-radius:4px"></div></div><small style="font-size:10px">${dias[k].slice(8)}</small></div>`).join('')}</div><small class="muted">Linha tracejada: meta diária de ${fmtMin(md)} (mude em Ajustes). Inclui registros manuais, blocos do quadro e o tempo contado sozinho.</small></div>`;
 }
 
-/* ===================== v19: amostra grátis (logado sem plano) =====================
-   O servidor manda window.PRF_AMOSTRA só para quem está logado sem plano ativo.
-   Liberado: Início e Questões (Resolver) de uma matéria, até AM.limite questões por dia (o servidor confere cada uma).
+/* ===================== v25: plano grátis (logado sem pagar) =====================
+   O servidor manda window.PRF_AMOSTRA só para quem está logado sem plano pago ativo.
+   Liberado: Início, Questões (Resolver, qualquer matéria, até AM.limite por dia) e Flashcards (até AM.cards guardados).
+   As questões vêm do servidor sem o gabarito (AMX). Ao responder, o servidor conta no limite do dia e devolve o gabarito;
+   só então a questão vai para S.myq, para poder ser revista. Quem assina depois passa a usar o banco, com o mesmo id.
+   O limite de cards vale na tela. Quem já teve plano e tem mais cards não perde nada: os excedentes ficam com cadeado.
    O resto do app aparece com cadeado e convida para assinar. Sem PRF_AMOSTRA nada disto muda o app. */
 const AM=window.PRF_AMOSTRA||null;
 const amRestam=()=>AM?Math.max(0,AM.limite-(AM.usadas||0)):Infinity;
-function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
-function amSemeia(){const L=AM&&AM.lote;if(!L||!L.itens||S.lotes.some(x=>x.am))return;
-  const ja=new Set(allQ().map(q=>norm(q.q))),id=Date.now();let n=0;
-  L.itens.forEach((it,k)=>{if(ja.has(norm(it.q)))return;S.myq.push({id:it.id||'AM-'+k,i:L.materia,j:L.assunto,q:it.q,g:it.g,why:it.why||'',tipo:it.tipo||'',fonte:L.fonte||'',lote:id,ass:'',origem:it.origem||'autoral',fi:it.fi||''});n++});
-  S.lotes.push({id,nome:L.nome||'Amostra grátis',i:L.materia,j:L.assunto,fonte:L.fonte||'',d:today(),n,origem:'autoral',am:1});save()}
+const amCards=()=>`${Math.min(fcAll().length,AM.cards)} de ${AM.cards} flashcards`;
+function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='flashcards')return AM.cards>0;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
 const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno, desempenho e lotes'};
-function amBloqueio(motivo){const lim=motivo==='limite';
+function amBloqueio(motivo){const lim=motivo==='limite',fc=motivo==='fc';
   const box=document.createElement('div');box.className='ammask';box.onclick=e=>{if(e.target===box)box.remove()};
-  box.innerHTML=`<div class="ambox" role="dialog" aria-modal="true"><div style="font-size:34px">${lim?'⏳':'🔒'}</div>
-  <h2>${lim?`Você usou as ${AM.limite} questões grátis de hoje`:AMNOME[motivo]?esc(AMNOME[motivo])+' faz parte do plano completo':'Plano completo'}</h2>
-  <p class="muted">${lim?'Amanhã a amostra libera mais '+AM.limite+' questões. Ou libere tudo agora:':'Na amostra grátis você resolve '+AM.limite+' questões por dia de '+esc(D[AM.materia].n)+'. Com o plano completo você tem:'}</p>
-  <ul><li>Questões de todas as matérias, sem limite por dia</li><li>Estudar agora, quadro da semana e revisões</li><li>Flashcards, simulados e estatísticas completas</li><li>Blog com novidades e dicas</li></ul>
+  const gratis=`No plano grátis você resolve ${AM.limite} questões por dia${AM.cards?` e guarda até ${AM.cards} flashcards`:''}.`;
+  box.innerHTML=`<div class="ambox" role="dialog" aria-modal="true"><div style="font-size:34px">${lim?'⏳':fc?'🃏':'🔒'}</div>
+  <h2>${lim?`Você usou as ${AM.limite} questões grátis de hoje`:fc?`Você chegou aos ${AM.cards} flashcards grátis`:AMNOME[motivo]?esc(AMNOME[motivo])+(motivo==='flashcards'||motivo==='simulados'||motivo==='stats'||motivo==='revisoes'||motivo==='questoes'?' fazem':' faz')+' parte do plano completo':'Plano completo'}</h2>
+  <p class="muted">${lim?'Amanhã você ganha mais '+AM.limite+'. Ou libere tudo agora:':fc?'Exclua um card para abrir vaga ou libere tudo:':gratis+' Com o plano completo você tem:'}</p>
+  <ul><li>Questões de todas as matérias, sem limite por dia</li><li>Flashcards sem limite</li><li>Plano de estudo, simulados, revisões e estatísticas</li><li>Blog com novidades e dicas</li></ul>
   <a class="btn" href="${esc(AM.planos)}">Assinar por R$ ${esc(AM.preco)} (${AM.dias} dias)</a>
   <button class="ghost" style="width:100%;margin-top:6px" onclick="this.closest('.ammask').remove()">Agora não</button></div>`;
   document.body.appendChild(box)}
 function amBarra(){const r=amRestam();
-  return `<div class="ambar"><span>🎁 <b>Amostra grátis</b> · ${r?`${r} de ${AM.limite} questões restantes hoje`:`questões de hoje esgotadas`}</span><a href="${esc(AM.planos)}">Assinar R$ ${esc(AM.preco)}</a></div>`}
+  return `<div class="ambar"><span><b>Plano grátis</b> · ${r?`${r} de ${AM.limite} questões restantes hoje`:`questões de hoje esgotadas`}${AM.cards?' · '+amCards():''}</span><a href="${esc(AM.planos)}">Assinar R$ ${esc(AM.preco)}</a></div>`}
 function amMarca(raiz){if(!raiz)return;raiz.querySelectorAll('[onclick]').forEach(el=>{const a=el.getAttribute('onclick')||'';
-  const m=a.match(/(?:^|[^\w.])(?:go|menuGo)\('(\w+)'(?:,\{v:'(\w+)')?/);if(m&&!amPode(m[1],{v:m[2]}))el.classList.add('amlock')})}
-function amIniciar(){const f=String(AM.materia),r=amRestam();if(!r)return amBloqueio('limite');
-  const pool=filtra(f,''),k=contagem(pool);montaBateria(f,'',k.nov||k.rev?'misto':'todas',r,false)}
+  const m=a.match(/(?:^|[^\w.])(?:go|menuGo)\('(\w+)'(?:,\{v:'(\w+)')?/);
+  if(m?!amPode(m[1],{v:m[2]})||m[1]==='flashcards'&&m[2]==='novo'&&!fcPode():/^fcDaQuestao\(/.test(a)&&!fcPode())el.classList.add('amlock')})}
+async function amPede(url,op){ // devolve {x: resposta, j: json}, ou null se não houve contato
+  try{const x=await fetch(url,Object.assign({credentials:'same-origin',cache:'no-store'},op));let j={};try{j=await x.json()}catch(e){}
+    if(x.status===401){location.href='entrar/';return null}
+    if(x.status===402){location.href=AM.planos;return null}
+    if(j.ilimitado){location.reload();return null} // o plano foi liberado enquanto a página estava aberta
+    return {x,j}}catch(e){alert('Sem conexão. Tente de novo.');return null}}
+let AMOCUP=false;
+async function amIniciar(){
+  if(AMOCUP)return;const r=amRestam(),f=String(ui.f??'');if(!r)return amBloqueio('limite');
+  AMOCUP=true;const R=await amPede('api/amostra/?i='+f+'&n='+r);AMOCUP=false;if(!R)return;
+  if(!R.x.ok)return alert('Não foi possível buscar as questões agora. Tente de novo.');
+  AM.usadas=R.j.usadas;const n=amRestam();if(!n){render();return amBloqueio('limite')}
+  AMX=[];const Q=QX(),hoje=new Set(AM.hoje);
+  const rev=filtra(f,'').filter(q=>q.g&&!hoje.has(q.id)&&vence(qaOf(q.id))).sort((a,b)=>qaOf(b.id).w-qaOf(a.id).w).slice(0,Math.ceil(n/2)).map(q=>q.id);
+  const srv=R.j.itens.filter(q=>D[q.i]);AMX=srv.filter(q=>!Q[q.id]).map(q=>Object.assign(q,{j:D[q.i].t[q.j]!=null?q.j:0}));
+  const ids=[...new Set(rev.concat(srv.map(q=>q.id)))].slice(0,n);
+  if(!ids.length)return alert('Nenhuma questão disponível nesta matéria hoje.');
+  BAT={ids:embaralha(ids),k:0,res:{},f,j:'',modo:'misto',prova:false,shown:false};go('questoes',{v:'bat'})}
 if(AM){
-  const _go=go,_render=render,_qMenu=qMenu,_batResp=batResp,_drawMenu=drawMenu;
-  go=function(p,o){if(!amPode(p,o)){toggleMenu(false);amBloqueio(p==='questoes'?'questoes':p);return}_go(p,o)};
+  const _go=go,_render=render,_batResp=batResp,_drawMenu=drawMenu;
+  AM.hoje=AM.hoje||[];AM.banco=AM.banco||{};
+  go=function(p,o){if(!amPode(p,o)){toggleMenu(false);amBloqueio(p);return}
+    if(p==='flashcards'&&o&&o.v==='novo'&&!fcPode()){amBloqueio('fc');return}_go(p,o)};
   render=function(){if(!amPode(page,ui)){page='inicio';ui={}}_render();
-    const m=$('main'),h2=page==='inicio'&&m.querySelector('.hero2');if(h2)h2.insertAdjacentHTML('afterend',amBarra());else if(page==='questoes'&&ui.v!=='bat')m.insertAdjacentHTML('afterbegin',amBarra());amMarca(m)};
+    const m=$('main'),h2=page==='inicio'&&m.querySelector('.hero2');
+    if(h2){h2.querySelector('.cta').innerHTML=`<button class="y" onclick="go('questoes')">Resolver questões grátis →</button>${AM.cards?`<button class="g" onclick="go('flashcards')">Flashcards</button>`:''}`;h2.insertAdjacentHTML('afterend',amBarra())}
+    else if(!(page==='questoes'&&ui.v==='bat')&&!(page==='flashcards'&&ui.v==='estudo'))m.insertAdjacentHTML('afterbegin',amBarra());amMarca(m)};
   drawMenu=function(){_drawMenu();const box=$('umenu');if(!box||!UMOPEN)return;amMarca(box);
-    const h=box.querySelector('.uh');if(h)h.insertAdjacentHTML('afterend',`<a class="ui hl" href="${esc(AM.planos)}"><span style="width:21px;text-align:center">⭐</span><span>Assinar o plano completo<small>R$ ${esc(AM.preco)} por ${AM.dias} dias · amostra: ${amRestam()} de ${AM.limite} hoje</small></span></a>`)};
-  qMenu=function(){const f=String(AM.materia),k=contagem(filtra(f,'')),r=amRestam();
-    return `<div class="card"><h2>Amostra grátis · ${esc(D[AM.materia].n)}</h2>
-    <p>Na amostra você resolve <b>${AM.limite} questões por dia</b> desta matéria, com gabarito comentado e a pegadinha explicada.</p>
+    const h=box.querySelector('.uh');if(h)h.insertAdjacentHTML('afterend',`<a class="ui hl" href="${esc(AM.planos)}"><span style="width:21px;text-align:center">⭐</span><span>Assinar o plano completo<small>R$ ${esc(AM.preco)} por ${AM.dias} dias</small></span></a>`)};
+  qMenu=function(){const f=String(ui.f??''),k=contagem(filtra(f,'').filter(q=>S.qa[q.id])),r=amRestam(),tot=Object.values(AM.banco).reduce((a,n)=>a+n,0);
+    const cont=BAT&&!BAT.fim&&BAT.k<BAT.ids.length?`<div class="card cont"><div><b class="serif" style="font-size:17px">Bateria em andamento</b><br><small>Item ${BAT.k+1} de ${BAT.ids.length}</small></div><button onclick="go('questoes',{v:'bat'})">Continuar →</button></div>`:'';
+    return cont+`<div class="card"><h2>${AM.limite} questões grátis por dia</h2>
+    <p>Escolha uma matéria ou misture todas. O gabarito vem comentado, com a pegadinha explicada.</p>
+    <label class="block">Matéria <select id="bf" style="width:100%" onchange="go('questoes',{f:this.value})"><option value="">Todas as matérias (${tot})</option>${ORD().filter(i=>AM.banco[i]).map(i=>`<option value="${i}" ${f===String(i)?'selected':''}>${D[i].n} (${AM.banco[i]})</option>`).join('')}</select></label>
     <p style="margin-bottom:4px">Hoje: <b>${AM.usadas||0}</b> de ${AM.limite} usadas</p><progress value="${AM.usadas||0}" max="${AM.limite}"></progress>
-    <p class="muted">Banco da amostra: ${k.n} itens · ${k.nov} inéditos · <span class="good">${k.c} certos</span> · <span class="poor">${k.e} errados</span> · líquido <b>${k.net}</b></p>
-    <div class="row">${r?`<button onclick="amIniciar()">Resolver ${r} quest${r>1?'ões':'ão'} →</button>`:`<div class="note">Você já usou as questões de hoje. Amanhã tem mais ${AM.limite}.</div>`}
+    ${k.n?`<p class="muted">Você já respondeu ${k.n}${f===''?'':' desta matéria'}: <span class="good">${k.c} certas</span> · <span class="poor">${k.e} erradas</span> · líquido <b>${k.net}</b></p>`:''}
+    <div class="row" style="margin-top:12px">${r?`<button onclick="amIniciar()">Resolver ${r} quest${r>1?'ões':'ão'} →</button>`:`<div class="note">Você já usou as questões de hoje. Amanhã tem mais ${AM.limite}.</div>`}
     <button class="alt" onclick="amBloqueio('plano')">Ver o plano completo</button></div></div>`};
-  batResp=async function(r){if(!BAT||BAT.shown||BAT._busy)return;const id=BAT.ids[BAT.k];
-    if(!amRestam())return amBloqueio('limite');BAT._busy=true;let j={},x;
-    try{x=await fetch('api/amostra/',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify({id})});
-      try{j=await x.json()}catch(e){}}catch(e){BAT._busy=false;return alert('Sem conexão. Tente responder de novo.')}
-    BAT._busy=false;
-    if(x.status===401){location.href='entrar/';return}
-    if(j.ilimitado){location.reload();return} // o plano foi liberado enquanto a página estava aberta
-    if(x.status===429){AM.usadas=j.usadas??AM.limite;if(Object.keys(BAT.res).length)batFim();else go('questoes');return amBloqueio('limite')}
+  batResp=async function(r){if(!BAT||BAT.shown||BAT._busy)return;const B=BAT,id=B.ids[B.k];
+    if(!amRestam()&&!AM.hoje.includes(id))return amBloqueio('limite');B._busy=true;
+    const R=await amPede('api/amostra/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},body:JSON.stringify({id})});
+    B._busy=false;if(!R)return;const {x,j}=R;
+    if(x.status===429){AM.usadas=j.usadas??AM.limite;if(BAT===B){if(Object.keys(B.res).length)batFim();else go('questoes')}return amBloqueio('limite')}
     if(!x.ok)return alert('Não foi possível registrar agora ('+(j.erro||x.status)+'). Tente de novo.');
-    if(j.usadas!=null)AM.usadas=j.usadas;_batResp(r)};
-  fcBtn=function(){return ''};
+    if(j.usadas!=null)AM.usadas=j.usadas;if(!AM.hoje.includes(id))AM.hoje.push(id);
+    const q=QX()[id];if(q&&j.questao)Object.assign(q,j.questao);
+    if(!q||!q.g){alert('Esta questão saiu do banco. Vamos para a próxima.');if(BAT===B){B.ids.splice(B.k,1);if(B.k>=B.ids.length)batFim();else render()}return}
+    if(AMX.includes(q)){AMX=AMX.filter(y=>y!==q);S.myq.push(q)}
+    if(BAT!==B||page!=='questoes'||ui.v!=='bat'){if(BAT===B){B.res[id]=r;registra(id,r);B.shown=true;save()}return} // saiu da tela enquanto o servidor respondia
+    _batResp(r)};
   blogCard=function(){return ''};
 }
 boot();

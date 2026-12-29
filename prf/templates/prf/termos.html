@@ -5,7 +5,8 @@
 <h2>Termos de uso</h2>
 <ul>
 <li>O PRF 2027 é uma ferramenta de organização de estudos para concursos. Não tem ligação com a PRF, o Cebraspe ou qualquer órgão público, e não garante aprovação.</li>
-<li>O acesso custa R$ {{ preco|floatformat:2 }} por {{ dias }} dias, pago de forma avulsa {% if forma == "mercadopago" %}pelo Mercado Pago (Pix ou cartão){% else %}por Pix. O acesso é liberado depois que conferimos o pagamento{% endif %}. Não há cobrança automática; para continuar, é preciso pagar de novo.</li>
+{% if amostra %}<li>A conta grátis dá direito a {{ amostra }} questões por dia{% if cards %} e a até {{ cards }} flashcards{% endif %}, sem pagamento. Esses limites podem mudar.</li>
+{% endif %}<li>O acesso completo custa R$ {{ preco|floatformat:2 }} por {{ dias }} dias, pago de forma avulsa {% if forma == "mercadopago" %}pelo Mercado Pago (Pix ou cartão){% else %}por Pix. O acesso é liberado depois que conferimos o pagamento{% endif %}. Não há cobrança automática; para continuar, é preciso pagar de novo.</li>
 <li>O acesso é pessoal. Compartilhar a conta pode levar ao bloqueio.</li>
 <li>Você pode desistir em até 7 dias da compra e receber o valor de volta (art. 49 do Código de Defesa do Consumidor). Peça pelo contato abaixo.</li>
 <li>Se um pagamento for reembolsado ou contestado, os dias correspondentes são retirados.</li>

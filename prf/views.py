@@ -53,29 +53,22 @@ def _sem_plano():
 
 AVISO_RENOVAR = (
     '<div id="prf-aviso-plano" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'
-    'background:#3b2c2a;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;'
+    'background:#0b2a5c;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;'
     'box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center">'
-    '<span>{texto}</span><a href="{url}" style="color:#f2c79a;font-weight:700">Renovar</a>'
+    '<span>{texto}</span><a href="{url}" style="color:#ffc72c;font-weight:700">Renovar</a>'
     '<button onclick="this.parentNode.remove()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">×</button></div>'
 )
 AVISO_PIX = AVISO_RENOVAR.replace("{texto}", "{n} pagamento{s} Pix para conferir.").replace("Renovar", "Conferir")
 
 
-AMOSTRA_ARQ = Path(__file__).resolve().parent / "amostra" / "questoes.json"
-
-
 def _amostra_cfg(user):
-    """Configuração da amostra grátis que vai junto com o app (window.PRF_AMOSTRA)."""
-    try:
-        lote = json.loads(AMOSTRA_ARQ.read_text(encoding="utf-8"))
-        for it in lote["itens"]:  # mesmo id do banco: o progresso da amostra continua valendo depois de assinar
-            it["id"] = banco.chave(it["q"])
-    except (OSError, ValueError, KeyError):
-        lote = None
+    """Configuração do plano grátis que vai junto com o app (window.PRF_AMOSTRA)."""
     preco = f"{cobranca.preco():.2f}".replace(".", ",")
-    return {"limite": cobranca.amostra_limite(), "usadas": cobranca.amostra_usadas(user),
-            "materia": cobranca.amostra_materia(), "preco": preco, "dias": cobranca.dias_plano(),
-            "planos": reverse("prf:planos"), "lote": lote}
+    hoje = cobranca.amostra_hoje(user)
+    por_materia = dict(Questao.objects.order_by().values_list("i").annotate(n=Count("pk")))
+    return {"limite": cobranca.amostra_limite(), "usadas": len(hoje), "hoje": hoje,
+            "cards": cobranca.amostra_flashcards(), "banco": por_materia, "preco": preco,
+            "dias": cobranca.dias_plano(), "planos": reverse("prf:planos")}
 
 
 def _html_app(extra_head="", extra_body=""):
@@ -105,7 +98,7 @@ def _pagina_publica(request):
     return render(request, "prf/inicio.html", {
         "vendas": ativa and bool(cobranca.forma()), "preco": preco, "dias": dias, "menos_de_um": preco < dias,
         "cadastro_aberto": cobranca.cadastro_aberto(), "amostra": cobranca.amostra_limite() if ativa else 0,
-        "materias": MATERIAS, "base": cobranca.base_url(request), **cheio})
+        "cards": cobranca.amostra_flashcards(), "materias": MATERIAS, "base": cobranca.base_url(request), **cheio})
 
 
 @ensure_csrf_cookie
@@ -114,7 +107,7 @@ def app(request):
     if not u.is_authenticated:
         return _pagina_publica(request)  # sempre, com a cobrança ligada ou não
     if not cobranca.tem_acesso(u):
-        if cobranca.em_amostra(u):  # logado sem plano: app em modo amostra grátis
+        if cobranca.em_amostra(u):  # logado sem pagar: app no plano grátis
             cfg = json.dumps(_amostra_cfg(u), ensure_ascii=False).replace("<", "\\u003c")
             return _html_app(extra_head=f"<script>window.PRF_AMOSTRA={cfg};</script>")
         return redirect("prf:planos")
@@ -130,25 +123,34 @@ def app(request):
     return _arquivo("index.html", "text/html; charset=utf-8")
 
 
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 def amostra(request):
-    """O app avisa cada questão respondida na amostra grátis. O limite do dia é conferido aqui no servidor."""
+    """Plano grátis. GET sorteia questões (?i=matéria, vazio = todas) sem o gabarito. POST conta a resposta no limite do
+    dia, conferido aqui no servidor, e só então devolve o gabarito e o comentário."""
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
     if cobranca.tem_acesso(request.user):
         return JsonResponse({"ok": True, "ilimitado": True})
     if not cobranca.em_amostra(request.user):
         return _sem_plano()
+    if request.method == "GET":
+        i, n = request.GET.get("i", ""), request.GET.get("n", "")
+        itens = cobranca.amostra_sorteia(request.user, int(i) if re.fullmatch(r"\d{1,3}", i) else None,
+                                         int(n) if re.fullmatch(r"\d{1,3}", n) else None)
+        resp = JsonResponse({"itens": itens, "usadas": cobranca.amostra_usadas(request.user),
+                             "limite": cobranca.amostra_limite()})
+        resp["Cache-Control"] = "private, no-store"
+        return resp
     d = _json(request) or {}
     qid = str(d.get("id") or "").strip()
-    if not qid:
+    if not qid or len(qid) > 40:
         return JsonResponse({"erro": "id"}, status=400)
     ok, usadas = cobranca.amostra_registrar(request.user, qid)
     limite = cobranca.amostra_limite()
     if not ok:
         return JsonResponse({"erro": "limite", "usadas": usadas, "limite": limite,
                              "planos": reverse("prf:planos")}, status=429)
-    return JsonResponse({"ok": True, "usadas": usadas, "limite": limite})
+    return JsonResponse({"ok": True, "usadas": usadas, "limite": limite, "questao": cobranca.amostra_gabarito(qid)})
 
 
 def arquivo(request, nome):
@@ -177,6 +179,9 @@ class Entrar(LoginView):
     def get_context_data(self, **kw):
         ctx = super().get_context_data(**kw)
         ctx["cadastro_aberto"] = cobranca.cadastro_aberto()
+        ctx["amostra"] = cobranca.amostra_limite() if cobranca.ativa() else 0
+        ctx["cards"] = cobranca.amostra_flashcards()
+        ctx["assinar"] = ctx.get("next") == reverse("prf:planos")
         return ctx
 
 
@@ -249,7 +254,7 @@ def _estado_corpo(request):
 def estado(request):
     if not request.user.is_authenticated:
         return JsonResponse({"erro": "login"}, status=401)
-    if not cobranca.pode_usar_app(request.user):  # amostra grátis também guarda o progresso
+    if not cobranca.pode_usar_app(request.user):  # o plano grátis também guarda o progresso
         return _sem_plano()
     if request.method == "PUT":
         dono = request.headers.get("X-PRF-Usuario")
@@ -321,6 +326,16 @@ def usuarios(request):
                     novo.set_password(senha)
                     novo.save()
                     messages.success(request, f"Usuário {nome_usuario} criado.")
+        elif acao == "plano":
+            novo, dias = cobranca.ler_preco(request.POST.get("preco")), request.POST.get("dias", "").strip()
+            if novo is None:
+                messages.error(request, "Preço inválido. Escreva em reais, por exemplo 29,90 (de R$ 1,00 a R$ 9.999,99).")
+            elif not re.fullmatch(r"[0-9]{1,4}", dias) or not 1 <= int(dias) <= cobranca.DIAS_MAX:
+                messages.error(request, f"Dias de acesso inválidos. Use um número de 1 a {cobranca.DIAS_MAX}.")
+            else:
+                cobranca.salvar_plano(novo, int(dias), request.user)
+                valor = f"{novo:.2f}".replace(".", ",")
+                messages.success(request, f"Plano atualizado: R$ {valor} por {int(dias)} dia{'' if int(dias) == 1 else 's'}.")
         elif acao in {"pix_aprovar", "pix_recusar"}:
             pid = request.POST.get("pagamento", "")
             p = cobranca.pix_resolver(pid, acao == "pix_aprovar", request.user) if pid.isdecimal() else None
@@ -363,6 +378,9 @@ def usuarios(request):
     lista = User.objects.order_by("username").select_related("prf_estado", "prf_assinatura")
     return render(request, "prf/usuarios.html", {"lista": lista, "cobranca": cobranca.ativa(),
                                                   "agora": timezone.now(), "dias_plano": cobranca.dias_plano(),
+                                                  "preco": f"{cobranca.preco():.2f}".replace(".", ","),
+                                                  "plano": cobranca.plano_salvo(), "dias_max": cobranca.DIAS_MAX,
+                                                  "gratis": cobranca.ativa() and cobranca.amostra_limite() > 0,
                                                   "pix": cobranca.pix_pendentes() if cobranca.ativa() else []})
 
 
@@ -668,9 +686,10 @@ def midia(request, pk, nome):
 # ===================== Cobrança (v18) =====================
 # Plano avulso: paga por Pix direto (conferência manual, v22) ou Mercado Pago (desligado) e ganha
 # PRF_PLANO_DIAS dias. Ver cobranca.py.
-@login_required(login_url=LOGIN_URL)
 def planos(request):
     u = request.user
+    if not u.is_authenticated:  # visitante: os preços e o plano grátis estão na página pública, não atrás do login
+        return redirect(reverse("prf:app") + "#preco")
     forma = cobranca.forma()
     hist = Pagamento.objects.filter(user=u).exclude(status="criado", mp_id__isnull=True,
                                                      criado__lt=timezone.now() - datetime.timedelta(days=2))[:15]
@@ -680,8 +699,9 @@ def planos(request):
         "dias_restantes": cobranca.dias_restantes(u), "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
         "nome_plano": cobranca.nome_plano(), "historico": hist,
         "amostra": cobranca.em_amostra(u), "amostra_limite": cobranca.amostra_limite(),
+        "amostra_cards": cobranca.amostra_flashcards(), "cards_usados": _flashcards(u),
         "amostra_usadas": cobranca.amostra_usadas(u) if cobranca.em_amostra(u) else 0,
-        "forma": forma, "pix_chave": cobranca.pix_chave(), "pix_nome": cobranca.conf("PRF_PIX_NOME"),
+        "oferta": cobranca.oferta(), "forma": forma, "pix_chave": cobranca.pix_chave(), "pix_nome": cobranca.conf("PRF_PIX_NOME"),
         "pix_prazo": cobranca.conf("PRF_PIX_PRAZO"),
         "pix_codigo": cobranca.pix_copia_e_cola(), "pix_qr": mark_safe(cobranca.pix_qr_svg()),  # só números e tags nossas
         "pix_aviso": Pagamento.objects.filter(user=u, origem=Pagamento.PIX, status="aguardando").first(),
@@ -695,7 +715,7 @@ def pix_avisar(request):
     if cobranca.forma() != "pix":
         messages.error(request, "O pagamento por Pix não está configurado. Fale com o administrador.")
         return redirect("prf:planos")
-    _, novo = cobranca.pix_avisar(request.user, request.POST.get("pagador", ""))
+    _, novo = cobranca.pix_avisar(request.user, request.POST.get("pagador", ""), request.POST.get("oferta", ""))
     messages.success(request, "Aviso recebido! Vamos conferir o Pix e liberar o seu acesso." if novo
                      else "Seu aviso já foi recebido e está em conferência.")
     return redirect("prf:planos")
@@ -795,15 +815,16 @@ def pagamento_webhook(request):
 
 
 def cadastro(request):
-    """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois cai na amostra grátis
-    (ou em Planos, se a amostra estiver desligada)."""
+    """Qualquer pessoa cria a própria conta (só se PRF_CADASTRO_ABERTO=1). Depois cai no app, no plano grátis.
+    Vai para Planos se escolheu assinar (?assinar=1) ou se o plano grátis estiver desligado."""
     from django.contrib.auth import login
     from django.contrib.auth.models import Group
 
     if not cobranca.cadastro_aberto():
         raise Http404
+    assinar = (request.POST if request.method == "POST" else request.GET).get("assinar") == "1"
     if request.user.is_authenticated:
-        return redirect("prf:app")
+        return redirect("prf:planos" if assinar else "prf:app")
     erros, dados = [], {}
     if request.method == "POST":
         dados = {k: request.POST.get(k, "").strip() for k in ("nome", "usuario", "email")}
@@ -831,10 +852,20 @@ def cadastro(request):
             grupo, _ = Group.objects.get_or_create(name="PRF assinantes")
             novo.groups.add(grupo)
             login(request, novo, backend="django.contrib.auth.backends.ModelBackend")
-            return redirect("prf:app" if cobranca.em_amostra(novo) else "prf:planos")
-    return render(request, "prf/cadastro.html", {"erros": erros, "d": dados})
+            return redirect("prf:app" if cobranca.em_amostra(novo) and not assinar else "prf:planos")
+    return render(request, "prf/cadastro.html", {
+        "erros": erros, "d": dados, "assinar": assinar, "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
+        "amostra": cobranca.amostra_limite() if cobranca.ativa() else 0, "cards": cobranca.amostra_flashcards()})
+
+
+def _flashcards(user):
+    est = Estado.objects.filter(user=user).first()
+    fc = (est.dados or {}).get("fc") if est else None
+    return len(fc) if isinstance(fc, list) else 0
 
 
 def termos(request):
-    return render(request, "prf/termos.html", {"preco": cobranca.preco(), "dias": cobranca.dias_plano(),
+    return render(request, "prf/termos.html", {"amostra": cobranca.amostra_limite() if cobranca.ativa() else 0,
+                                               "cards": cobranca.amostra_flashcards(),
+                                               "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
                                                "forma": cobranca.forma()})

@@ -23,13 +23,13 @@ Configuração (variáveis de ambiente; também podem ser definidas no settings.
     PRF_MP_ACCESS_TOKEN     Access Token do Mercado Pago (de TESTE enquanto estiver testando).
     PRF_MP_WEBHOOK_SECRET   Assinatura secreta dos webhooks (Suas integrações > Webhooks).
     PRF_SITE_URL            Endereço público do site, ex.: https://meusite.com.br (sem / no fim).
-    PRF_PLANO_PRECO         Preço em reais, padrão 29.90.
+    PRF_PLANO_PRECO         Preço em reais, padrão 29.90. Só vale até um administrador salvar o preço em /prf/usuarios/.
     PRF_PLANO_DIAS          Dias de acesso por pagamento, padrão 30.
     PRF_PLANO_NOME          Nome que aparece no Mercado Pago.
     PRF_CADASTRO_ABERTO     "1" deixa qualquer pessoa criar a própria conta em /prf/cadastro/.
-    PRF_AMOSTRA_QUESTOES    Questões por dia na amostra grátis de quem está logado sem plano. Padrão 10.
-                            "0" desliga a amostra: quem não tem plano vai direto para a tela Planos.
-    PRF_AMOSTRA_MATERIA     Matéria da amostra (número na lista do app). Padrão 7 = Legislação de Trânsito.
+    PRF_AMOSTRA_QUESTOES    Plano grátis: questões por dia, de qualquer matéria, para quem está logado sem pagar.
+                            Padrão 10. "0" desliga o plano grátis: quem não pagou vai direto para a tela Planos.
+    PRF_AMOSTRA_FLASHCARDS  Plano grátis: quantos flashcards a pessoa pode ter. Padrão 10.
 """
 import datetime
 import hashlib
@@ -37,6 +37,7 @@ import hmac
 import json
 import logging
 import os
+import random
 import re
 import unicodedata
 import urllib.error
@@ -46,6 +47,7 @@ import uuid
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
+from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
@@ -75,7 +77,37 @@ def cadastro_aberto():
     return _sim(conf("PRF_CADASTRO_ABERTO", "0"))
 
 
+PRECO_MIN, PRECO_MAX, DIAS_MAX = Decimal("1"), Decimal("9999.99"), 3650
+
+
+def plano_salvo():
+    """Preço e dias salvos pelo administrador na tela (ou None)."""
+    from .models import Plano
+
+    return Plano.objects.filter(pk=1).select_related("por").first()
+
+
+def ler_preco(texto):
+    """Lê "29,90", "R$ 29,90", "29.90" ou "1.234,56". Devolve Decimal, ou None se não for um preço aceito."""
+    t = re.sub(r"^R\$", "", re.sub(r"\s", "", str(texto or "")), flags=re.I)
+    if re.fullmatch(r"[0-9]{1,3}(\.[0-9]{3})+(,[0-9]{1,2})?", t):
+        t = t.replace(".", "")
+    elif not re.fullmatch(r"[0-9]{1,6}([.,][0-9]{1,2})?", t):
+        return None
+    v = Decimal(t.replace(",", ".")).quantize(Decimal("0.01"))
+    return v if PRECO_MIN <= v <= PRECO_MAX else None
+
+
+def salvar_plano(novo_preco, dias, por):
+    from .models import Plano
+
+    return Plano.objects.update_or_create(pk=1, defaults={"preco": novo_preco, "dias": dias, "por": por})[0]
+
+
 def preco():
+    p = plano_salvo()
+    if p:
+        return p.preco
     try:
         return Decimal(str(conf("PRF_PLANO_PRECO", "29.90")).replace(",", ".")).quantize(Decimal("0.01"))
     except InvalidOperation:
@@ -83,6 +115,9 @@ def preco():
 
 
 def dias_plano():
+    p = plano_salvo()
+    if p:
+        return p.dias
     try:
         return max(1, int(conf("PRF_PLANO_DIAS", "30")))
     except ValueError:
@@ -90,7 +125,8 @@ def dias_plano():
 
 
 def nome_plano():
-    return conf("PRF_PLANO_NOME", "") or f"PRF 2027 - acesso por {dias_plano()} dias"
+    # com os dias salvos na tela, um nome fixo no servidor ("... 30 dias") poderia ficar errado
+    return (not plano_salvo() and conf("PRF_PLANO_NOME", "")) or f"PRF 2027 - acesso por {dias_plano()} dias"
 
 
 def configurada():
@@ -124,11 +160,11 @@ def amostra_limite():
         return 10
 
 
-def amostra_materia():
+def amostra_flashcards():
     try:
-        return max(0, int(conf("PRF_AMOSTRA_MATERIA", "7")))
+        return max(0, int(conf("PRF_AMOSTRA_FLASHCARDS", "10")))
     except ValueError:
-        return 7
+        return 10
 
 
 # --------------------------------------------------------------------------- acesso
@@ -150,7 +186,7 @@ def tem_acesso(user):
 
 
 def em_amostra(user):
-    """Logado, cobrança ligada, sem plano ativo e com a amostra grátis ligada."""
+    """No plano grátis: logado, cobrança ligada, sem plano pago ativo e com o plano grátis ligado."""
     return bool(user.is_authenticated and ativa() and amostra_limite() > 0 and not tem_acesso(user))
 
 
@@ -158,15 +194,58 @@ def pode_usar_app(user):
     return tem_acesso(user) or em_amostra(user)
 
 
-def amostra_usadas(user):
+def amostra_hoje(user):
+    """Ids das questões que a pessoa já respondeu hoje no plano grátis."""
     from .models import UsoAmostra
 
     u = UsoAmostra.objects.filter(user=user, dia=timezone.localdate()).first()
-    return len(u.itens) if u else 0
+    return list(u.itens or []) if u else []
+
+
+def amostra_usadas(user):
+    return len(amostra_hoje(user))
+
+
+def amostra_sorteia(user, materia=None, n=None):
+    """Sorteia questões do banco para o plano grátis: primeiro as que a pessoa nunca respondeu.
+    Vão SEM gabarito e sem comentário; os dois só saem em amostra_registrar, que conta a questão no limite do dia."""
+    from .models import Estado, Questao, UsoAmostra
+
+    restam = amostra_limite() - amostra_usadas(user)
+    n = max(0, min(restam if n is None else n, restam))
+    if not n:
+        return []
+    qs = Questao.objects.all() if materia is None else Questao.objects.filter(i=materia)
+    est = Estado.objects.filter(user=user).first()
+    qa = (est.dados or {}).get("qa") if est else None
+    feitas = set(qa) if isinstance(qa, dict) else set()
+    hoje = set()
+    for dia, itens in UsoAmostra.objects.filter(user=user).values_list("dia", "itens"):
+        feitas.update(itens or [])
+        if dia == timezone.localdate():
+            hoje.update(itens or [])
+    todas = [c for c in qs.values_list("chave", flat=True) if c not in hoje]
+    novas = [c for c in todas if c not in feitas]
+    escolha = random.sample(novas, min(n, len(novas)))
+    if len(escolha) < n:  # já respondeu tudo desta matéria: completa com as antigas
+        velhas = [c for c in todas if c in feitas]
+        escolha += random.sample(velhas, min(n - len(escolha), len(velhas)))
+    itens = [{"id": q.chave, "i": q.i, "j": q.j, "q": q.q, "ass": q.ass, "origem": q.origem,
+              "fonte": q.fonte or (q.lote.fonte if q.lote else "")}
+             for q in Questao.objects.filter(chave__in=escolha).select_related("lote")]
+    random.shuffle(itens)
+    return itens
+
+
+def amostra_gabarito(qid):
+    from .models import Questao
+
+    q = Questao.objects.filter(chave=qid).first()
+    return {"g": q.g, "why": q.why, "tipo": q.tipo, "fi": q.fi} if q else None
 
 
 def amostra_registrar(user, qid):
-    """Conta uma questão respondida hoje na amostra. A mesma questão no mesmo dia conta uma vez só.
+    """Conta uma questão respondida hoje no plano grátis. A mesma questão no mesmo dia conta uma vez só.
     Devolve (aceita, usadas_hoje)."""
     from .models import UsoAmostra
 
@@ -272,13 +351,28 @@ def pix_qr_svg():
             f'shape-rendering="crispEdges"><path fill="#fff" d="M0,0h{n + 8}v{n + 8}H0z"/><path fill="#000" d="{d}"/></svg>')
 
 
-def pix_avisar(user, pagador=""):
+def oferta():
+    """Preço e dias que a tela Planos está mostrando, assinados. Se o preço mudar enquanto a pessoa paga, o aviso dela
+    fica com o valor do QR code que ela viu."""
+    return signing.dumps([str(preco()), dias_plano()], salt="prf.oferta")
+
+
+def _ler_oferta(token):
+    try:
+        v, d = signing.loads(token or "", salt="prf.oferta", max_age=86400)
+        return Decimal(v), int(d)
+    except (signing.BadSignature, ValueError, TypeError, InvalidOperation):
+        return preco(), dias_plano()
+
+
+def pix_avisar(user, pagador="", token=""):
     """A pessoa diz que pagou. Não libera nada. Um aviso aberto por pessoa: tocar de novo não cria outro.
     Devolve (aviso, criado_agora)."""
     from django.contrib.auth import get_user_model
 
     from .models import Pagamento
 
+    valor, dias = _ler_oferta(token)
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
         p = Pagamento.objects.filter(user=user, origem=Pagamento.PIX, status="aguardando").first()
@@ -286,7 +380,7 @@ def pix_avisar(user, pagador=""):
             return p, False
         return Pagamento.objects.create(
             user=user, origem=Pagamento.PIX, referencia=uuid.uuid4().hex, status="aguardando", metodo="pix",
-            detalhe=" ".join(str(pagador).split())[:60], valor=preco(), dias=dias_plano()), True
+            detalhe=" ".join(str(pagador).split())[:60], valor=valor, dias=dias), True
 
 
 def pix_pendentes():

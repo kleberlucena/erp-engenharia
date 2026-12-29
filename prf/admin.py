@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao, UsoAmostra
+from .models import Assinatura, Estado, Lote, Midia, Pagamento, Plano, Post, Questao, UsoAmostra
 
 
 @admin.register(Estado)
@@ -21,6 +21,14 @@ class PostAdmin(admin.ModelAdmin):
     list_display = ("titulo", "categoria", "data", "fixo", "autor")
     list_filter = ("categoria", "fixo")
     inlines = [MidiaInline]
+
+
+@admin.register(Plano)
+class PlanoAdmin(admin.ModelAdmin):
+    list_display = ("preco", "dias", "por", "atualizado")
+
+    def has_add_permission(self, request):  # muda-se em /prf/usuarios/
+        return False
 
 
 @admin.register(Assinatura)

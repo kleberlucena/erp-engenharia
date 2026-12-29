@@ -73,7 +73,8 @@ class CobrancaTestes(TestCase):
     def test_pagina_inicial_sem_cadastro_aberto_so_tem_entrar(self):
         self.client.logout()
         r = self.client.get(reverse("prf:app"))
-        self.assertNotContains(r, "Criar conta grátis")
+        self.assertNotContains(r, "Criar conta")
+        self.assertNotContains(r, "Preciso pagar para usar?")
         self.assertContains(r, "Entrar")
 
     @override_settings(PRF_COBRANCA_ATIVA="0", PRF_CADASTRO_ABERTO="0")
@@ -125,13 +126,88 @@ class CobrancaTestes(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "window.PRF_AMOSTRA=")
         self.assertContains(r, '"limite": 10')
-        self.assertContains(r, "Amostra grátis: crimes de trânsito")
+        self.assertContains(r, '"cards": 10')
         j = self.client.get(reverse("prf:estado")).json()  # o progresso da amostra fica salvo
         self.assertEqual(j["amostra"], {"limite": 10, "usadas": 0})
         r = self.client.put(reverse("prf:estado"), '{"qa": {}}', content_type="application/json")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.client.get(reverse("prf:blog")).status_code, 402)  # blog é do plano completo
-        self.assertContains(self.client.get(reverse("prf:planos")), "você usou 0 de 10 questões hoje")
+        self.assertContains(self.client.get(reverse("prf:planos")), "Você usou 0 de 10 questões hoje")
+
+    # ---- plano grátis para quem é novo (v25)
+    def test_pagina_publica_explica_o_plano_gratis_e_leva_ao_cadastro(self):
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertContains(r, "10 questões por dia")
+        self.assertContains(r, "de qualquer matéria")
+        self.assertContains(r, "10 flashcards")
+        self.assertContains(r, "Já tenho conta")
+        self.assertContains(r, reverse("prf:cadastro") + "?assinar=1")
+        self.assertNotContains(r, "de Legislação de Trânsito</li>")
+        self.assertRedirects(self.client.get(reverse("prf:planos")), reverse("prf:app") + "#preco")
+
+    @override_settings(PRF_COBRANCA_ATIVA="0")
+    def test_cobranca_desligada_nao_anuncia_plano_gratis(self):
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse("prf:app")), "questões por dia")
+        self.assertNotContains(self.client.get(reverse("prf:cadastro")), "questões por dia")
+
+    def test_quem_escolheu_assinar_vai_para_o_pagamento_depois_do_cadastro(self):
+        self.client.logout()
+        url = reverse("prf:cadastro")
+        r = self.client.get(url + "?assinar=1")
+        self.assertContains(r, 'name="assinar" value="1"')
+        self.assertContains(r, reverse("prf:entrar") + "?next=" + reverse("prf:planos"))
+        self.assertContains(self.client.get(reverse("prf:entrar"), {"next": reverse("prf:planos")}), url + "?assinar=1")
+        r = self.client.post(url, {"nome": "Bia", "usuario": "bia", "email": "bia@exemplo.test",
+                                   "senha": "Senha-forte-123", "termos": "1", "assinar": "1"})
+        self.assertRedirects(r, reverse("prf:planos"))
+
+    def test_gratis_recebe_questoes_de_qualquer_materia_sem_gabarito(self):
+        url = reverse("prf:amostra")
+        materias = set(Questao.objects.order_by().values_list("i", flat=True).distinct())
+        self.assertGreater(len(materias), 5)
+        for i in materias:
+            itens = self.client.get(url, {"i": i}).json()["itens"]
+            self.assertEqual({x["i"] for x in itens}, {i})
+            self.assertEqual(len(itens), min(10, Questao.objects.filter(i=i).count()))
+            for x in itens:
+                self.assertFalse({"g", "why", "tipo", "fi"} & set(x))
+        self.assertEqual(cobranca.amostra_usadas(self.u), 0)  # receber não gasta, responder gasta
+        r = self.client.post(url, json.dumps({"id": itens[0]["id"]}), content_type="application/json").json()
+        q = Questao.objects.get(chave=itens[0]["id"])
+        self.assertEqual((r["usadas"], r["questao"]["g"], r["questao"]["why"]), (1, q.g, q.why))
+
+    def test_gratis_so_recebe_o_que_ainda_cabe_no_dia_e_prefere_ineditas(self):
+        url = reverse("prf:amostra")
+        i = Questao.objects.first().i
+        chaves = list(Questao.objects.filter(i=i).values_list("chave", flat=True))
+        Estado.objects.create(user=self.u, dados={"qa": {c: {"r": "C"} for c in chaves[3:]}})
+        for c in chaves[3:10]:
+            self.client.post(url, json.dumps({"id": c}), content_type="application/json")
+        itens = self.client.get(url, {"i": i, "n": 50}).json()["itens"]
+        self.assertEqual({x["id"] for x in itens}, set(chaves[:3]))
+        for c in chaves[:3]:
+            self.client.post(url, json.dumps({"id": c}), content_type="application/json")
+        self.assertEqual(self.client.get(url).json()["itens"], [])
+        r = self.client.post(url, json.dumps({"id": chaves[20]}), content_type="application/json")
+        self.assertEqual(r.status_code, 429)
+        self.assertNotIn("questao", r.json())  # passou do limite: o gabarito não sai
+
+    def test_sorteio_e_so_para_quem_esta_no_gratis(self):
+        url = reverse("prf:amostra")
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url).json(), {"ok": True, "ilimitado": True})
+
+    @override_settings(PRF_AMOSTRA_FLASHCARDS="4")
+    def test_limite_de_flashcards_configuravel(self):
+        self.assertContains(self.client.get(reverse("prf:app")), '"cards": 4')
+        Estado.objects.create(user=self.u, dados={"fc": [{"id": "f1"}, {"id": "f2"}]})
+        r = self.client.get(reverse("prf:planos"))
+        self.assertContains(r, "Até 4")
+        self.assertContains(r, "tem 2 flashcards")
 
     def test_amostra_conta_no_servidor_e_bloqueia_no_limite(self):
         url = reverse("prf:amostra")
@@ -441,6 +517,49 @@ class PixTestes(TestCase):
         self.avisar()
         self.assertEqual(cobranca.pix_pendentes().count(), 1)
 
+    def test_administrador_muda_o_preco_na_tela(self):
+        self.client.force_login(self.admin)
+        url = reverse("prf:usuarios")
+        self.assertContains(self.client.get(url), 'value="29,90"')
+        r = self.client.post(url, {"acao": "plano", "preco": "R$ 39,90", "dias": "45"}, follow=True)
+        self.assertContains(r, "Plano atualizado: R$ 39,90 por 45 dias.")
+        self.assertEqual((cobranca.preco(), cobranca.dias_plano()), (Decimal("39.90"), 45))  # vale mais que a variável
+        self.assertIn("540539.90", cobranca.pix_copia_e_cola())
+        self.client.force_login(self.u)
+        r = self.client.get(reverse("prf:planos"))
+        self.assertContains(r, "R$ 39,90")
+        self.assertContains(r, "acesso por 45 dias")
+        self.assertContains(self.client.get(reverse("prf:app")), '"preco": "39,90"')
+        self.client.logout()
+        r = self.client.get(reverse("prf:app"))
+        self.assertContains(r, "R$ 39,90")
+        self.assertNotContains(r, "29,90")
+
+    def test_preco_invalido_nao_salva(self):
+        self.client.force_login(self.admin)
+        url = reverse("prf:usuarios")
+        for preco, dias in (("", "30"), ("abc", "30"), ("-5", "30"), ("0", "30"), ("0,99", "30"), ("29,999", "30"),
+                            ("99999", "30"), ("NaN", "30"), ("1e3", "30"), ("29,90", "0"), ("29,90", "x"), ("29,90", "9999")):
+            r = self.client.post(url, {"acao": "plano", "preco": preco, "dias": dias}, follow=True)
+            self.assertContains(r, "inválido", msg_prefix=f"{preco}/{dias}")
+        self.assertIsNone(cobranca.plano_salvo())
+        for texto, valor in (("29,9", "29.90"), ("29.90", "29.90"), ("35", "35.00"), ("1.234,56", "1234.56")):
+            self.assertEqual(cobranca.ler_preco(texto), Decimal(valor))
+
+    def test_estudante_nao_muda_o_preco(self):
+        self.client.force_login(self.u)
+        self.client.post(reverse("prf:usuarios"), {"acao": "plano", "preco": "1,00", "dias": "3650"})
+        self.assertIsNone(cobranca.plano_salvo())
+
+    def test_preco_mudou_enquanto_a_pessoa_pagava(self):
+        token = cobranca.oferta()
+        cobranca.salvar_plano(Decimal("49.90"), 60, self.admin)
+        p, _ = cobranca.pix_avisar(self.u, "Ana", token)
+        self.assertEqual((p.valor, p.dias), (Decimal("29.90"), 30))  # o que o QR code dela mostrava
+        p.delete()
+        p, _ = cobranca.pix_avisar(self.u, "Ana", token + "x")  # adulterado: vale o preço atual
+        self.assertEqual((p.valor, p.dias), (Decimal("49.90"), 60))
+
     def test_estudante_nao_aprova_o_proprio_pix(self):
         self.avisar()
         self.client.post(reverse("prf:usuarios"), {"acao": "pix_aprovar", "pagamento": Pagamento.objects.get().pk})
@@ -545,9 +664,6 @@ class BancoTestes(TestCase):
         self.assertGreater(n, 6600)
         self.assertEqual(len({banco.norm(q) for q in Questao.objects.values_list("q", flat=True)}), n)
         self.assertTrue(Questao.objects.filter(chave="b0").exists())  # ids antigos das questões fixas
-        amostra = json.loads((banco.INICIAL.parent.parent / "amostra" / "questoes.json").read_text(encoding="utf-8"))
-        for it in amostra["itens"]:
-            self.assertTrue(Questao.objects.filter(chave=banco.chave(it["q"])).exists())
 
     def test_todos_veem_o_mesmo_banco(self):
         self.assertEqual(self.client.get(self.url).status_code, 401)
