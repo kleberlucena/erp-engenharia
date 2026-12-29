@@ -4,8 +4,8 @@
 <meta property="og:description" content="Questões Certo/Errado no estilo Cebraspe com gabarito comentado, flashcards e estatísticas por matéria.">
 <meta property="og:url" content="{{ base }}{% url 'prf:app' %}"><meta property="og:image" content="{{ base }}{% url 'prf:arquivo' 'icon-512.png' %}">
 <style>
-:root{--az:#0b2a5c;--az2:#14408a;--am:#ffc72c;--bg:#f4f6fa;--surface:#fff;--ink:#14213a;--muted:#5a6780;--line:#dbe1ec;--forte:#0b2a5c;--ok:#1d7a46;--okbg:#e3f3e9;--no:#b3352a;--nobg:#fbe7e4;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1626;--surface:#152238;--ink:#e8edf7;--muted:#a3b0c8;--line:#2a3a57;--forte:#ffc72c;--ok:#7fd6a2;--okbg:#17382a;--no:#ff9d92;--nobg:#42201f}}
+:root{--az:#0B2A5B;--az2:#134E9B;--am:#FFC107;--bg:#f4f6fa;--surface:#fff;--ink:#14213a;--muted:#5a6780;--line:#dbe1ec;--forte:#0B2A5B;--ok:#1d7a46;--okbg:#e3f3e9;--no:#b3352a;--nobg:#fbe7e4;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1626;--surface:#152238;--ink:#e8edf7;--muted:#a3b0c8;--line:#2a3a57;--forte:#FFC107;--ok:#7fd6a2;--okbg:#17382a;--no:#ff9d92;--nobg:#42201f}}
 html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{font-family:var(--sans)}h1,h2,h3{font-family:var(--sans);text-wrap:balance}
 .in{max-width:1080px;margin:0 auto;padding:0 20px}
@@ -52,7 +52,7 @@ details{border-top:1px solid var(--line);max-width:820px}details:last-of-type{bo
 </style></head><body>
 {% url 'prf:entrar' as u_entrar %}{% url 'prf:cadastro' as u_cadastro %}
 <header class="hd"><div class="in">
-  <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#14408a"/><path d="M15 33 L27 46 L50 18" fill="none" stroke="#ffc72c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 43 L48.5 19.8" fill="none" stroke="#0b2a5c" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4.6"/></svg>
+  <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#134E9B"/><path d="M15 33 L27 46 L50 18" fill="none" stroke="#FFC107" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 43 L48.5 19.8" fill="none" stroke="#0B2A5B" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4.6"/></svg>
     <span>Pró <i>PRF</i></span></a>
   <nav><a href="#recursos">O que tem dentro</a><a href="#preco">Preço</a>{% if cadastro_aberto %}<a class="ent" href="{{ u_entrar }}">Já tenho conta</a><a class="bt am" href="{{ u_cadastro }}">Criar conta{% if amostra %}<span class="gr"> grátis</span>{% endif %}</a>{% else %}<a class="bt cl" href="{{ u_entrar }}">Entrar</a>{% endif %}</nav>
 </div></header>

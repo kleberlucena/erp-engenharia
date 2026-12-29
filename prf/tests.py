@@ -7,8 +7,10 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import tempfile
 from decimal import Decimal
+from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -857,3 +859,29 @@ class NomeEAvisoTestes(TestCase):
     def test_nome_no_pix_e_no_plano(self):
         self.assertIn("5907PRO PRF", cobranca.pix_copia_e_cola())
         self.assertTrue(cobranca.nome_plano().startswith("Pró PRF"))
+
+
+class CoresTestes(TestCase):
+    """v28: o app inteiro usa a paleta azul e amarela."""
+    APP = Path(__file__).resolve().parent / "app"
+
+    def test_paleta_azul_e_amarela(self):
+        html = (self.APP / "index.html").read_text(encoding="utf-8")
+        for cor in ("#0B2A5B", "#134E9B", "#FFC107", "#F4F6FA"):
+            self.assertIn(cor, html)
+        for antiga in ("#c96442", "#d97757", "#f5f2ea", "#fbf8f1", "#1f1e1c"):
+            self.assertNotIn(antiga, html.lower())
+
+    def test_todas_as_variaveis_de_cor_existem_nos_dois_temas(self):
+        html = (self.APP / "index.html").read_text(encoding="utf-8")
+        claro = html.split(":root{", 1)[1].split("}", 1)[0]
+        escuro = html.split(":root[data-tema=escuro]{", 1)[1].split("}", 1)[0]
+        auto = html.split(":root:not([data-tema=claro]){", 1)[1].split("}", 1)[0]
+        self.assertEqual(escuro, auto)
+        nomes = lambda bloco: set(re.findall(r"(--[a-z0-9-]+):", bloco))
+        self.assertEqual(nomes(claro) - {"--serif"}, nomes(escuro))
+        self.assertTrue({f"--m{i}" for i in range(14)} <= nomes(claro))
+
+    def test_barra_do_celular_e_cache(self):
+        self.assertIn('"theme_color": "#0B2A5B"', (self.APP / "manifest.json").read_text(encoding="utf-8"))
+        self.assertIn("pro-prf-v28", (self.APP / "sw.js").read_text(encoding="utf-8"))

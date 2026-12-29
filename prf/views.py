@@ -54,9 +54,9 @@ def _sem_plano():
 
 AVISO_RENOVAR = (
     '<div id="prf-aviso-plano" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;'
-    'background:#0b2a5c;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;'
+    'background:#0B2A5B;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui,sans-serif;'
     'box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center">'
-    '<span>{texto}</span><a href="{url}" style="color:#ffc72c;font-weight:700">Renovar</a>'
+    '<span>{texto}</span><a href="{url}" style="color:#FFC107;font-weight:700">Renovar</a>'
     '<button onclick="this.parentNode.remove()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">×</button></div>'
 )
 AVISO_PIX = AVISO_RENOVAR.replace("{texto}", "{n} pagamento{s} Pix para conferir.").replace("Renovar", "Conferir")

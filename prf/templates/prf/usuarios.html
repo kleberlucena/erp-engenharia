@@ -8,7 +8,7 @@ summary{cursor:pointer;font-weight:600}details.card>summary{font-family:var(--se
 details.card[open]>summary{margin-bottom:10px}
 .filtros{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 12px}
 .filtros button{background:var(--surface);color:var(--ink);border:1px solid var(--line2);padding:10px 12px;text-align:left;font-weight:400;font-size:14px;line-height:1.3}
-.filtros b{display:block;font-size:24px;line-height:1.15}.filtros button[aria-pressed=true]{background:#0b2a5c;border-color:#ffc72c;color:#fff;box-shadow:inset 0 -3px #ffc72c}
+.filtros b{display:block;font-size:24px;line-height:1.15}.filtros button[aria-pressed=true]{background:#0B2A5B;border-color:#FFC107;color:#fff;box-shadow:inset 0 -3px #FFC107}
 .pessoa{border-top:1px solid var(--line);padding:14px 0}.pessoa[hidden]{display:none}.pessoa.off .quem,.pessoa.off .info{opacity:.65}
 .linha{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1.2fr);gap:6px 14px;align-items:center;padding-right:128px}
 .quem b,.quem small{display:block;overflow-wrap:anywhere}.info small{display:block}
@@ -20,14 +20,14 @@ details.card[open]>summary{margin-bottom:10px}
 .acoes h3{font-size:14px;margin:0 0 6px}.acoes .row{flex-wrap:nowrap}.acoes .row input{min-width:0}.acoes .row button{white-space:nowrap}.acoes form+form{margin-top:8px}
 button.perigo{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px currentColor}
 .pixitem{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.pixitem small{display:block}
-:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}
+:focus-visible{outline:3px solid #FFC107;outline-offset:2px}
 @media(max-width:640px){.duas{grid-template-columns:1fr}.filtros{grid-template-columns:repeat(6,1fr)}.filtros button{grid-column:span 2}.filtros button:nth-child(n+4){grid-column:span 3}
  .linha{grid-template-columns:1fr;padding-right:0}.quem{padding-right:122px}.top span{display:none}}
 </style></head><body>
 <div class="top"><b>Pró PRF</b><span>Usuários e preço</span><a href="{% url 'prf:app' %}">‹ Voltar ao app</a></div>
 <main>
   {% for m in messages %}<div class="msg {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
-  {% if pix %}<div class="card" style="border-left:4px solid #ffc72c" id="pix"><h2>Pix para conferir ({{ pix|length }})</h2>
+  {% if pix %}<div class="card" style="border-left:4px solid #FFC107" id="pix"><h2>Pix para conferir ({{ pix|length }})</h2>
     <p class="muted" style="margin-top:0">Confira no extrato do banco se o valor caiu antes de aprovar. O aviso da pessoa não é comprovante.</p>
     {% for p in pix %}<div class="pixitem"><div><b>R$ {{ p.valor|floatformat:2 }}</b> de <b>{{ p.user.first_name|default:p.user.username }}</b>
       <small>Usuário {{ p.user.username }} · Pix feito por {{ p.detalhe|default:"(não informou)" }} · avisou em {{ p.criado|date:"d/m/Y H:i" }}</small></div>
