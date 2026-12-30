@@ -26,7 +26,7 @@ from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 
-from . import banco, cobranca
+from . import analytics, banco, cobranca
 from .models import Assinatura, Estado, Lote, Midia, Pagamento, Post, Questao, UsoAmostra
 from .seguranca import GRUPO, entrar_no_grupo
 
@@ -74,8 +74,10 @@ def _amostra_cfg(user):
 
 def _html_app(extra_head="", extra_body=""):
     html = (APP_DIR / "index.html").read_text(encoding="utf-8")
+    extra_head += analytics.codigo()
     if extra_head:
         html = html.replace("<head>", "<head>" + extra_head, 1)
+    html = html.replace("<body>", "<body>" + analytics.codigo_corpo(), 1)
     if extra_body:
         html = html.replace("</body>", extra_body + "</body>", 1)
     resp = HttpResponse(html, content_type="text/html; charset=utf-8")
@@ -121,7 +123,7 @@ def app(request):
         if dias <= 5:  # aviso discreto para renovar
             texto = "Seu acesso vence hoje." if dias <= 1 else f"Seu acesso vence em {dias} dias."
             return _html_app(extra_body=AVISO_RENOVAR.format(texto=texto, url=reverse("prf:planos")))
-    return _arquivo("index.html", "text/html; charset=utf-8")
+    return _html_app()
 
 
 @require_http_methods(["GET", "POST"])
@@ -931,4 +933,5 @@ def termos(request):
     return render(request, "prf/termos.html", {"amostra": cobranca.amostra_limite() if cobranca.ativa() else 0,
                                                "cards": cobranca.amostra_flashcards(),
                                                "preco": cobranca.preco(), "dias": cobranca.dias_plano(),
-                                               "forma": cobranca.forma()})
+                                               "forma": cobranca.forma(), "ga": analytics.ligado(),
+                                               "ga_recusa": analytics.RECUSA})

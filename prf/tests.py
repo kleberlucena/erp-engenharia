@@ -885,3 +885,69 @@ class CoresTestes(TestCase):
     def test_barra_do_celular_e_cache(self):
         self.assertIn('"theme_color": "#0B2A5B"', (self.APP / "manifest.json").read_text(encoding="utf-8"))
         self.assertIn("pro-prf-v28", (self.APP / "sw.js").read_text(encoding="utf-8"))
+
+
+class AnalyticsTestes(TestCase):
+    """v29/v30: Google só com PRF_GTM_ID ou PRF_GA_ID válido, e nunca na tela de usuários."""
+    GTAG = "googletagmanager.com/gtag/js?id=G-ABC123DEF4"
+
+    def html(self, nome):
+        r = self.client.get(reverse(nome))
+        self.assertEqual(r.status_code, 200, nome)
+        return r.getvalue().decode()
+
+    def paginas(self):
+        for nome in ("prf:app", "prf:entrar", "prf:cadastro", "prf:termos"):
+            yield nome, self.html(nome)
+        aluno = User.objects.create_user("ana", "ana@exemplo.test", "Senha-forte-123")
+        self.client.force_login(aluno)  # plano grátis
+        yield "app grátis", self.html("prf:app")
+        yield "prf:planos", self.html("prf:planos")
+        cobranca.liberar_manual(aluno, 3, aluno)  # com o aviso de renovar
+        yield "app vencendo", self.html("prf:app")
+        cobranca.liberar_manual(aluno, 60, aluno)
+        yield "app completo", self.html("prf:app")
+
+    @override_settings(**CONF, PRF_GA_ID=" g-abc123def4 ")
+    def test_com_id_aparece_uma_vez_em_cada_pagina(self):
+        for nome, html in self.paginas():
+            self.assertEqual(html.count(self.GTAG), 1, nome)
+            self.assertLess(html.index(self.GTAG), html.index("</head>"), nome)
+
+    @override_settings(**CONF, PRF_GA_ID="")
+    def test_sem_id_nada_do_google(self):
+        for nome, html in self.paginas():
+            self.assertNotIn("googletagmanager", html, nome)
+            self.assertNotIn("Google Analytics", html, nome)
+
+    @override_settings(**CONF)
+    def test_id_errado_e_ignorado(self):
+        for errado in ("UA-12345-1", "G-", "G-XXXX';alert(1)//", "12345678"):
+            with override_settings(PRF_GA_ID=errado):
+                self.assertNotIn("googletagmanager", self.html("prf:entrar"), errado)
+
+    @override_settings(**CONF, PRF_GA_ID="G-ABC123DEF4")
+    def test_tela_de_usuarios_fica_de_fora_e_termos_avisam(self):
+        self.assertIn("Cookies de análise (Google Analytics)", self.html("prf:termos"))
+        self.client.force_login(User.objects.create_user("chefe", "c@exemplo.test", "Senha-forte-123", is_staff=True))
+        html = self.html("prf:usuarios")
+        self.assertNotIn("googletagmanager", html)
+        self.assertIn('<meta name="referrer" content="strict-origin">', html)
+
+    @override_settings(**CONF, PRF_GTM_ID="gtm-abc1234 ", PRF_GA_ID="G-ABC123DEF4")
+    def test_gtm_tem_prioridade_e_nao_conta_em_dobro(self):
+        for nome, html in self.paginas():
+            self.assertEqual(html.count("googletagmanager.com/gtm.js?id=GTM-ABC1234"), 1, nome)
+            self.assertNotIn("gtag/js", html, nome)
+            self.assertNotIn("G-ABC123DEF4", html, nome)
+            self.assertLess(html.index("gtag('consent','default'"), html.index("'gtm.start'"), nome)
+            self.assertRegex(html, r'<body><noscript><iframe src="https://www.googletagmanager.com/ns.html\?id=GTM-ABC1234"')
+        self.assertIn("Cookies de análise (Google Analytics)", self.html("prf:termos"))
+        self.client.force_login(User.objects.create_user("chefe", "c@exemplo.test", "Senha-forte-123", is_staff=True))
+        self.assertNotIn("googletagmanager", self.html("prf:usuarios"))
+
+    @override_settings(**CONF, PRF_GA_ID="")
+    def test_gtm_errado_e_ignorado(self):
+        for errado in ("GTM-", "G-ABC123DEF4", "GTM-X1');alert(1)//", "53HTKVCM"):
+            with override_settings(PRF_GTM_ID=errado):
+                self.assertNotIn("googletagmanager", self.html("prf:entrar"), errado)

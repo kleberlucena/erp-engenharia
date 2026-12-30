@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Termos de uso | Pró PRF</title></head><body>
+<!doctype html><html lang="pt-BR"><head>{% load prf_analytics %}{% include "prf/_estilo.html" %}{% google_analytics %}<title>Termos de uso | Pró PRF</title></head><body>{% google_analytics_corpo %}
 <div class="top"><b>Pró PRF</b><span>Termos de uso e privacidade</span><a href="{% url 'prf:planos' %}">Planos ›</a></div>
 <main><div class="card">
 <p class="muted"><b>Modelo para revisão.</b> Ajuste os dados de contato e confirme o texto antes de começar a vender.</p>
@@ -18,9 +18,27 @@
 <li>Guardamos: nome, e-mail, usuário, senha (criptografada), seus registros de estudo e o histórico de pagamentos (valor, data, situação e {% if forma == "mercadopago" %}número do pagamento no Mercado Pago{% else %}nome de quem fez o Pix{% endif %}).</li>
 <li>Para quê: dar acesso ao app, guardar seu progresso e confirmar pagamentos.</li>
 <li>{% if forma == "mercadopago" %}Os dados do cartão e do Pix ficam com o Mercado Pago; este site não os vê nem guarda.{% else %}O Pix é feito no app do seu banco; este site não vê nem guarda dados da sua conta bancária.{% endif %}</li>
-<li>Não vendemos nem compartilhamos seus dados{% if forma == "mercadopago" %}, exceto com o Mercado Pago para processar o pagamento{% endif %}.</li>
+<li>Não vendemos seus dados. {% if forma == "mercadopago" %}O Mercado Pago recebe o necessário para processar o pagamento{% if ga %}, e o Google recebe os dados de visita descritos abaixo{% endif %}. Fora isso, não compartilhamos{% elif ga %}Também não compartilhamos, exceto os dados de visita que vão para o Google, descritos abaixo{% else %}Também não compartilhamos{% endif %}.</li>
 <li>Você pode pedir uma cópia ou a exclusão dos seus dados pelo contato abaixo (registros fiscais de pagamento podem ser mantidos pelo prazo exigido em lei).</li>
 </ul>
-<p><b>Contato:</b> <i>(coloque aqui seu e-mail de contato)</i></p>
+{% if ga %}<h2 id="cookies">Cookies e contagem de visitas</h2>
+<ul>
+<li><b>Cookies necessários:</b> mantêm você conectado e protegem os formulários. O site não funciona sem eles.</li>
+<li><b>Cookies de análise (Google Analytics):</b> contam as visitas e mostram quais páginas são mais usadas, de onde as pessoas chegam, a cidade aproximada e o tipo de aparelho. O Google recebe esses dados e pode guardá-los fora do Brasil.</li>
+<li>Não enviamos ao Google seu nome, e-mail, usuário, respostas ou pagamentos, e os recursos de anúncios personalizados ficam desligados.</li>
+<li>Você pode recusar a contagem neste navegador, sem perder nada no site:</li>
+</ul>
+<p><button type="button" class="alt" id="ga-bt"></button> <span class="muted" id="ga-st" role="status"></span></p>
+<script>
+(function(){var K='{{ ga_recusa }}',b=document.getElementById('ga-bt'),st=document.getElementById('ga-st');
+function fora(){try{return localStorage.getItem(K)==='1'}catch(e){return false}}
+function mostra(){b.textContent=fora()?'Voltar a contar minhas visitas':'Não contar minhas visitas';st.textContent=fora()?'Suas visitas não são contadas neste navegador.':''}
+function apaga(){var p=location.hostname.split('.');document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();if(!/^_ga(_|$)/.test(n))return;
+document.cookie=n+'=;path=/;max-age=0';for(var i=0;i<p.length-1;i++)document.cookie=n+'=;path=/;max-age=0;domain=.'+p.slice(i).join('.')})}
+b.onclick=function(){try{if(fora())localStorage.removeItem(K);else localStorage.setItem(K,'1')}catch(e){st.textContent='Seu navegador não deixou guardar a escolha.';return}
+if(fora())apaga();location.reload()};
+mostra()})();
+</script>
+{% endif %}<p><b>Contato:</b> <i>(coloque aqui seu e-mail de contato)</i></p>
 </div></main>
 {% include "prf/_aviso.html" %}</body></html>

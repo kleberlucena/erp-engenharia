@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Pró PRF | Questões Certo/Errado e plano de estudo para a PRF</title>
+<!doctype html><html lang="pt-BR"><head>{% load prf_analytics %}{% include "prf/_estilo.html" %}{% google_analytics %}<title>Pró PRF | Questões Certo/Errado e plano de estudo para a PRF</title>
 <meta name="description" content="Treine para a PRF com questões Certo/Errado no estilo Cebraspe, gabarito comentado, flashcards, simulados e estatísticas por matéria.">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Pró PRF: saiba o que estudar hoje e onde está perdendo ponto">
 <meta property="og:description" content="Questões Certo/Errado no estilo Cebraspe com gabarito comentado, flashcards e estatísticas por matéria.">
@@ -49,7 +49,7 @@ details{border-top:1px solid var(--line);max-width:820px}details:last-of-type{bo
 .rod{color:var(--muted);font-size:14px;padding:24px 0 0;text-align:center}.rod a{color:var(--forte)}
 @media(max-width:820px){.hero{padding-top:32px}.hero .in,.duo{grid-template-columns:minmax(0,1fr);gap:30px}.hero .in{padding-bottom:36px}.hd nav a:not(.bt):not(.ent){display:none}.hd nav{gap:12px}.hd nav a{white-space:nowrap}.hd nav .gr{display:none}.hd nav .bt{padding:9px 12px;font-size:15px}section.b{padding-top:46px}.nums{gap:16px 30px}.acoes .bt{flex:1 1 100%}.fecho .bt{width:100%}}
 @media(max-width:480px){.hd nav .ent{display:none!important}.hd nav .gr{display:inline}}
-</style></head><body>
+</style></head><body>{% google_analytics_corpo %}
 {% url 'prf:entrar' as u_entrar %}{% url 'prf:cadastro' as u_cadastro %}
 <header class="hd"><div class="in">
   <a class="marca" href="{% url 'prf:app' %}"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#134E9B"/><path d="M15 33 L27 46 L50 18" fill="none" stroke="#FFC107" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5 43 L48.5 19.8" fill="none" stroke="#0B2A5B" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4.6"/></svg>

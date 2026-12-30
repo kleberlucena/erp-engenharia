@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Planos | Pró PRF</title>
+<!doctype html><html lang="pt-BR"><head>{% load prf_analytics %}{% include "prf/_estilo.html" %}{% google_analytics %}<title>Planos | Pró PRF</title>
 <style>
 .preco{font:700 40px var(--serif);color:var(--accent);margin:4px 0}.preco small{font:400 16px system-ui,sans-serif}
 .status{display:flex;gap:12px;align-items:center}.selo{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
@@ -8,7 +8,7 @@ ul.lista{padding-left:20px;margin:8px 0}.big{width:100%;padding:14px;font-size:1
 @media(max-width:560px){.pix{grid-template-columns:1fr}.pix .qr svg{margin:0 auto}}
 .pix ol{margin:0 0 10px;padding-left:20px}.cp{font:13px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:4px 0 8px}
 .comp td:not(:first-child),.comp th:not(:first-child){text-align:center;width:27%}.comp td:last-child{font-weight:700;color:var(--accent)}.comp tr:last-child td{border-bottom:0}
-</style></head><body>
+</style></head><body>{% google_analytics_corpo %}
 <div class="top"><b>Pró PRF</b><span>Planos</span>{% if tem_acesso %}<a href="{% url 'prf:app' %}">Ir para o app ›</a>{% elif amostra %}<a href="{% url 'prf:app' %}">Continuar no grátis ›</a>{% else %}<a href="{% url 'prf:sair' %}">Sair</a>{% endif %}</div>
 <main>
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}

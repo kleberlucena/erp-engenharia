@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head>{% include "prf/_estilo.html" %}<title>Entrar | Pró PRF</title>
+<!doctype html><html lang="pt-BR"><head>{% load prf_analytics %}{% include "prf/_estilo.html" %}{% google_analytics %}<title>Entrar | Pró PRF</title>
 <style>
 body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#0B2A5B,#134E9B);padding:16px}
 .box{border-top:6px solid #FFC107;background:var(--surface);border-radius:20px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
@@ -7,7 +7,7 @@ body{min-height:100vh;display:flex;flex-direction:column;align-items:center;just
 .novo{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;text-align:center}
 .novo a{display:block;border:1.5px solid var(--accent);color:var(--accent);border-radius:10px;padding:11px;margin:8px 0;font-weight:700;text-decoration:none}
 .aviso{color:#dbe5f6;max-width:400px;padding:18px 6px 0}
-</style></head><body>
+</style></head><body>{% google_analytics_corpo %}
 <form class="box" method="post">{% csrf_token %}
   <div class="logo"><img src="{% url 'prf:arquivo' 'icon-192.png' %}" alt=""><div><b>Pró PRF</b><small>Central de estudos</small></div></div>
   {% if form.errors %}<div class="msg error">Usuário ou senha incorretos.</div>{% endif %}
