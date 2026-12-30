@@ -477,9 +477,10 @@ def questoes(request):
         return JsonResponse({"erro": "login"}, status=401)
     if not cobranca.tem_acesso(request.user):
         return _sem_plano()
-    if request.GET.get("v") and request.GET["v"] == banco.versao():
+    publico = not request.user.is_staff  # fonte, lote e origem só vão para administradores
+    if request.GET.get("v") and request.GET["v"] == banco.versao(publico):
         return JsonResponse({"igual": True})
-    gz = banco.pacote()
+    gz = banco.pacote(publico)
     if "gzip" in request.headers.get("Accept-Encoding", ""):
         resp = HttpResponse(gz, content_type="application/json")
         resp["Content-Encoding"] = "gzip"

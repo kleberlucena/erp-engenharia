@@ -13,6 +13,9 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
+from importlib import import_module
+
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import FileSystemStorage
@@ -674,7 +677,7 @@ class BancoTestes(TestCase):
         for quem in (self.u, self.admin):
             self.client.force_login(quem)
             d = self.client.get(self.url).json()
-            vistos.append((d["v"], len(d["itens"])))
+            vistos.append(({q["id"] for q in d["itens"]}, len(d["itens"])))
             self.assertEqual(self.client.get(self.url, {"v": d["v"]}).json(), {"igual": True})
         self.assertEqual(vistos[0], vistos[1])
         self.assertEqual(vistos[0][1], Questao.objects.count())
@@ -737,6 +740,69 @@ class BancoTestes(TestCase):
         x = Questao.objects.get(q="Item escrito à mão pelo chefe.")
         self.assertEqual((x.origem, x.lote.nome, x.chave), ("equipe", banco.AVULSAS, banco.chave(x.q)))
         self.assertEqual(banco.juntar_de_estado(Questao, Lote, None), 0)
+
+    # ---- fontes só para administradores (v31)
+    def _lote_de_prova(self):
+        self.client.force_login(self.admin)
+        self.post(nome="Lote do Prof. Fulano", i=7, j=1, origem="prova", fonte="Cursinho Tal, Aula 06", itens=[
+            {"q": "Item de prova do teste.", "g": "C", "fi": "Prova Tal, comentada pelo prof. Fulano"},
+            {"q": "Item autoral do teste.", "g": "E", "origem": "autoral", "fi": "Criada por IA com base na Aula 06"}])
+
+    def test_fonte_e_lote_so_para_administrador(self):
+        self._lote_de_prova()
+        adm = self.client.get(self.url)
+        d = {q["q"]: q for q in adm.json()["itens"]}
+        self.assertIn("Fulano", d["Item de prova do teste."]["fi"])
+        self.assertTrue(adm.json()["lotes"])
+        self.client.force_login(self.u)
+        r = self.client.get(self.url, {"v": adm.json()["v"]})  # cópia de administrador no mesmo navegador é trocada
+        j = r.json()
+        self.assertEqual(j["lotes"], [])
+        for q in j["itens"]:
+            self.assertFalse({"fi", "fonte", "lote"} & set(q))
+            self.assertIn(q.get("origem", ""), ("", "autoral"))
+        d = {q["q"]: q for q in j["itens"]}
+        self.assertNotIn("origem", d["Item de prova do teste."])  # o que não é nosso não é chamado de autoral
+        self.assertEqual(d["Item autoral do teste."]["origem"], "autoral")
+        for nome in ("Fulano", "Cursinho Tal", "Criada por IA"):
+            self.assertNotIn(nome, r.content.decode())
+        self.assertEqual(self.client.get(self.url, {"v": j["v"]}).json(), {"igual": True})
+        self.client.force_login(self.admin)
+        self.assertTrue(self.client.get(self.url, {"v": j["v"]}).json()["lotes"])
+
+    def test_ia_vira_autoral(self):
+        self._lote_de_prova()
+        self.assertEqual(Questao.objects.get(q="Item autoral do teste.").fi, "Autoral, com base na Aula 06")
+        self.assertEqual(banco.autoral("3 autorais criados por IA com base na aula."), "3 autorais com base na aula.")
+        self.assertEqual(banco.autoral("texto da UNESCO sobre IA"), "texto da UNESCO sobre IA")
+        for campo in ("fi", "fonte"):
+            self.assertFalse(Questao.objects.filter(**{campo + "__iregex": r"criad[oa]s? por (ia|claude)"}).exists())
+        self.assertFalse(Lote.objects.filter(fonte__iregex=r"criad[oa]s? por (ia|claude)").exists())
+        self.assertNotIn("claude", (Path(__file__).resolve().parent / "app/index.html").read_text(encoding="utf-8").lower())
+
+    def test_migracao_limpa_o_que_ja_estava_gravado(self):
+        q = Questao.objects.get(chave="b0")
+        Questao.objects.filter(pk=q.pk).update(fi="Criada por IA com base na lei seca")
+        antes, resto = banco.versao(), Questao.objects.exclude(pk=q.pk).values_list("pk", "atualizado")[:5]
+        resto = list(resto)
+        import_module("prf.migrations.0009_fontes_autorais").limpar(apps, None)
+        self.assertEqual(Questao.objects.get(pk=q.pk).fi, "Autoral, com base na lei seca")
+        self.assertEqual(list(Questao.objects.exclude(pk=q.pk).values_list("pk", "atualizado")[:5]), resto)
+        self.assertNotEqual(banco.versao(), antes)
+
+    @override_settings(**CONF)
+    def test_plano_gratis_nao_recebe_a_fonte(self):
+        self._lote_de_prova()
+        Questao.objects.exclude(q__in=["Item de prova do teste.", "Item autoral do teste."]).delete()
+        self.client.force_login(self.u)
+        url = reverse("prf:amostra")
+        itens = {q["q"]: q for q in self.client.get(url).json()["itens"]}
+        self.assertEqual({k: q["origem"] for k, q in itens.items()},
+                         {"Item de prova do teste.": "", "Item autoral do teste.": "autoral"})
+        for q in itens.values():
+            self.assertFalse({"fi", "fonte", "lote"} & set(q))
+            r = self.client.post(url, json.dumps({"id": q["id"]}), content_type="application/json").json()
+            self.assertEqual(set(r["questao"]), {"g", "why", "tipo"})
 
 
 @override_settings(**{**CONF, "PRF_MP_ATIVO": "0", "PRF_PIX_CHAVE": CHAVE})
@@ -884,7 +950,7 @@ class CoresTestes(TestCase):
 
     def test_barra_do_celular_e_cache(self):
         self.assertIn('"theme_color": "#0B2A5B"', (self.APP / "manifest.json").read_text(encoding="utf-8"))
-        self.assertIn("pro-prf-v28", (self.APP / "sw.js").read_text(encoding="utf-8"))
+        self.assertIn("pro-prf-v31", (self.APP / "sw.js").read_text(encoding="utf-8"))
 
 
 class AnalyticsTestes(TestCase):

@@ -209,6 +209,7 @@ def amostra_usadas(user):
 def amostra_sorteia(user, materia=None, n=None):
     """Sorteia questões do banco para o plano grátis: primeiro as que a pessoa nunca respondeu.
     Vão SEM gabarito e sem comentário; os dois só saem em amostra_registrar, que conta a questão no limite do dia."""
+    from .banco import origem_publica
     from .models import Estado, Questao, UsoAmostra
 
     restam = amostra_limite() - amostra_usadas(user)
@@ -230,8 +231,8 @@ def amostra_sorteia(user, materia=None, n=None):
     if len(escolha) < n:  # já respondeu tudo desta matéria: completa com as antigas
         velhas = [c for c in todas if c in feitas]
         escolha += random.sample(velhas, min(n - len(escolha), len(velhas)))
-    itens = [{"id": q.chave, "i": q.i, "j": q.j, "q": q.q, "ass": q.ass, "origem": q.origem,
-              "fonte": q.fonte or (q.lote.fonte if q.lote else "")}
+    itens = [{"id": q.chave, "i": q.i, "j": q.j, "q": q.q, "ass": q.ass,
+              "origem": origem_publica(q.origem, q.lote.origem if q.lote else "")}
              for q in Questao.objects.filter(chave__in=escolha).select_related("lote")]
     random.shuffle(itens)
     return itens
@@ -241,7 +242,7 @@ def amostra_gabarito(qid):
     from .models import Questao
 
     q = Questao.objects.filter(chave=qid).first()
-    return {"g": q.g, "why": q.why, "tipo": q.tipo, "fi": q.fi} if q else None
+    return {"g": q.g, "why": q.why, "tipo": q.tipo} if q else None
 
 
 def amostra_registrar(user, qid):

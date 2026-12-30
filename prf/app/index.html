@@ -559,7 +559,7 @@ async function concilia(loc){
   else if(!vazio(loc)){S=Object.assign(blank(),loc);S._ts=S._ts||Date.now();sobe=true}
   else{ // primeira vez desta pessoa: o administrador herda o que já estava neste navegador
     const old=STAFF?await lerLocal(KEY):null;S=Object.assign(blank(),old||loc||j.dados||{});if(!old&&STAFF)migrate();S._ts=Date.now();sobe=true}
-  if(bancoLiga()){S._ts=Math.max(Date.now(),(S._ts||0)+1);sobe=true}
+  if([limpaFontes(),bancoLiga()].some(Boolean)){S._ts=Math.max(Date.now(),(S._ts||0)+1);sobe=true}
   gravaLocal();
   if(sobe){setSync('salvando…');await push()}
   else{confirmado(BASE,S._ts||0);ERR=null;FALHAS=0;setSync('✓ salvo');avisoSync()}
@@ -628,6 +628,7 @@ const accTxt=a=>a==null?'—':Math.round(a*100)+'%';
 let AMX=[]; // plano grátis: questões sorteadas pelo servidor e ainda não respondidas (sem gabarito)
 let BANCO=null,BLOT=[],BV='',BPOR=null,BERR='',_AQ=null;
 const podeImp=()=>MODE==='local'||STAFF;
+const verLotes=()=>podeImp()||!AM&&S.myq.length>0; // quem não é administrador só vê aqui o que ele mesmo tinha importado
 const lotes=()=>BLOT.concat(S.lotes),loteDe=id=>id?lotes().find(x=>x.id===id):undefined;
 const allQ=()=>{if(_AQ&&_AQ.b===BANCO&&_AQ.m===S.myq&&_AQ.n===S.myq.length&&_AQ.x===AMX)return _AQ.a;
   const a=(BANCO||QB.map((q,n)=>({id:'b'+n,i:q[0],j:q[1],q:q[2],g:q[3],why:q[4]}))).concat(S.myq,AMX);_AQ={b:BANCO,m:S.myq,n:S.myq.length,x:AMX,a};return a};
@@ -643,6 +644,9 @@ async function bancoBusca(){
   catch(e){BERR=e.cod||'erro';if(!e.cod)console.error(e);if(page==='questoes'&&(ui.v||'menu')==='menu')render();return false}
 }
 /* Questão que a pessoa tinha importado e agora está no banco: o progresso passa para o id do banco e a cópia sai da conta. */
+function limpaFontes(){ // até a v30 a questão do plano grátis ficava guardada na conta com a fonte
+  if(verFonte())return false;let n=0;
+  S.myq.forEach(q=>{if(q.lote)return;const o=origPub(q);if(q.fi||q.fonte||(q.origem||'')!==o){delete q.fi;delete q.fonte;q.origem=o;n++}});return n>0}
 function bancoLiga(){
   if(!BANCO||!S.myq.length)return false;
   if(!BPOR){BPOR=new Map();BANCO.forEach(q=>BPOR.set(norm(q.q),q.id))}
@@ -1246,20 +1250,27 @@ function ondeEstudar(q){
   <div><b>Matéria:</b> ${D[q.i].n} <small>· Bloco ${BLOCO[q.i]} · cerca de ${W(q.i)} itens na prova</small></div>
   <div><b>Assunto do edital:</b> ${esc(tit)} <span class="tag ${inc}">${INCN[inc]}</span></div>
   ${q.ass&&norm(q.ass)!==norm(tit)?`<div><b>Tema específico:</b> ${esc(q.ass)}</div>`:''}
-  ${origemLinha(q)}${q.fonte?`<div><b>Fonte do lote:</b> ${esc(q.fonte)}</div>`:''}${L?`<div><b>Lote:</b> ${esc(L.nome)}</div>`:''}
+  ${origemLinha(q)}${verFonte()&&q.fonte?`<div><b>Fonte do lote:</b> ${esc(q.fonte)}</div>`:''}${verFonte()&&L?`<div><b>Lote:</b> ${esc(L.nome)}</div>`:''}
   <div class="row" style="margin-top:8px"><button class="alt sm" onclick="go('registrar',{i:${q.i},j:${q.j}})">Registrar estudo deste assunto</button><button class="alt sm" onclick="go('edital',{f:'${q.i}'})">Ver no edital</button><button class="alt sm" onclick="go('questoes',{v:'caderno',f:'${q.i}',j:'${q.j}'})">Todas deste assunto</button></div></div>`;
 }
 
 /* ---------- v9: origem de cada questão ----------
-   q.origem = 'prova' | 'professor' | 'autoral' (criada pelo Claude) ; q.fi = fonte detalhada do item.
+   q.origem = 'prova' | 'professor' | 'autoral' (escrita por nós) ; q.fi = fonte detalhada do item.
    Itens sem origem usam a do lote (S.lotes[].origem). Banco fixo = autoral; escritas à mão = você. */
-const ORIG={prova:['Prova real','op','🏛'],professor:['Questão de professor','of','👨‍🏫'],autoral:['Criada pelo Claude','oa','✦'],voce:['Escrita por você','ov','✍'],equipe:['Escrita pela equipe','ov','✍'],'':['Origem não informada','on','?']};
-const ORIGD={prova:'aplicada em concurso de verdade',professor:'tirada do material ou da aula de um professor',autoral:'escrita pelo Claude no padrão Cebraspe, a partir do material ou da lei',voce:'você mesmo cadastrou',equipe:'cadastrada por um administrador','':'o lote não disse de onde veio'};
+const ORIG={prova:['Prova real','op','🏛'],professor:['Questão de professor','of','👨‍🏫'],autoral:['Autoral','oa','✍'],voce:['Escrita por você','ov','✍'],equipe:['Escrita pela equipe','ov','✍'],'':['Origem não informada','on','?']};
+const ORIGD={prova:'aplicada em concurso de verdade',professor:'tirada do material ou da aula de um professor',autoral:'escrita por nós no padrão Cebraspe',voce:'você mesmo cadastrou',equipe:'cadastrada por um administrador','':'o lote não disse de onde veio'};
 function origemDe(x){const s=norm(x);if(!s)return '';if(/prova|concurso|cebraspe|cespe|banca|oficial|real/.test(s))return 'prova';
-  if(/prof|curso|apostila|material|estrategia|gran|aula/.test(s))return 'professor';if(s==='ia'||/autor|claude|inedit|gerad|criad|propri/.test(s))return 'autoral';return ''}
+  if(/prof|curso|apostila|material|estrategia|gran|aula/.test(s))return 'professor';if(s==='ia'||/autor|clau|inedit|gerad|criad|propri/.test(s))return 'autoral';return ''}
 function qOrig(q){if(q.origem)return q.origem;if(/^b\d/.test(q.id))return 'autoral';if(/^u\d/.test(q.id))return 'voce';const L=loteDe(q.lote);return (L&&L.origem)||''}
-function seloOrig(q){const o=qOrig(q),[n,c,ic]=ORIG[o]||ORIG[''];return `<span class="selo ${c}" title="${esc(n+(q.fi?': '+q.fi:''))}">${ic} ${n}</span>`}
-function origemLinha(q){const o=qOrig(q),[n]=ORIG[o]||ORIG[''];return `<div><b>Origem:</b> ${n} <small>(${ORIGD[o]})</small>${q.fi?`<br><b>Fonte do item:</b> ${esc(q.fi)}`:''}</div>`}
+/* Fonte, lote, professor e prova de origem: só para administradores (ou no arquivo aberto direto, que é de quem importou).
+   As outras pessoas veem apenas "Autoral" no que é nosso; o servidor nem manda o resto para elas. */
+const verFonte=()=>MODE==='local'||STAFF;
+const origPub=q=>{const o=qOrig(q);return o==='equipe'?'autoral':o==='autoral'||o==='voce'?o:''};
+const semIA=s=>String(s||'').replace(/^\s*criad[oa]s? (por|pel[oa]) (IA|clau\w+|intelig\S+ artificial)(?!\w)[\s,]*/i,'Autoral, ').replace(/criad[oa]s? (por|pel[oa]) (IA|clau\w+|intelig\S+ artificial)(?!\w)\s*/gi,'').replace(/[\s,]+$/,'');
+function seloOrig(q){if(!verFonte()){const o=origPub(q);return o?`<span class="selo ${ORIG[o][1]}">${ORIG[o][2]} ${ORIG[o][0]}</span>`:''}
+  const o=qOrig(q),[n,c,ic]=ORIG[o]||ORIG[''];return `<span class="selo ${c}" title="${esc(n+(q.fi?': '+q.fi:''))}">${ic} ${n}</span>`}
+function origemLinha(q){if(!verFonte()){const p=origPub(q);return p?`<div><b>Origem:</b> ${ORIG[p][0]}</div>`:''}
+  const o=qOrig(q),[n]=ORIG[o]||ORIG[''];return `<div><b>Origem:</b> ${n} <small>(${ORIGD[o]})</small>${q.fi?`<br><b>Fonte do item:</b> ${esc(q.fi)}`:''}</div>`}
 async function loteOrig(id,v){const L=loteDe(id);if(!L)return;if(BLOT.includes(L)){try{await bancoPede(`api/lotes/${id.slice(1)}/`,'PUT',{origem:v});await bancoBusca()}catch(e){alert('Não mudou: '+erroB(e)+'.')}}else{L.origem=v;save()}render()}
 const notaOf=id=>(S.qn&&S.qn[id]&&S.qn[id].t)||'';
 let notaT=null;
@@ -1272,22 +1283,22 @@ const gabTxt=g=>g==='C'?'CERTO':'ERRADO';
 /* ---------- Caderno: todas as questões com o seu histórico ---------- */
 const CST={todas:'Todas',novas:'Inéditas',errei:'Errei da última vez',jaerrei:'Já errei alguma vez',acertei:'Acertei da última vez',branco:'Em branco',revisar:'Para revisar hoje',nota:'Com anotação'};
 function cadPool(){
-  const f=ui.f??'',j=ui.j??'',st=ui.st||'todas',sn=norm(ui.s||''),oo=ui.o??'*';
+  const f=ui.f??'',j=ui.j??'',st=ui.st||'todas',sn=norm(ui.s||''),oo=verFonte()?ui.o??'*':'*';
   return filtra(f,j).filter(q=>{const a=qaOf(q.id);
     if(st==='novas'&&a)return false;if(st==='acertei'&&!(a&&a.ok))return false;if(st==='errei'&&!(a&&!a.ok&&a.r!=='B'))return false;
     if(st==='jaerrei'&&!(a&&a.w>0))return false;if(st==='branco'&&!(a&&a.r==='B'))return false;if(st==='revisar'&&!vence(a))return false;
     if(st==='nota'&&!notaOf(q.id))return false;if(oo!=='*'&&qOrig(q)!==oo)return false;
-    if(sn&&!norm(q.q+' '+(q.why||'')+' '+notaOf(q.id)+' '+(q.fonte||'')+' '+(q.fi||'')).includes(sn))return false;return true});
+    if(sn&&!norm(q.q+' '+(q.why||'')+' '+notaOf(q.id)+(verFonte()?' '+(q.fonte||'')+' '+(q.fi||''):'')).includes(sn))return false;return true});
 }
 function cadGo(o){go('questoes',Object.assign({v:'caderno',f:ui.f??'',j:ui.j??'',st:ui.st||'todas',s:ui.s||'',o:ui.o??'*'},o))}
 function cadBat(){const ids=embaralha(cadPool().map(q=>q.id));if(!ids.length)return;BAT={ids,k:0,res:{},f:String(ui.f??''),j:ui.j??'',modo:'caderno',prova:!!(S.qcfg&&S.qcfg.prova),shown:false};go('questoes',{v:'bat'})}
 function qCaderno(){
   const f=ui.f??'',j=ui.j??'',st=ui.st||'todas',lim=ui.lim||30,pool=cadPool(),k=contagem(pool);
-  let h=`<div class="card"><h2>Caderno de questões</h2><p class="muted" style="margin-top:-6px">Todas as questões do banco com o seu histórico. Abra uma para ver o gabarito, de onde ela é e escrever anotações.</p>
+  let h=`<div class="card"><h2>Caderno de questões</h2><p class="muted" style="margin-top:-6px">Todas as questões do banco com o seu histórico. Abra uma para ver o gabarito${verFonte()?', de onde ela é':''} e escrever anotações.</p>
   <div class="filt"><label>Matéria ${subjSelect('cf',f,true,"cadGo({f:this.value,j:''})")}</label>
   <label>Assunto <select onchange="cadGo({j:this.value})"><option value="">Todos</option>${f===''?'':TORD(+f).map(t=>{const n=filtra(f,t).length;return n?`<option value="${t}" ${String(j)===String(t)?'selected':''}>${esc(D[f].t[t])} (${n})</option>`:''}).join('')}</select></label>
   <label>Situação <select onchange="cadGo({st:this.value})">${Object.entries(CST).map(([v,n])=>`<option value="${v}" ${st===v?'selected':''}>${n}</option>`).join('')}</select></label>
-  <label>Origem <select onchange="cadGo({o:this.value})"><option value="*">Todas</option>${Object.entries(ORIG).map(([v,[n]])=>`<option value="${v}" ${(ui.o??'*')===v?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${verFonte()?`<label>Origem <select onchange="cadGo({o:this.value})"><option value="*">Todas</option>${Object.entries(ORIG).map(([v,[n]])=>`<option value="${v}" ${(ui.o??'*')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
   <label>Buscar <input type="search" value="${esc(ui.s||'')}" placeholder="palavra, artigo…" onchange="cadGo({s:this.value})"></label></div>
   <p style="margin-bottom:0"><b>${k.n}</b> itens · ${k.nov} inéditos · <span class="good">${k.c} acertados</span> · <span class="poor">${k.e} errados</span>${k.b?` · ${k.b} em branco`:''} ${k.n?`<button class="sm" style="margin-left:6px" onclick="cadBat()">Resolver estes ${k.n}</button>`:''}</p></div>`;
   if(!pool.length)return h+'<div class="card"><p class="muted">Nenhuma questão com esse filtro.</p></div>';
@@ -1331,8 +1342,8 @@ function batFim(){
 }
 
 function pQuestoes(){
-  const v=ui.v==='importar'&&!podeImp()?'menu':ui.v||'menu';
-  const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['caderno','Caderno'],['stats','Desempenho'],...(podeImp()?[['importar','Importar lote']]:[]),['lotes','Lotes']].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
+  const v=ui.v==='importar'&&!podeImp()||ui.v==='lotes'&&!verLotes()?'menu':ui.v||'menu';
+  const nav=`<div class="row" style="margin-bottom:12px">${[['menu','Resolver'],['caderno','Caderno'],['stats','Desempenho'],...(podeImp()?[['importar','Importar lote']]:[]),...(verLotes()?[['lotes',podeImp()?'Lotes':'Minhas questões']]:[])].map(([k,n])=>`<button class="${v===k||(k==='menu'&&(v==='bat'||v==='fim'))?'':'alt'}" onclick="go('questoes',{v:'${k}'})">${n}</button>`).join('')}</div>`;
   const body={menu:qMenu,bat:qBat,fim:qFim,caderno:qCaderno,stats:qStats,importar:qImportar,lotes:qLotes}[v]||qMenu;
   return `<h1>Questões estilo Cebraspe</h1>`+(v==='bat'?'':nav)+body();
 }
@@ -1356,7 +1367,7 @@ function qMenu(){
    <button class="alt" onclick="iniciar('todas')">Todas, aleatório</button></div>
   <p class="muted" style="margin-bottom:0">Cada erro anula um acerto. Item que você erra volta para revisão hoje; ao acertar, ele volta em 2, 5, 10, 20 e 40 dias. Deixar em branco não tira ponto, mas também volta para revisão.</p></div>
   ${prioridades()}
-  ${!podeImp()?'':`<div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) para o Claude no projeto de estudos e peça um lote. Ele devolve um arquivo .json que você importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
+  ${!podeImp()?'':`<div class="card"><h2>Mais itens</h2><p>Mande o PDF do assunto (ou só o nome do assunto) no projeto de estudos e peça um lote. Você recebe um arquivo .json e importa em <a href="#" onclick="go('questoes',{v:'importar'});return false">Importar lote</a>.</p>
   <button class="alt" onclick="copiaPedido()">📋 Copiar pedido de lote${f!==''?(j!==''?' deste assunto':' desta matéria'):''}</button> <small id="cpok" class="good"></small></div>`}`;
 }
 function iniciar(modo){const n=+$('bn').value,prova=$('bp').checked;S.qcfg={n,prova,f:$('bf').value};save();montaBateria($('bf').value,$('bj').value,modo,n,prova)}
@@ -1364,7 +1375,7 @@ function copiaPedido(){
   const f=$('bf').value,j=$('bj').value;
   const alvo=f===''?'[matéria e assunto]':D[f].n+' · '+(j!==''?D[f].t[j]:'[assunto]');
   const txt=`Gere um lote de 30 itens Certo/Errado no padrão Cebraspe para PRF sobre: ${alvo}.\n${'Se eu anexar um PDF, use só o conteúdo dele; senão, use a lei seca e o edital.'}\nMetade certos, metade errados. Use as pegadinhas da banca (termo absoluto, troca de detalhe da lei, prazo ou número trocado, generalização, exceção ignorada, competência trocada, situação hipotética de policial rodoviário). Cada item com gabarito, justificativa citando o artigo e o tipo de pegadinha. Em cada item diga a origem (prova = item de prova real, professor = tirado do material do professor, autoral = criado por você) e a fonte_item (ex.: Cebraspe, PRF 2021, item 45; ou PDF Aula 02, p. 14). Entregue no formato JSON do app (materia, assunto, fonte, itens[q, g, why, tipo, origem, fonte_item]).`;
-  navigator.clipboard.writeText(txt).then(()=>{$('cpok').textContent='Copiado! Cole na conversa com o Claude.'},()=>prompt('Copie o texto:',txt));
+  navigator.clipboard.writeText(txt).then(()=>{$('cpok').textContent='Copiado! Cole na conversa do projeto de estudos.'},()=>prompt('Copie o texto:',txt));
 }
 function prioridades(){
   const r=ALL.map(x=>{const k=contagem(filtra(x.i,x.j));return {...x,k}}).filter(x=>x.k.c+x.k.e>=3||x.k.rev).map(x=>({...x,s:(x.k.e+x.k.b*.5+x.k.rev*1.5)/(x.k.resp||1)*INCW[x.inc]*Math.sqrt(W(x.i))})).sort((a,b)=>b.s-a.s).slice(0,6);
@@ -1421,7 +1432,7 @@ function qStats(){
   return h;
 }
 
-/* ---------- Importar lote (JSON gerado pelo Claude) ---------- */
+/* ---------- Importar lote (arquivo JSON) ---------- */
 function achaMateria(x){
   if(x==null||x==='')return null;if(typeof x==='number'||/^\d+$/.test(x))return D[+x]?+x:null;
   const n=norm(x);let i=D.findIndex(d=>norm(d.n)===n);if(i<0)i=SIG.findIndex(s=>norm(s)===n);
@@ -1447,11 +1458,11 @@ function lerLotes(txt,seen){
     const i=achaMateria(L.materia??L.disciplina),j=achaAssunto(i,L.assunto);
     const its=[],upd=[];let dup=0,inval=0;
     itens.forEach(it=>{const q=String(it.q??it.enunciado??it.item??'').trim(),g=gab(it.g??it.gabarito);
-      const fi=String(it.fonte_item??it.fonteItem??it.referencia??'').trim(),ori=origemDe(it.origem??L.origem);
+      const fi=semIA(it.fonte_item??it.fonteItem??it.referencia).trim(),ori=origemDe(it.origem??L.origem);
       if(!q||!g){inval++;return}if(ex[norm(q)]&&!upd.some(u=>u.id===ex[norm(q)])){upd.push({id:ex[norm(q)],q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),origem:ori,fi});return}
       if(ja.has(norm(q))){dup++;return}ja.add(norm(q));
-      its.push({q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),mi:achaMateria(it.materia),as:it.assunto,origem:origemDe(it.origem??L.origem),fi:String(it.fonte_item??it.fonteItem??it.referencia??'').trim()})});
-    return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:String(L.fonte||'').trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,upd,dup,inval};
+      its.push({q,g,why:String(it.why??it.justificativa??it.comentario??'').trim(),tipo:String(it.tipo??it.pegadinha??'').trim(),mi:achaMateria(it.materia),as:it.assunto,origem:origemDe(it.origem??L.origem),fi:semIA(it.fonte_item??it.fonteItem??it.referencia).trim()})});
+    return {origem:origemDe(L.origem),nome:String(L.nome||L.titulo||'').trim(),fonte:semIA(L.fonte).trim(),mat:L.materia??L.disciplina??'',ass:L.assunto??'',i,j,its,upd,dup,inval};
   });
 }
 let IMPERR=[];
@@ -1503,7 +1514,7 @@ function impConfirma(){
   IMP=null;IMPERR=[];save();go('questoes',{v:'lotes',res,msg:`${res.filter(r=>r.st!=='erro').length} de ${res.length} arquivo(s) importados: ${tot} itens novos${atu?` e ${atu} atualizados (acertos, erros e anotações mantidos)`:''}. Bons estudos!`});
 }
 function qImportar(){
-  let h=`<div class="card"><h2>Importar lote de questões</h2>${MODE==='local'?'':'<div class="note" style="margin-bottom:10px">O que você importar aqui aparece para <b>todas as pessoas</b>. Só administradores veem esta tela.</div>'}<p>Escolha um ou vários arquivos <b>.json</b> que o Claude gerou, ou cole o conteúdo abaixo. Os arquivos são lidos um por vez. Itens repetidos são ignorados; reimportar um lote com o mesmo nome atualiza sem perder acertos e anotações.</p>
+  let h=`<div class="card"><h2>Importar lote de questões</h2>${MODE==='local'?'':'<div class="note" style="margin-bottom:10px">O que você importar aqui aparece para <b>todas as pessoas</b>. Só administradores veem esta tela.</div>'}<p>Escolha um ou vários arquivos <b>.json</b> de questões, ou cole o conteúdo abaixo. Os arquivos são lidos um por vez. Itens repetidos são ignorados; reimportar um lote com o mesmo nome atualiza sem perder acertos e anotações.</p>
   <div class="drop" onclick="$('impf').click()" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="impSoltar(event)">📂 <b>Solte aqui os arquivos .json</b> ou toque para escolher<br><small class="muted">Pode escolher vários de uma vez${IMP?'; os novos entram junto com os da lista abaixo':''}</small>
   <input id="impf" type="file" accept=".json,application/json,text/plain" multiple onchange="impArquivo(this)" onclick="event.stopPropagation()" style="display:none"></div>
   ${ui.lendo?`<div class="note">${esc(ui.lendo)}</div>`:''}
@@ -1529,7 +1540,7 @@ function qImportar(){
   "nome": "Crimes de trânsito, lote 1",  ← opcional
   "itens": [
     {"q": "enunciado do item", "g": "C" ou "E", "why": "justificativa", "tipo": "Termo absoluto",
-     "origem": "prova" | "professor" | "autoral",   ← opcional (autoral = criada pelo Claude)
+     "origem": "prova" | "professor" | "autoral",   ← opcional (autoral = escrita por nós)
      "fonte_item": "Cebraspe, PRF 2021, item 45"   ← opcional, de onde veio o item
     }
   ]
@@ -1551,14 +1562,14 @@ function qLotes(){
   const RS={ok:['good','✓ importado'],atualizado:['mid','↻ atualizado'],nada:['muted','– sem novidade'],erro:['poor','✗ erro']};
   return `${ui.msg?`<div class="note">${esc(ui.msg)}</div><br>`:''}${ui.res&&ui.res.length>1||ui.res&&ui.res.some(r=>r.st==='erro')?`<div class="card scroll"><h2>Resumo da importação</h2><table><tr><th>Arquivo</th><th>Situação</th><th>Detalhe</th></tr>${ui.res.map(r=>`<tr><td>${esc(r.arq)}${r.lote?`<br><small class="muted">${esc(r.lote)}</small>`:''}</td><td class="${RS[r.st][0]}">${RS[r.st][1]}</td><td><small>${esc(r.txt)}</small></td></tr>`).join('')}</table></div>`:''}${BANCO?`<div class="note" style="margin-bottom:12px"><b>${BANCO.length.toLocaleString("pt-BR")} questões no banco</b>, as mesmas para todas as pessoas. ${STAFF?'Você é administrador: o que importar ou excluir aqui vale para todos.':'Só administradores adicionam questões.'} Seus acertos, erros e anotações são só seus.</div>`:''}
   ${S.myq.length&&BANCO?`<div class="card"><h2>Só na sua conta</h2><p>${S.myq.length} questões que você tinha importado não estão no banco de todos. Só você as vê.</p>${STAFF&&MODE==='server'?'<button onclick="bancoSobeMinhas(this)">Enviar para o banco de todos</button>':''}</div>`:''}<div class="card scroll"><h2>Lotes de questões</h2>${lotes().length||soltas.length?`<table><tr><th>Lote</th><th>Itens</th><th>Feitos</th><th>Líquido</th><th>Revisar</th><th></th></tr>
-  ${lotes().reverse().map(L=>linha(L.nome,`${D[L.i].n} · ${fmtD(L.d)}${L.fonte?' · '+esc(L.fonte):''}`,PL[L.id]||[],`${BLOT.includes(L)&&!STAFF?'':`<select onchange="loteOrig(${jid(L.id)},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:((PL[L.id]||[]).some(q=>q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select>`} <button class="alt" onclick="loteBat(${jid(L.id)})">Resolver</button>${BLOT.includes(L)&&!STAFF?'':` <button class="ghost" onclick="delLote(${jid(L.id)})">excluir</button>`}`)).join('')}
+  ${lotes().reverse().map(L=>linha(verFonte()?L.nome:'Questões que você importou',`${D[L.i].n} · ${fmtD(L.d)}${verFonte()&&L.fonte?' · '+esc(L.fonte):''}`,PL[L.id]||[],`${!verFonte()?'':`<select onchange="loteOrig(${jid(L.id)},this.value)" title="Origem dos itens deste lote">${['','prova','professor','autoral'].map(o=>`<option value="${o}" ${(L.origem||'')===o?'selected':''}>${o?ORIG[o][0]:((PL[L.id]||[]).some(q=>q.origem)?'Origem: por questão':'Origem: não informada')}</option>`).join('')}</select>`} <button class="alt" onclick="loteBat(${jid(L.id)})">Resolver</button>${BLOT.includes(L)&&!STAFF?'':` <button class="ghost" onclick="delLote(${jid(L.id)})">excluir</button>`}`)).join('')}
   ${soltas.length?linha('Questões escritas à mão','várias matérias',soltas,`<details><summary>ver</summary>${soltas.map(m=>`<p><small>${D[m.i].n} · ${m.g}</small><br>${esc(m.q)} <button class="ghost" onclick="if(confirm('Excluir?')){S.myq=S.myq.filter(x=>x.id!=='${m.id}');delete S.qa['${m.id}'];save();render()}">excluir</button></p>`).join('')}</details>`):''}
   </table>`:'<p class="muted">Nenhum lote ainda.</p>'}</div>
   ${BANCO?'':`<div class="note">Os ${QB.length} itens que já vêm no app ficam sempre disponíveis em Resolver.</div>`}`;
 }
 function loteBat(id){const ids=embaralha(allQ().filter(q=>q.lote===id).map(q=>q.id));if(!ids.length)return;const L=loteDe(id);BAT={ids,k:0,res:{},f:String(L.i),j:'',modo:'lote',prova:!!(S.qcfg&&S.qcfg.prova),shown:false};go('questoes',{v:'bat'})}
 function delLote(id){const B=BLOT.find(x=>x.id===id);if(B)return bancoApaga(`api/lotes/${id.slice(1)}/`,`Excluir o lote "${B.nome}" do banco? As questões somem para TODAS as pessoas. (Se importar de novo depois, os acertos de cada um voltam.)`,{v:'lotes',msg:'Lote excluído do banco.'});
-  const L=S.lotes.find(x=>x.id===id);if(!confirm(`Excluir o lote "${L.nome}" e as respostas dele?`))return;S.myq.filter(q=>q.lote===id).forEach(q=>delete S.qa[q.id]);S.myq=S.myq.filter(q=>q.lote!==id);S.lotes=S.lotes.filter(x=>x.id!==id);save();render()}
+  const L=S.lotes.find(x=>x.id===id);if(!confirm(`Excluir ${verFonte()?`o lote "${L.nome}"`:'estas questões'} e as respostas delas?`))return;S.myq.filter(q=>q.lote===id).forEach(q=>delete S.qa[q.id]);S.myq=S.myq.filter(q=>q.lote!==id);S.lotes=S.lotes.filter(x=>x.id!==id);save();render()}
 
 function pSimulados(){
   const list=S.sims.slice().reverse();
@@ -1776,7 +1787,9 @@ function pAjustes(){
   <details style="margin-top:8px"><summary class="muted">Substituir tudo por um backup</summary><p class="muted">Troca o progresso atual pelo do arquivo. Para recuperar registros sem perder nada, use "Juntar".</p><input type="file" accept=".json" onchange="restore(this)"></details>
   <p style="margin-top:18px"><button class="danger" onclick="if(confirm('Apagar todo o seu progresso? Isso não tem volta.')){S=blank();ZERAR=true;save();render()}">Zerar progresso</button></p></div>`;
 }
-function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='prf-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function semFontes(){const x=JSON.parse(JSON.stringify(S));x.myq.forEach(q=>{q.origem=origPub(q);delete q.fi;delete q.fonte});
+  x.lotes.forEach((L,n)=>{L.nome='Lote '+(n+1);delete L.fonte;delete L.origem});return x}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(verFonte()?S:semFontes(),null,2)],{type:'application/json'}));a.download='prf-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function restore(el,junto){let x;try{x=JSON.parse(await el.files[0].text());if(!x.cfg||!x.topics||!Array.isArray(x.logs)||!Array.isArray(x.sims))throw 0}catch(e){return alert('Arquivo de backup inválido.')}
   el.value='';if(junto){const n=resumoEstado(S);junta(x);save();render();alert('Backup juntado.\n\nAntes: '+n+'\nAgora: '+resumoEstado(S));return}
   if(confirm('Substituir o progresso atual pelo backup?')){S=Object.assign(blank(),x);bancoLiga();save();render()}}
@@ -1887,7 +1900,7 @@ const AM=window.PRF_AMOSTRA||null;
 const amRestam=()=>AM?Math.max(0,AM.limite-(AM.usadas||0)):Infinity;
 const amCards=()=>`${Math.min(fcAll().length,AM.cards)} de ${AM.cards} flashcards`;
 function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='flashcards')return AM.cards>0;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
-const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno, desempenho e lotes'};
+const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno e desempenho'};
 function amBloqueio(motivo){const lim=motivo==='limite',fc=motivo==='fc';
   const box=document.createElement('div');box.className='ammask';box.onclick=e=>{if(e.target===box)box.remove()};
   const gratis=`No plano grátis você resolve ${AM.limite} questões por dia${AM.cards?` e guarda até ${AM.cards} flashcards`:''}.`;

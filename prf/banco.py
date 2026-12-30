@@ -16,6 +16,13 @@ from django.utils import timezone
 INICIAL = Path(__file__).resolve().parent / "banco_inicial" / "questoes.json.gz"
 ORIGENS = {"prova", "professor", "autoral", "equipe"}
 AVULSAS = "Questões avulsas"
+_CRIADA = r"criad[oa]s? (?:por|pel[oa]) (?:IA|Claude|intelig[êe]ncia artificial)\b"
+
+
+def autoral(s):
+    """Nas fontes, o que nós escrevemos aparece só como autoral ("Criada por IA com base em X" vira "Autoral, com base em X")."""
+    s = re.sub(rf"^\s*{_CRIADA}[\s,]*", "Autoral, ", str(s or ""), flags=re.I)
+    return re.sub(rf"\b{_CRIADA}\s*", "", s, flags=re.I).strip(" ,")
 
 
 def norm(s):
@@ -57,7 +64,7 @@ def _campos(it, lote):
     return {"q": q, "g": g, "why": _txt(it.get("why")), "tipo": _txt(it.get("tipo"), 80),
             "i": _indice(it.get("i"), _indice(lote.get("i"))), "j": _indice(it.get("j"), _indice(lote.get("j"))),
             "ass": _txt(it.get("ass"), 300), "origem": origem if origem in ORIGENS else "",
-            "fi": _txt(it.get("fi"), 500), "fonte": _txt(it.get("fonte") or lote.get("fonte"), 500)}
+            "fi": _txt(autoral(it.get("fi")), 500), "fonte": _txt(autoral(it.get("fonte") or lote.get("fonte")), 500)}
 
 
 def incluir(Questao, Lote, lote, user=None, atualizar=True):
@@ -100,7 +107,7 @@ def incluir(Questao, Lote, lote, user=None, atualizar=True):
         if obj is None and novos and nome:
             obj = Lote(nome=nome, i=_indice(lote.get("i")), j=_indice(lote.get("j")), por=user)
         if obj is not None:
-            obj.fonte = _txt(lote.get("fonte"), 500) or obj.fonte
+            obj.fonte = _txt(autoral(lote.get("fonte")), 500) or obj.fonte
             origem = lote.get("origem")
             obj.origem = origem if origem in ORIGENS else obj.origem
             obj.save()
@@ -135,29 +142,38 @@ def juntar_de_estado(Questao, Lote, dados, user=None):
     return n
 
 
-_CACHE = {}  # última resposta pronta (já comprimida), refeita quando o banco muda
+_CACHE = {}  # últimas respostas prontas (já comprimidas), uma para administradores e outra para o público
 
 
-def versao():
+def origem_publica(origem, origem_lote=""):
+    """O que a pessoa comum pode saber: só se a questão é autoral. Das outras, a origem não sai do servidor."""
+    return "autoral" if (origem or origem_lote) in ("autoral", "equipe") else ""
+
+
+def versao(publico=False):
     from django.db.models import Count, Max
 
     from .models import Lote, Questao
     q = Questao.objects.aggregate(n=Count("pk"), m=Max("atualizado"), p=Max("pk"))
     x = Lote.objects.aggregate(n=Count("pk"), m=Max("atualizado"))
-    return hashlib.sha1(repr((q["n"], q["m"], q["p"], x["n"], x["m"])).encode()).hexdigest()[:16]
+    return hashlib.sha1(repr((q["n"], q["m"], q["p"], x["n"], x["m"])).encode()).hexdigest()[:16] + ("-p" if publico else "")
 
 
-def pacote():
-    """Todas as questões em JSON comprimido, com a versão."""
+def pacote(publico=False):
+    """Todas as questões em JSON comprimido, com a versão. Com publico=True (quem não é administrador) vai sem fonte
+    do item, fonte do lote, lote e origem; fica só a marca de autoral."""
     from .models import Lote, Questao
-    v = versao()
-    if _CACHE.get("v") != v:
+    v = versao(publico)
+    if _CACHE.get(publico, ("",))[0] != v:
         lotes = {x.pk: x for x in Lote.objects.all()}
         itens = []
         for q in Questao.objects.order_by("pk").values("chave", "i", "j", "q", "g", "why", "tipo", "ass", "origem",
                                                        "fi", "fonte", "lote_id"):
             pk = q.pop("lote_id")
-            if pk in lotes:
+            if publico:
+                q["origem"] = origem_publica(q["origem"], lotes[pk].origem if pk in lotes else "")
+                q["fi"] = q["fonte"] = ""
+            elif pk in lotes:
                 q["lote"] = f"S{pk}"
                 if q["fonte"] == lotes[pk].fonte:
                     q.pop("fonte")  # o app usa a do lote
@@ -165,6 +181,6 @@ def pacote():
             itens.append({k: x for k, x in q.items() if x != ""})
         d = {"v": v, "itens": itens, "lotes": [
             {"id": f"S{x.pk}", "nome": x.nome, "i": x.i, "j": x.j, "fonte": x.fonte, "origem": x.origem,
-             "d": timezone.localtime(x.criado).date().isoformat()} for x in lotes.values()]}
-        _CACHE.update(v=v, gz=gzip.compress(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode(), 6))
-    return _CACHE["gz"]
+             "d": timezone.localtime(x.criado).date().isoformat()} for x in ([] if publico else lotes.values())]}
+        _CACHE[publico] = (v, gzip.compress(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode(), 6))
+    return _CACHE[publico][1]
