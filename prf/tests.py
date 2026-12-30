@@ -950,7 +950,40 @@ class CoresTestes(TestCase):
 
     def test_barra_do_celular_e_cache(self):
         self.assertIn('"theme_color": "#0B2A5B"', (self.APP / "manifest.json").read_text(encoding="utf-8"))
-        self.assertIn("pro-prf-v31", (self.APP / "sw.js").read_text(encoding="utf-8"))
+        self.assertIn("pro-prf-v32", (self.APP / "sw.js").read_text(encoding="utf-8"))
+
+
+class DuvidasTestes(TestCase):
+    """v32: página Dúvidas. A busca roda no aparelho; aqui se confere o conteúdo e as ligações com o app."""
+    HTML = (Path(__file__).resolve().parent / "app" / "index.html").read_text(encoding="utf-8")
+
+    def setUp(self):
+        self.bloco = self.HTML.split("v32: Dúvidas", 1)[1].split("const PAGES=", 1)[0]
+        self.temas = re.findall(r"^ \{g:'(\w+)'.*$", self.bloco, re.M)
+        self.linhas = re.findall(r"^ \{g:'\w+',.*?(?=^ \{g:|^ // ----|^\];)", self.bloco, re.M | re.S)
+
+    def test_esta_no_menu_no_inicio_e_no_plano_gratis(self):
+        self.assertIn("duvidas:'Dúvidas'", self.HTML)
+        self.assertIn("['duvidas','duvida','Dúvidas']", self.HTML)
+        self.assertIn("['duvidas','duvida','#0B2A5B','Dúvidas'", self.HTML)
+        self.assertIn("duvidas:pDuvidas", self.HTML)
+        self.assertIn("if(p==='inicio'||p==='duvidas')return true;", self.HTML)
+
+    def test_todo_grupo_tem_tema_e_todo_tema_tem_grupo(self):
+        grupos = re.findall(r"\['(\w+)','\w+','[^']+'\]", self.bloco.split("const DUVG=", 1)[1].split("\n", 1)[0])
+        self.assertEqual(len(grupos), 14)
+        self.assertEqual(set(grupos), set(self.temas))
+        self.assertEqual(len(self.linhas), len(self.temas))
+
+    def test_botoes_levam_a_telas_que_existem(self):
+        telas = set(re.findall(r"(\w+):'", self.HTML.split("const PAGES={", 1)[1].split("};", 1)[0])) | {"menu"}
+        destinos = re.findall(r"\['[^']+','(\w+)'(?:,\{[^}]*\})?\]", "".join(self.linhas))
+        self.assertGreater(len(destinos), 50)
+        self.assertLessEqual(set(destinos), telas)
+        self.assertEqual(set(re.findall(r"link:\['[^']+','([^']+)'\]", self.bloco)), {"planos/", "termos/"})
+
+    def test_nao_cita_ia(self):
+        self.assertNotRegex(self.bloco, r"(?i)claude|intelig\S+ artificial|chatgpt|\bIA\b")
 
 
 class AnalyticsTestes(TestCase):

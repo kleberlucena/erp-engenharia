@@ -100,6 +100,16 @@ main{max-width:1100px;margin:0 auto;padding:22px 16px 28px}
 #avs.on{display:block}#avs.grave{background:#9b1c1c;color:#fff}#avs .row{margin-top:8px}#avs button{background:#0B2A5B;color:#fff;border:0}#avs button.ghost{background:transparent;color:inherit;border:1px solid currentColor}#avs.grave button:not(.ghost){background:#fff;color:#7f1d1d}
 #sync{cursor:pointer}
 @media(max-width:600px){.topbar .who small{display:none}.topbar .sub{display:none}}
+/* v32: dúvidas */
+.duvtop label{display:block;font-family:var(--serif);font-size:20px;margin:0 0 8px}.duvcx{display:flex;gap:6px;align-items:center;margin-bottom:6px}.duvcx input{flex:1;min-width:0;font-size:17px;padding:13px 14px;border-width:2px;border-color:var(--accent)}
+.duvcx input::-webkit-search-cancel-button{display:none}.duvn{margin:0 0 8px}
+.duv{border-bottom:1px solid var(--line)}.duv:last-child{border:0}
+.duv summary{list-style:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:13px 0;font-weight:600}.duv summary::-webkit-details-marker{display:none}
+.duv summary:after{content:"+";flex:none;color:var(--accent);font-size:22px;line-height:1}.duv[open] summary:after{content:"−"}
+.duv summary small{display:block;font-weight:400;margin-top:2px}
+.duvr{padding:0 0 16px;line-height:1.6;max-width:70ch}.duvr p{margin:0 0 12px}
+.duvb{display:inline-block;background:var(--btn);color:var(--on-btn);text-decoration:none;font-weight:600;border-radius:10px;padding:8px 11px}
+.duvgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.duvgs .sb{display:flex;align-items:center;gap:12px;width:100%}.duvgs svg{width:26px;height:26px;flex:none;color:var(--accent)}.duvgs small{display:block}
 /* v16: blog */
 .bpost,.bhome{cursor:pointer;transition:transform .08s,box-shadow .15s}.bpost:hover,.bhome:hover{box-shadow:0 6px 22px rgba(11,42,91,.16)}
 .bpost h3,.bhome h3{font-family:var(--serif);font-size:19px;margin:4px 0 4px;line-height:1.25}.bpost p,.bhome p{margin:0 0 6px;font-size:14px}
@@ -737,6 +747,10 @@ const IC={
  livro:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7"/>',
  pena:'<path d="M20 4c-6 0-11 4-12 11l-3 5"/><path d="M8 15c5 0 9-3 10-8"/>',
  fc:'<rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M7 12h6"/>',
+ duvida:'<circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2"/><path d="M12 16.8v.1"/>',
+ cel:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+ nuvem:'<path d="M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5z"/>',
+ pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.700 2 7.500 6"/>',
  blog:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
  ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'
 };
@@ -909,11 +923,159 @@ function blogCard(){const all=blogAll(),p=blogUlt();
   const ft=(p.m||[]).find(x=>x.tipo==='foto'),ct=blogCont(p);
   return `<div class="card bhome" onclick="go('blog',{v:'ler',id:'${esc(p.id)}'})" style="border-left:4px solid ${blogCor(p.cat)}"><div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px">${ico('blog')}<small class="muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700">Último no blog</small></span><span class="row" style="gap:6px">${blogTag(p.cat)}<small class="muted">${blogData(p.d)}</small></span></div>
   ${ft?`<img class="bthumb" loading="lazy" src="${esc(ft.url)}" alt="">`:''}<h3>${esc(p.t||'(sem título)')}</h3><p class="muted">${esc(blogResumo(p.x,120))}</p><div class="row" style="justify-content:space-between"><span class="mais">Ler →</span><span class="row" style="gap:8px">${ct?`<small class="muted">${ct}</small>`:''}<button class="sm ghost" onclick="event.stopPropagation();go('blog')">Ver todos (${all.length})</button></span></div></div>`}
-const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões estilo Cebraspe',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog'};
+/* ===================== v32: Dúvidas =====================
+   Busca feita no próprio aparelho, sem servidor: a pessoa digita e os temas que respondem aparecem na hora.
+   Tema = {g:grupo, q:pergunta, k:outras palavras que a pessoa pode usar, r:resposta (texto ou função), b:[botão, tela, opções], srv:só com login, link:página do servidor}
+   Mudou uma tela? Mude aqui também a resposta dela. */
+const DUVG=[['comecando','home','Começando'],['questoes','check','Questões e baterias'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões 1/7/30'],['agora','alvo','Estudar agora e quadro da semana'],['registrar','lapis','Registrar estudo e Diário'],['edital','lista','Edital verticalizado'],['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['discursiva','pena','Discursiva'],['ajustes','ajuste','Ajustes e backup'],['conta','pessoa','Conta, plano e pagamento'],['instalar','cel','Instalar no celular'],['salvar','nuvem','Sem conexão e salvamento']];
+const DAM=()=>window.PRF_AMOSTRA||null,DJUN=typeof junta==='function';
+const DUV=[
+ // ---- Começando
+ {g:'comecando',q:'Por onde eu começo?',k:'primeiro passo iniciar inicio novo aqui nunca usei como funciona usar app sistema tutorial ajuda perdido',
+  r:()=>DAM()?`Comece em <b>Questões</b>: escolha uma matéria e resolva as ${DAM().limite} do dia. Leia o comentário de cada uma e transforme em flashcard o que errar.`:'Abra <b>Estudar agora</b>. O app mostra a sugestão do momento, que junta o peso da matéria na prova, quanto o assunto cai e o seu acerto. Estude, resolva questões do assunto e o resto (tempo, acertos e revisões) vai sendo guardado.',
+  b:()=>DAM()?['Resolver questões','questoes']:['Abrir Estudar agora','agora']},
+ {g:'comecando',q:'Onde fica o menu com todas as telas?',k:'achar encontrar pagina navegar botao opcoes nome canto voltar inicio',r:'Toque no seu nome, no canto de cima à direita. Ali estão todas as telas, o tema claro ou escuro e o Sair. O botão <b>‹ Início</b>, à esquerda, volta para a tela anterior.',b:['Ir para o Início','inicio']},
+ {g:'comecando',q:'O que devo estudar primeiro para a prova?',k:'mais cai importante prioridade materia assunto ordem foco pouco tempo estrategia',r:'Siga a ordem de <b>Estudar agora</b>: as matérias vêm da que tem mais itens na prova para a que tem menos, e os assuntos do que <b>cai muito</b> para o que cai pouco. O selo <b>Sugerido</b> marca o melhor para agora.',b:['Ver prioridades','agora']},
+ {g:'comecando',q:'O que é o número com foguinho no Início?',k:'fogo dias seguidos sequencia ofensiva constancia streak zerou',r:'São os dias seguidos em que você estudou. Conta o dia em que houve algum registro no Diário ou questão respondida. Se passar um dia inteiro sem estudar, a contagem recomeça.',b:['Ver no Início','inicio']},
+ {g:'comecando',q:'Como mudar para o tema escuro ou claro?',k:'modo noturno cor cores fundo preto branco aparencia tela dark',r:'Abra o menu no seu nome e toque na opção de tema, no fim da lista. Cada toque troca entre automático (igual ao aparelho), claro e escuro.',b:['Abrir o menu','menu']},
+ {g:'comecando',q:'O Pró PRF é oficial? As questões são da banca?',k:'vinculo policia rodoviaria federal cebraspe cespe confiavel independente autoral origem fonte questao',r:'Não. O Pró PRF é uma plataforma independente, sem vínculo com a PRF nem com o Cebraspe. As questões seguem o estilo Cebraspe, e as que têm o selo <b>Autoral</b> foram escritas para o app.',b:['Ver as questões','questoes']},
+ {g:'comecando',q:'Para que serve o Blog?',k:'novidades noticias dicas edital saiu publicacao video pdf baixar',r:'É onde ficam as novidades do concurso e as dicas de estudo, com fotos, vídeos e PDF para baixar. O post mais recente também aparece no fim do Início.',b:['Abrir o Blog','blog']},
+ // ---- Questões
+ {g:'questoes',q:'Como resolver uma bateria de questões?',k:'fazer iniciar comecar montar treinar exercicios questao lista escolher materia assunto quantidade',
+  r:()=>DAM()?`Em <b>Questões</b>, escolha a matéria (ou todas) e toque em <b>Resolver</b>. No plano grátis são ${DAM().limite} questões por dia.`:'Em <b>Questões</b>, escolha matéria, assunto e quantidade (10 a 120) e toque num dos modos: <b>Revisar erros</b>, <b>Misto</b>, <b>Só inéditas</b> ou <b>Todas</b>. Depois é só marcar Certo, Errado ou Em branco.',b:['Resolver questões','questoes']},
+ {g:'questoes',q:'O que fazem os botões que aparecem depois que eu respondo?',k:'apos responder resposta comentario gabarito proximo registrar ver no edital todas deste assunto flashcard onde estudar',
+  r:'<b>Próximo item</b> segue a bateria. <b>Transformar em flashcard</b> guarda a questão para revisar depois. Em Onde estudar: <b>Registrar estudo deste assunto</b> abre o registro já preenchido, <b>Ver no edital</b> mostra o assunto no edital e <b>Todas deste assunto</b> abre o Caderno.',b:['Resolver questões','questoes']},
+ {g:'questoes',q:'O que é a nota líquida?',k:'liquido pontos pontuacao calculo conta erro anula acerto desconta negativo nota errada tira',r:'É a conta do Cebraspe: <b>certos menos errados</b>. Cada erro anula um acerto, e questão em branco vale zero. Exemplo: 14 certas, 4 erradas e 2 em branco dão 10 pontos líquidos.',b:['Ver meu desempenho','questoes',{v:'stats'}]},
+ {g:'questoes',q:'Vale a pena deixar em branco?',k:'chutar chute nao sei pular branco duvida responder',r:'Em branco não tira ponto, e errar tira um. Se estiver sem ideia nenhuma, o branco protege a nota. A questão em branco volta para a sua revisão, para você aprender e não deixar de novo.',b:['Resolver questões','questoes']},
+ {g:'questoes',q:'O tempo é contado sozinho?',k:'cronometro relogio automatico minutos tempo pausado parou horas contador bolinha marcar',r:'Sim. O relógio liga sozinho durante uma bateria ou revisão de flashcards e pausa após 2 minutos sem mexer ou quando você sai da tela. O tempo entra no Diário com a marca <b>automático</b>. Toque no relógio para encolher.',b:['Ver no Diário','diario']},
+ {g:'questoes',q:'Como funciona o modo prova?',k:'gabarito so no fim final sem ver resposta esconder treino real simulado 120',r:'Marque <b>Modo prova</b> antes de começar. O gabarito e os comentários só aparecem no resultado final. Termine a bateria ou toque em <b>Encerrar</b>: se você fechar o app no meio, as respostas do modo prova se perdem.',b:['Montar bateria','questoes']},
+ {g:'questoes',q:'Quando as questões que errei voltam?',k:'erradas errei erros revisar refazer repetir voltar dias intervalo',r:'Voltam para revisão no mesmo dia. Conforme você acerta, o intervalo cresce: 2, 5, 10, 20 e 40 dias. Se errar de novo, recomeça. Use o botão <b>Revisar erros</b>, ou <b>Refazer os que errei</b> no fim da bateria.',b:['Revisar erros','questoes']},
+ {g:'questoes',q:'Como anotar algo em uma questão?',k:'anotacao anotacoes notas comentario meu macete escrever lembrete guardar',r:'Escreva em <b>Minhas anotações</b>, logo abaixo da questão. Salva sozinho. Para reler, abra o Caderno e escolha a situação <b>Com anotação</b>.',b:['Ver com anotação','questoes',{v:'caderno',st:'nota'}]},
+ {g:'questoes',q:'O que é o Caderno?',k:'procurar buscar achar questao ja resolvi historico filtro ineditas acertei errei lista palavra artigo',r:'É a lista de todas as questões com o seu histórico. Dá para filtrar por matéria, assunto e situação (inéditas, errei, em branco), buscar por palavra e resolver só o que ficou no filtro.',b:['Abrir o Caderno','questoes',{v:'caderno'}]},
+ {g:'questoes',q:'Saí no meio da bateria. Perdi o que fiz?',k:'fechar sair parar interromper continuar pausar andamento encerrar perdeu respostas',r:'Se só mudou de tela, volte em <b>Questões</b> e toque em <b>Continuar</b>. Se fechou o app, a bateria não reabre, mas as respostas já dadas ficam salvas. A exceção é o modo prova, que só grava no fim ou ao tocar em Encerrar.',b:['Ir para Questões','questoes']},
+ {g:'questoes',q:'Posso responder pelo teclado?',k:'atalho atalhos tecla teclas computador pc notebook enter',r:'Sim. Na bateria: <b>C</b> = certo, <b>E</b> = errado, <b>B</b> = em branco e <b>Enter</b> = próximo. Nos flashcards: <b>Espaço</b> vira o card, <b>1</b> = errei e <b>2</b> = acertei.',b:['Resolver questões','questoes']},
+ {g:'questoes',q:'O que são as pegadinhas?',k:'pegadinha tipo truque banca termo absoluto prazo trocado casca banana tag etiqueta',
+  r:'São os truques comuns da banca, como termo absoluto, prazo trocado ou exceção ignorada. O comentário mostra qual foi usado, e a aba <b>Desempenho</b> diz em quais você mais cai.',b:['Ver as que mais me pegam','questoes',{v:'stats'}]},
+ // ---- Flashcards
+ {g:'flashcards',q:'Como criar um flashcard?',k:'card cartao cartoes fazer novo adicionar frente verso transformar questao',r:'Há dois jeitos. Depois de responder uma questão, toque em <b>Transformar em flashcard</b>. Ou, em Flashcards, toque em <b>+ Criar card</b> e escreva a frente e o verso.',b:['Criar card','flashcards',{v:'novo'}]},
+ {g:'flashcards',q:'Quando cada flashcard volta para revisar?',k:'card dias intervalo repeticao espacada proxima revisao amanha acertei errei',r:'A cada acerto ele demora mais para voltar: 1, 3, 7, 15 e 30 dias. Se errar, volta amanhã, recomeça a contagem e ainda aparece mais uma vez no fim da sessão.',b:['Revisar flashcards','flashcards']},
+ {g:'flashcards',q:'Como editar ou excluir um flashcard?',k:'card apagar deletar remover mudar corrigir alterar zerar historico',r:'Em Flashcards, abra <b>Todos os cards</b>. Cada um tem os botões Editar e Excluir. Excluir apaga o histórico do card, mas a questão de origem continua.',b:['Ver todos os cards','flashcards',{v:'todos'}]},
+ {g:'flashcards',q:'Posso revisar um card antes do dia?',k:'adiantar adiantado antecipar hoje agora fila tudo em dia',r:'Pode. Em <b>Todos os cards</b>, toque em <b>Revisar agora</b> ou em <b>Pôr na fila de hoje</b>. Quando não há nada vencido, também aparece o botão <b>Revisar mesmo assim</b>.',b:['Ver todos os cards','flashcards',{v:'todos'}]},
+ {g:'flashcards',q:'Quantos flashcards posso ter?',k:'limite card cartao maximo quantidade gratis cadeado bloqueado',r:()=>DAM()?`No plano grátis, até ${DAM().cards} guardados. Ao excluir um, abre vaga para outro. No plano completo não há limite.`:'No plano completo não há limite. No plano grátis há um número máximo guardado, e excluir um card abre vaga para outro.',b:['Abrir Flashcards','flashcards']},
+ // ---- Revisões
+ {g:'revisoes',q:'Como funcionam as revisões de 1, 7 e 30 dias?',k:'revisao espacada agendar automatica datas prazo esquecer curva 1/7/30',r:'Na primeira vez que você estuda um assunto, o app agenda três revisões: 1, 7 e 30 dias depois. As que venceram aparecem em <b>Revisões</b>, no Início e em Estudar agora.',b:['Ver minhas revisões','revisoes']},
+ {g:'revisoes',q:'Como marcar uma revisão como feita?',k:'concluir revisado check caixinha terminar dar baixa pendente vencida tirar',r:'Toque na caixinha ao lado do assunto e ela sai da lista. O ideal é marcar depois de resolver algumas questões daquele assunto: o botão <b>Questões</b>, na mesma linha, leva até elas.',b:['Abrir Revisões','revisoes']},
+ {g:'revisoes',q:'Por que não aparece nenhuma revisão?',k:'vazio vazia nada vencido sem revisao sumiu lista',r:'As revisões nascem do estudo. Registre um estudo marcando o assunto, resolva questões ou mude o estágio no edital. A primeira revisão aparece em <b>Próximas</b>, para o dia seguinte.',b:['Registrar estudo','registrar']},
+ {g:'revisoes',q:'Qual a diferença entre Revisões, Revisar erros e Flashcards?',k:'diferentes tipos revisao questoes card separado',r:'<b>Revisões</b> lembra de rever um assunto em 1, 7 e 30 dias. <b>Revisar erros</b> traz de volta as questões que você errou ou deixou em branco. <b>Flashcards</b> revisa os cards que você criou. Cada um tem a própria agenda.',b:['Abrir Revisões','revisoes']},
+ // ---- Estudar agora e quadro
+ {g:'agora',q:'Como o app escolhe a sugestão do momento?',k:'sugerido sugestao recomendacao recomendado estrela criterio porque prioridade proximo',r:'Ele junta quatro coisas: itens da matéria na prova, quanto o assunto cai, o seu acerto e o tempo desde a última vez. Assunto importante, nunca visto ou com acerto baixo sobe na lista.',b:['Ver sugestões','agora']},
+ {g:'agora',q:'Como montar o quadro da semana?',k:'cronograma planejamento plano horario rotina calendario arrastar bloco organizar agenda',r:'No celular, toque na matéria e depois no bloco vazio. No computador, arraste a matéria até o bloco. Se preferir, <b>Preencher com sugestões</b> monta a semana para você.',b:['Abrir o quadro','agora']},
+ {g:'agora',q:'O que acontece quando toco em um bloco do quadro?',k:'resolver questoes bloco estudado marcar concluido lapis assunto anotar',r:'Abre uma bateria daquela matéria, e o resultado e o tempo entram no bloco. Para escolher o assunto, anotar ou marcar como estudado sem fazer questões, toque no <b>✎</b> do bloco.',b:['Abrir o quadro','agora']},
+ {g:'agora',q:'Como tirar uma matéria do quadro?',k:'remover apagar excluir limpar bloco semana errado trocar',r:'Toque no <b>×</b> do bloco. Se ele já foi estudado, tirar do quadro apaga também o registro no Diário (o app pergunta antes). <b>Limpar semana</b> tira só os blocos ainda não estudados.',b:['Abrir o quadro','agora']},
+ {g:'agora',q:'Como estudar também no sábado e no domingo?',k:'fim de semana dias blocos por dia aumentar mais quantidade quadro',r:'Embaixo do quadro, marque <b>Sábado e domingo</b>. Ali também você escolhe quantos <b>blocos por dia</b> quer, de 1 a 6.',b:['Abrir o quadro','agora']},
+ {g:'agora',q:'Como repetir o quadro da semana passada?',k:'copiar semana anterior duplicar mesma proxima',r:'Toque em <b>Copiar semana anterior</b>, embaixo do quadro. Ele repete as matérias nos blocos vazios e escolhe os assuntos sugeridos. As setas <b>‹ ›</b> mudam de semana.',b:['Abrir o quadro','agora']},
+ // ---- Registrar e Diário
+ {g:'registrar',q:'Como registrar o que estudei fora do app?',k:'lancar anotar livro pdf videoaula aula horas minutos estudo guardar salvar marcar',r:'Em <b>Registrar estudo</b>, escolha a matéria, marque os assuntos e informe os minutos. Se fez questões, ponha certas e erradas. Isso atualiza o edital, as estatísticas e agenda as revisões.',b:['Registrar estudo','registrar']},
+ {g:'registrar',q:'Preciso registrar as questões que faço no app?',k:'duas vezes duplicar dobro automatico diario bateria registrar no diario',r:'Não. Tempo e acertos das baterias e dos flashcards entram sozinhos no Diário. Registre à mão só o que estudar fora do app, para não contar em dobro.',b:['Ver o Diário','diario']},
+ {g:'registrar',q:'Como guardar onde parei?',k:'parei continuar pagina artigo aula marcador retomar ultima vez',r:'Ao registrar, preencha <b>Onde parei</b> (por exemplo: art. 165, ou aula 3 em 25:10). Na próxima vez isso aparece em <b>Continuar de onde parou</b>, em Estudar agora e em Registrar estudo.',b:['Registrar estudo','registrar']},
+ {g:'registrar',q:'Como corrigir ou apagar um registro?',k:'editar excluir deletar errado mudar diario tempo minutos alterar',r:'Abra o <b>Diário</b>. Cada linha tem <b>editar</b> e <b>excluir</b>. Vale também para os registros automáticos.',b:['Abrir o Diário','diario']},
+ // ---- Edital
+ {g:'edital',q:'O que é o edital verticalizado?',k:'conteudo programatico materias assuntos lista vertical falta visto',r:'É a lista de assuntos de cada matéria, com o estágio, o seu acerto e a data do último estudo. Serve para ver o que já foi visto e o que ainda falta.',b:['Abrir o edital','edital']},
+ {g:'edital',q:'Como marcar um assunto como estudado?',k:'estagio teoria questoes feitas revisado nao visto mudar concluir ja sei',r:'No edital, mude o <b>Estágio</b> do assunto: Não visto, Teoria, Questões feitas ou Revisado. O estágio também sobe sozinho quando você registra um estudo ou resolve questões.',b:['Abrir o edital','edital']},
+ {g:'edital',q:'De onde vem "Cai muito", "Cai às vezes" e "Cai pouco"?',k:'incidencia frequencia etiqueta provas anteriores mais cai',r:'Vem principalmente da contagem dos itens das provas da PRF de 2013, 2019 e 2021, assunto por assunto. É uma orientação para priorizar, não uma garantia do que vai cair.',b:['Ver no edital','edital']},
+ {g:'edital',q:'E quando sair o novo edital?',k:'edital 2027 concurso saiu data banca autorizacao mudar itens peso materia',r:'Em <b>Ajustes</b> você muda o número de itens de cada matéria e a data da prova, e as prioridades se ajustam. Até lá, o app usa estimativas dentro dos totais da prova de 2021.',b:['Abrir Ajustes','ajustes']},
+ // ---- Simulados
+ {g:'simulados',q:'Como lançar o resultado de um simulado?',k:'registrar cadastrar colocar nota prova certas erradas salvar cursinho',r:'Em <b>Simulados</b>, ponha a data e o nome, depois itens, certas e erradas de cada matéria. O branco é calculado sozinho. Se uma matéria não caiu, deixe 0 itens.',b:['Lançar simulado','simulados']},
+ {g:'simulados',q:'Dá para fazer um simulado dentro do app?',k:'completo 120 questoes prova treinar resolver simular',r:'A tela Simulados guarda resultados. Para treinar aqui, monte em <b>Questões</b> uma bateria de 120 itens, todas as matérias, com <b>Modo prova</b> marcado. Ela é sorteada, sem seguir a divisão exata da prova.',b:['Montar bateria','questoes']},
+ {g:'simulados',q:'O que significa "Passaria" ou "Eliminado"?',k:'minimo bloco corte aprovado reprovado b1 b2 b3 pontos 50',r:'O app compara a nota líquida com os mínimos da prova de 2021: Bloco I 15, Bloco II 10, Bloco III 10 e total 50. <b>Passaria</b> quer dizer que você atingiu todos os mínimos, não que ficaria nas vagas.',b:['Ver simulados','simulados']},
+ {g:'simulados',q:'Como apagar um simulado?',k:'excluir deletar remover corrigir editar errado',r:'No <b>Histórico</b>, toque em <b>excluir</b> na linha dele. Não há edição: para corrigir, exclua e lance de novo.',b:['Ver simulados','simulados']},
+ // ---- Estatísticas
+ {g:'stats',q:'Onde vejo no que preciso melhorar?',k:'estatisticas fraco pior desempenho ponto fraco materia acerto perdendo evoluir grafico',r:'Em <b>Estatísticas</b>, veja <b>Onde você mais perde pontos</b> e <b>Assuntos com pior acerto</b>. Para o detalhe das questões, com pegadinhas e ritmo, use a aba Desempenho em Questões.',b:['Ver estatísticas','stats']},
+ {g:'stats',q:'Por que uma matéria aparece sem porcentagem?',k:'traco vazio sem dados nao aparece acerto grafico faltando',r:'Porque ainda há poucos dados. O acerto da matéria aparece com 5 ou mais questões, e o do assunto com 4 ou mais. Questão em branco não entra nessa conta.',b:['Ver estatísticas','stats']},
+ {g:'stats',q:'O que entra na conta de acertos e horas?',k:'calculo somar soma total questoes tempo estudado conta estatistica',r:'O acerto junta registros, simulados e as questões do app (vale a última resposta de cada questão). As horas somam registros manuais, blocos do quadro e o tempo contado sozinho.',b:['Ver estatísticas','stats']},
+ {g:'stats',q:'Como sei se estou lento nas questões?',k:'ritmo velocidade tempo por item demorado devagar media minuto',r:'Na aba <b>Desempenho</b> há o tempo médio por item e os assuntos em que você é mais lento. A referência é até cerca de 1,5 minuto por item.',b:['Ver meu ritmo','questoes',{v:'stats'}]},
+ // ---- Discursiva
+ {g:'discursiva',q:'Para que serve a tela Discursiva?',k:'redacao texto tema nota treinar escrever',r:'Para guardar os temas que você treinou, a nota (0 a 20) e o texto ou a correção. O app mostra a sua média. Na prova de 2021 a discursiva valeu 20 pontos.',b:['Abrir Discursiva','discursiva']},
+ {g:'discursiva',q:'O app corrige a minha redação?',k:'correcao corrigir discursiva avaliar professor nota automatica',r:'Não. A tela só guarda o seu treino. Peça a correção a um professor ou use o espelho da banca, e anote aqui a nota e os comentários.',b:['Abrir Discursiva','discursiva']},
+ // ---- Ajustes e backup
+ {g:'ajustes',q:'Como colocar a data da prova?',k:'dias faltam contagem regressiva concurso calendario quando',r:'Em <b>Ajustes</b>, preencha <b>Data da prova</b>. O Início passa a mostrar quantos dias faltam. Enquanto não houver data, deixe em branco.',b:['Abrir Ajustes','ajustes']},
+ {g:'ajustes',q:'Como mudar a meta de estudo?',k:'horas semana semanal diaria minutos dia objetivo aumentar diminuir',r:'Em <b>Ajustes</b>, mude a <b>Meta semanal</b> (horas) e a <b>Meta diária</b> (minutos). O Início mostra quanto falta para bater cada uma.',b:['Abrir Ajustes','ajustes']},
+ {g:'ajustes',q:'Como fazer um backup?',k:'copia seguranca exportar baixar salvar arquivo dados json guardar',r:'Em <b>Ajustes</b>, toque em <b>Exportar backup</b>. Baixa um arquivo com todo o seu progresso. Guarde no seu computador, e-mail ou nuvem.',b:['Abrir Ajustes','ajustes']},
+ {g:'ajustes',q:'Como recuperar um backup?',k:'restaurar importar voltar copia juntar substituir perdi dados progresso arquivo',r:()=>DJUN?'Em <b>Ajustes</b>, use <b>Juntar um backup</b>: ele soma o arquivo ao que já existe, sem perder nada. <b>Substituir tudo</b> troca o progresso atual pelo do arquivo, então use só se for isso mesmo que você quer.':'Em <b>Ajustes</b>, escolha o arquivo do backup. Ele substitui o progresso atual, então exporte uma cópia antes.',b:['Abrir Ajustes','ajustes']},
+ {g:'ajustes',q:'Como zerar tudo e começar de novo?',k:'apagar limpar resetar recomecar reiniciar progresso excluir dados',r:'No fim de <b>Ajustes</b> há o botão <b>Zerar progresso</b>. Ele apaga registros, respostas, flashcards e simulados, e não tem volta. Exporte um backup antes.',b:['Abrir Ajustes','ajustes']},
+ // ---- Conta, plano e pagamento
+ {g:'conta',srv:1,q:'O que tem no plano grátis?',k:'gratuito sem pagar free limite questoes dia cadeado bloqueado teste completo diferenca',r:()=>DAM()?`${DAM().limite} questões por dia, de qualquer matéria, e até ${DAM().cards} flashcards guardados. O plano completo libera questões e flashcards sem limite, quadro da semana, revisões, simulados, estatísticas e Blog.`:'Uma quantidade de questões por dia, de qualquer matéria, e alguns flashcards. O plano completo libera tudo sem limite, com quadro da semana, revisões, simulados, estatísticas e Blog.',link:['Ver os planos','planos/']},
+ {g:'conta',srv:1,q:'Como assinar e pagar?',k:'comprar pagamento pix cartao preco valor quanto custa assinatura plano completo qr code copia cola boleto',r:()=>(DAM()?`O plano completo custa <b>R$ ${esc(DAM().preco)}</b> por ${DAM().dias} dias. `:'')+'Abra a tela de planos: lá estão o valor e a forma de pagamento. No Pix, leia o QR code ou copie o código, pague no app do seu banco, volte e toque em <b>Já paguei</b>.',link:['Ver os planos','planos/']},
+ {g:'conta',srv:1,q:'Já paguei e ainda não liberou. E agora?',k:'pix paguei demora liberar liberacao aguardando conferencia acesso nao abriu comprovante',r:'Confira se você tocou em <b>Já paguei</b> na tela de planos. O pagamento por Pix é conferido por uma pessoa antes da liberação. A situação aparece em <b>Seus pagamentos</b>, na mesma tela. Não pague de novo.',link:['Ver meu pagamento','planos/']},
+ {g:'conta',srv:1,q:'A cobrança é automática? Como cancelo?',k:'cancelar renovar renovacao mensalidade recorrente assinatura parar todo mes vencimento',r:'Não há cobrança automática nem nada para cancelar: o acesso vale pelos dias pagos e termina sozinho. Se renovar antes de vencer, os dias se somam.',link:['Ver meu plano','planos/']},
+ {g:'conta',srv:1,q:'O que acontece com meus dados quando o plano vence?',k:'venceu vencido expirou perder progresso apagado acabou renovar',r:'Nada é apagado. Seus registros, respostas e flashcards continuam guardados e voltam a aparecer inteiros quando você renovar.',link:['Ver meu plano','planos/']},
+ {g:'conta',srv:1,q:'Posso pedir o dinheiro de volta?',k:'reembolso devolucao estorno desistir arrependimento 7 dias garantia',r:'Sim, em até 7 dias da compra, como prevê o Código de Defesa do Consumidor. Veja como pedir nos termos de uso.',link:['Ler os termos','termos/']},
+ {g:'conta',srv:1,q:'Esqueci ou quero trocar a senha. O que faço?',k:'senha login entrar acesso recuperar redefinir nova usuario esqueceu mudar',r:'A troca de senha é feita por quem administra o Pró PRF. Peça uma senha nova informando o seu usuário. Seu progresso não muda.'},
+ {g:'conta',srv:1,q:'Como sair da conta ou entrar com outra?',k:'logout deslogar trocar usuario conta desconectar sair login',r:'Abra o menu no seu nome e toque em <b>Sair</b>, no fim da lista. Cada pessoa tem o próprio login e o próprio progresso.',b:['Abrir o menu','menu']},
+ // ---- Instalar
+ {g:'instalar',q:'Como instalar no Android?',k:'celular aplicativo app baixar play store atalho icone tela inicial chrome samsung xiaomi motorola telefone',r:'Abra o Pró PRF no Chrome, toque nos três pontinhos <b>⋮</b> e escolha <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>. O ícone aparece junto dos outros aplicativos. Não precisa da Play Store.'},
+ {g:'instalar',q:'Como instalar no iPhone?',k:'celular aplicativo app baixar app store atalho icone tela de inicio safari apple ios ipad telefone',r:'Abra o Pró PRF no Safari, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e escolha <b>Adicionar à Tela de Início</b>. Não precisa da App Store.'},
+ {g:'instalar',q:'Posso usar no computador e no celular?',k:'dois aparelhos pc notebook tablet sincronizar mesmo login outro aparelho celular novo trocar',r:()=>MODE==='local'?'Aberto como arquivo, cada navegador guarda os próprios dados. Para levar o progresso a outro aparelho, exporte um backup e restaure lá.':'Pode. Entre com o mesmo usuário nos dois e o progresso é o mesmo. Se você estudou sem internet em um deles, abra-o com internet para enviar antes de seguir no outro.',b:['Ir para o Início','inicio']},
+ {g:'instalar',q:'O app está com cara antiga. Como atualizar?',k:'atualizacao versao nova desatualizado recarregar nao mudou icone antigo travado bug',r:'Com internet, feche o app e abra de novo, ou recarregue a página. Se só o ícone continuar antigo, remova o atalho e instale outra vez. Seu progresso não se perde.'},
+ // ---- Salvamento
+ {g:'salvar',q:'Preciso salvar o que faço?',k:'salvar salvo salvamento automatico guardar gravar botao perder',r:()=>MODE==='local'?'As respostas são guardadas sozinhas neste navegador. Faça um backup de vez em quando em Ajustes.':'Respostas, flashcards e anotações são salvos sozinhos na sua conta. Só os formulários, como Registrar estudo e Simulados, têm botão de salvar. Para conferir, abra o menu no seu nome: ao lado do usuário aparece <b>✓ salvo</b>.',b:['Abrir o menu','menu']},
+ {g:'salvar',q:'Funciona sem internet?',k:'offline sem conexao sem sinal wifi dados moveis aviao estrada rede',r:()=>DAM()?'No plano grátis é preciso ter internet para resolver questões. Os flashcards já criados abrem sem conexão, desde que o app já tenha sido aberto antes neste aparelho.':'Sim, se você já abriu o app com internet neste aparelho. O que fizer fica guardado aqui e sobe sozinho quando a conexão voltar. O Blog e a tela de planos precisam de internet.',b:['Resolver questões','questoes']},
+ {g:'salvar',srv:1,q:'Apareceu "Ainda não salvou no servidor". O que faço?',k:'aviso faixa amarela erro sem contato servidor salvo neste aparelho sem conexao vermelho mensagem sincronizar',r:'Seu progresso fica guardado neste aparelho e sobe sozinho depois. Toque em <b>Tentar agora</b> ou, se ele pedir, em <b>Entrar de novo</b>. Não limpe os dados do navegador. Se a faixa for vermelha, exporte o backup antes de fechar.',b:['Abrir o menu','menu']},
+ {g:'salvar',q:'Meu progresso sumiu. Como recuperar?',k:'perdi tudo dados apagou zerado desapareceu vazio nao aparece historico sumiram registros',r:()=>MODE==='local'?'Os dados ficam no navegador em que foram criados. Abra no mesmo navegador ou restaure um backup em Ajustes.':'Confira no menu se você entrou com o seu usuário de sempre. Se estudou em outro aparelho, abra o app lá com internet para enviar o que falta. Se tiver um backup, restaure em Ajustes.',b:['Abrir Ajustes','ajustes']},
+];
+const DUVTOP=['Por onde eu começo?','O que é a nota líquida?','Quando as questões que errei voltam?','Como funcionam as revisões de 1, 7 e 30 dias?','Como criar um flashcard?','Como montar o quadro da semana?'];
+const DUVX=new Set('a o e os as um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com que q oq se eu me meu minha meus minhas seu sua vc voce ele ela isso esse essa este esta aqui ali la eh sao ser ter tem como faco faz fazer quero queria posso pode consigo onde qual quais quando porque pq app ao aos ja mais muito'.split(' '));
+const dDef=x=>typeof x==='function'?x():x;
+const duvAtivas=()=>DUV.map((t,n)=>({t,n})).filter(({t})=>!t.srv||MODE!=='local');
+let _DX=null,DUVS='';
+const duvRaiz=x=>x.length>3?x.replace(/oes$/,'ao').replace(/s$/,''):x; // singular e plural contam como a mesma palavra
+function duvIndice(){ // palavras de cada tema com peso: pergunta 3, sinônimos 2,5, grupo 1,5, resposta 1
+  if(_DX)return _DX;const df={},sem=s=>norm(String(s).replace(/<[^>]+>/g,' ')).split(' ').filter(Boolean).map(duvRaiz);
+  const L=duvAtivas().map(({t,n})=>{const w={},poe=(s,p)=>sem(s).forEach(x=>{if(!(w[x]>=p))w[x]=p});
+    poe(dDef(t.r),1);poe(DUVG.find(g=>g[0]===t.g)[2],1.5);poe(t.k,2.5);poe(t.q,3);Object.keys(w).forEach(x=>df[x]=(df[x]||0)+1);return {t,n,w}});
+  return _DX={L,df}}
+function duvDist(a,b,max){ // letras trocadas, faltando, sobrando ou invertidas
+  if(Math.abs(a.length-b.length)>max)return 9;let p2=null,p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}
+  return p[b.length]}
+function duvBate(a,w){ // quanto a palavra digitada (a) parece com a do tema (w), de 0 a 1
+  if(a===w)return 1;if(/^\d+$/.test(a)||/^\d+$/.test(w))return 0;
+  const n=a.length,m=w.length;if(n>=2&&w.startsWith(a))return n===m-1?.95:.6+.3*n/m;
+  if(n<4||m<3)return 0;if(a.startsWith(w)&&m>=4&&n-m<=2)return .85;
+  let c=0;while(c<n&&c<m&&a[c]===w[c])c++;if(c>=4&&c>=.6*Math.max(n,m))return .7; // instalando × instalar
+  const k=n>=8?2:1;if(m>=4&&duvDist(a,w,k)<=k)return .65;
+  if(m>n&&n>=5&&duvDist(a,w.slice(0,n),1)<=1)return .5; // erro de digitação numa palavra ainda pela metade
+  return 0}
+function duvBusca(txt){
+  const tk=norm(txt).split(' ').filter(Boolean);let q=[...new Set(tk.filter(x=>!DUVX.has(x)&&(x.length>1||/\d/.test(x))).map(duvRaiz))];
+  if(!q.length)return null;const {L,df}=duvIndice(),N=L.length;
+  const R=L.map(({t,n,w})=>{let s=0,h=0;q.forEach(a=>{let b=0;for(const x in w){const v=duvBate(a,x);if(v){const y=v*w[x]*Math.log(1+N/(df[a]||df[x]));if(y>b)b=y}}if(b){h++;s+=b}});return {t,n,s:s*(h/q.length),h}}).filter(x=>x.h&&x.h>=q.length/3);
+  R.sort((a,b)=>b.s-a.s||a.n-b.n);return R.filter(x=>x.s>=R[0].s*.45).slice(0,6)}
+function duvBotao(t){const b=dDef(t.b),l=t.link;
+  if(l)return `<a class="duvb" href="${l[1]}">${l[0]} →</a>`;if(!b)return '';
+  if(b[1]==='menu')return `<button onclick="toggleMenu(true)">${b[0]} →</button>`;
+  return `<button onclick="go('${b[1]}'${b[2]?`,{${Object.entries(b[2]).map(([k,v])=>k+":'"+v+"'").join(',')}}`:''})">${b[0]} →</button>`}
+function duvItem(t,ab,gr){const b=dDef(t.b),trava=DAM()&&b&&b[1]!=='menu'&&!amPode(b[1],b[2]);
+  return `<details class="duv"${ab?' open':''}><summary><span>${esc(t.q)}${gr?`<small>${DUVG.find(g=>g[0]===t.g)[2]}</small>`:''}</span></summary><div class="duvr"><p>${dDef(t.r)}</p>${trava?'<p class="muted">🔒 Esta tela faz parte do plano completo.</p>':''}${duvBotao(t)}</div></details>`}
+function duvGrupos(){const A=duvAtivas();
+  return `<h2>Por parte do sistema</h2><div class="duvgs">${DUVG.map(([g,ic,n])=>`<button class="sb" onclick="duvGrupo('${g}')">${ico(ic)}<span><b>${n}</b><small>${A.filter(x=>x.t.g===g).length} dúvidas</small></span></button>`).join('')}</div>`}
+function duvCorpo(){
+  const R=duvBusca(DUVS),A=duvAtivas();
+  if(R&&R.length)return `<p class="muted duvn" role="status">${R.length===1?'1 tema encontrado':R.length+' temas encontrados'}</p><div class="card">${R.map((x,k)=>duvItem(x.t,k===0,true)).join('')}</div>`;
+  if(R)return `<div class="note" role="status" style="margin-bottom:16px">Não achei um tema para "${esc(DUVS.trim())}". Tente uma palavra só, como <b>flashcard</b>, <b>senha</b> ou <b>quadro</b>, ou escolha abaixo.</div>${duvGrupos()}`;
+  if(ui.g){const g=DUVG.find(x=>x[0]===ui.g);if(g)return `<p><button class="alt sm" onclick="duvGrupo('')">‹ Todas as partes</button></p><div class="card"><h2>${g[2]}</h2>${A.filter(x=>x.t.g===ui.g).map(x=>duvItem(x.t)).join('')}</div>`}
+  return `${duvGrupos()}<div class="card" style="margin-top:16px"><h2>Para começar</h2>${DUVTOP.map(q=>duvItem(DUV.find(t=>t.q===q),false,true)).join('')}</div>`}
+function duvPinta(){const el=$('duvres');if(!el)return;el.innerHTML=duvCorpo();const x=$('duvx');if(x)x.hidden=!DUVS;if(DAM())amMarca(el)}
+function duvGrupo(g){ui.g=g;DUVS='';$('duvq').value='';duvPinta();window.scrollTo(0,0)}
+function duvDigita(v){DUVS=v;duvPinta()}
+function pDuvidas(){DUVS=ui.s||'';_DX=null;
+  return `<h1>Dúvidas</h1><div class="card duvtop"><label for="duvq"><b>Qual é a sua dúvida?</b></label><div class="duvcx"><input id="duvq" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex.: nota líquida, instalar, pix…" value="${esc(DUVS)}" oninput="duvDigita(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><button id="duvx" class="ghost" ${DUVS?'':'hidden'} onclick="duvGrupo('');$('duvq').focus()">Limpar</button></div><small>Os temas aparecem enquanto você digita.</small></div><div id="duvres">${duvCorpo()}</div>`}
+const PAGES={inicio:'Início',agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',questoes:'Questões estilo Cebraspe',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',duvidas:'Dúvidas'};
 /* v13: o menu do usuário (toque no nome, canto superior direito) leva a todas as telas */
 const MENU=[['Estudo',[['inicio','home','Início'],['agora','alvo','Estudar agora'],['registrar','lapis','Registrar estudo'],['questoes','check','Questões estilo Cebraspe'],['flashcards','fc','Flashcards'],['revisoes','rev','Revisões']]],
  ['Acompanhar',[['simulados','crono','Simulados'],['stats','graf','Estatísticas'],['edital','lista','Edital verticalizado'],['diario','livro','Diário'],['discursiva','pena','Discursiva'],['blog','blog','Blog: novidades e dicas']]],
- ['Conta',[['ajustes','ajuste','Ajustes e backup']]]];
+ ['Ajuda e conta',[['duvidas','duvida','Dúvidas'],['ajustes','ajuste','Ajustes e backup']]]];
 let UMOPEN=false;
 const primNome=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p.charAt(0).toLocaleUpperCase('pt-BR')+p.slice(1).toLocaleLowerCase('pt-BR')};
 function menuCnt(){let fc=0,rv=0;try{fc=fcDue().length}catch(e){}try{rv=reviews().filter(r=>r.d<=today()).length}catch(e){}return{flashcards:fc,revisoes:rv}}
@@ -932,12 +1094,12 @@ function drawMenu(){const box=$('umenu');if(!box)return;if(!UMOPEN){box.innerHTM
   ${MODE==='server'?`<a class="ui" href="sair/"><span style="width:21px;text-align:center">⎋</span><span>Sair</span></a>`:''}</nav>`}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UMOPEN)toggleMenu(false)});
 function go(p,o){tmFlush();page=p;ui=Object.assign({},o||{});if(location.hash!=='#'+p){try{history.pushState(null,'','#'+p)}catch(e){}}render();window.scrollTo(0,0)}
-window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui={};render()});
+window.addEventListener('popstate',()=>{const h=location.hash.slice(1);page=PAGES[h]?h:'inicio';ui=page==='duvidas'?{s:DUVS}:{};render()});
 function render(){
   $('top').className='topbar'+(page==='inicio'?' prf':'');$('top').innerHTML=(page==='inicio'?LOGO:`<button class="back" onclick="history.length>1&&location.hash?history.back():go('inicio')">‹ Início</button><span class="ttl">${PAGES[page]}</span>`)+`<span class="who">${USER?`<small id="sync" onclick="avisoSync(true)">${esc(SYNC)}</small>`:''}${uBtn()}</span>`;
   UMOPEN=false;drawMenu();
   const _sc=document.querySelector('.board'),_prev=_sc&&page==='agora'?_sc.parentElement.scrollLeft:null;
-  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash,blog:pBlog}[page])();
+  $('main').innerHTML=({inicio:pInicio,agora:pHoje,registrar:pRegistrar,edital:pEdital,questoes:pQuestoes,simulados:pSimulados,stats:pStats,revisoes:pRevisoes,diario:pDiario,discursiva:pDiscursiva,ajustes:pAjustes,flashcards:pFlash,blog:pBlog,duvidas:pDuvidas}[page])();
   updOnde();const _nb=document.querySelector('.board');if(_nb){const w=_nb.parentElement;if(_prev!=null)w.scrollLeft=_prev;else{const c=_nb.querySelector('.col.today');if(c)w.scrollLeft=Math.max(0,c.offsetLeft-_nb.offsetLeft-8)}}
 }
 function streak(){
@@ -967,7 +1129,8 @@ function pInicio(){
    ['edital','lista','#0B2A5B','Edital verticalizado','O que já viu e o que falta'],
    ['diario','livro','#134E9B','Diário','Tudo que você já estudou'],
    ['discursiva','pena','#0B2A5B','Discursiva','Temas, notas e correções'],
-   ['ajustes','ajuste','#134E9B','Ajustes e backup','Data da prova, metas e backup']];
+   ['ajustes','ajuste','#134E9B','Ajustes e backup','Data da prova, metas e backup'],
+   ['duvidas','duvida','#0B2A5B','Dúvidas','Digite e ache a resposta']];
   return `<section class="hero2"><div class="in">${EMB.replace('<svg ','<svg class="wmk" ')}<span class="kick">★ Rumo à aprovação</span><h1>${greet}, <span>${NOME?esc(primNome(NOME)):'futuro PRF'}</span>.</h1><p>${esc(exam)}</p>
   <div class="cta"><button class="y" onclick="go('agora')">Estudar agora →</button><button class="g" onclick="go('questoes')">Resolver questões</button></div></div></section>
   <div class="chips"><div class="chip"><b>${(wm/60).toFixed(1)}h</b><small>de ${S.cfg.metaH}h na semana</small></div><div class="chip"><b>${st} 🔥</b><small>dia(s) seguidos</small></div><div class="chip"><b>${due}</b><small>revisões hoje</small></div>${(()=>{const hm=Math.round(tmHojeSec()/60),md=metaD();return `<div class="chip" title="Meta diária: ${md} min (mude em Ajustes)"><b>${fmtMin(hm)}</b><small>hoje · meta ${fmtMin(md)}</small><div class="mb"><i class="${hm>=md?'ok':''}" style="width:${Math.min(100,100*hm/md)}%"></i></div></div>`})()}</div>
@@ -1899,7 +2062,7 @@ function tempoCard(){
 const AM=window.PRF_AMOSTRA||null;
 const amRestam=()=>AM?Math.max(0,AM.limite-(AM.usadas||0)):Infinity;
 const amCards=()=>`${Math.min(fcAll().length,AM.cards)} de ${AM.cards} flashcards`;
-function amPode(p,o){o=o||{};if(p==='inicio')return true;if(p==='flashcards')return AM.cards>0;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
+function amPode(p,o){o=o||{};if(p==='inicio'||p==='duvidas')return true;if(p==='flashcards')return AM.cards>0;if(p==='questoes')return !o.v||['menu','bat','fim'].includes(o.v);return false}
 const AMNOME={agora:'Estudar agora',registrar:'Registrar estudo',edital:'Edital verticalizado',simulados:'Simulados',stats:'Estatísticas',revisoes:'Revisões',flashcards:'Flashcards',diario:'Diário',discursiva:'Discursiva',ajustes:'Ajustes e backup',blog:'Blog',questoes:'Caderno e desempenho'};
 function amBloqueio(motivo){const lim=motivo==='limite',fc=motivo==='fc';
   const box=document.createElement('div');box.className='ammask';box.onclick=e=>{if(e.target===box)box.remove()};
